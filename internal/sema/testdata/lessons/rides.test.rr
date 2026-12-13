@@ -11,11 +11,18 @@ test "A dispatcher books a ride"
 @lesson("Assigning a car")
 test "The robot finds a driver"
   given
-    [r1].Book(name: "Emma").as(dispatcher)  # want "W1601"
+    [r1].Book(name: "Emma").as(dispatcher)
   when
     [r1].Found(driverName: "Maria").as(matching)
   then
     Ride.Card(rideId: r1).as(dispatcher).matches(driver: "Maria")
+
+@lesson("Booking without a text")
+test "A dispatcher books without the lesson's text"
+  when
+    [r1].Book(name: "Ann").as(dispatcher)  # want "W1601"
+  then
+    Ride.Card(rideId: r1).as(dispatcher).matches(rider: "Ann")
 
 @lesson("Taking an order by phone")  # want "E0807"
 test "Another booking"

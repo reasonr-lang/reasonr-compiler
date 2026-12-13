@@ -433,7 +433,7 @@ test "A ride nobody takes is cancelled after 10 minutes"
 - Helpers: `file(name: "a.jpg", media: "image/jpeg", size: 1000)`, `faker.name()`, `.phone()`, `.pick(list)`, `.int(a, b)`, `.date(from, to)`; `range(n)`.
 - `@invariant` above an error: it guards an invariant no public calls break; `--coverage model` asks no test for it (and lists it if a test gets it).
 - A race between a command's `prepare` and its unit of work: `meanwhile` right after the `when` command (one with `prepare`, E0806) — its steps run as given steps in between, then the command's unit of work runs on what `prepare` read; `then` checks the guard it hits.
-- **Lessons** (plan 0045): `@lesson("Taking an order by phone")` above a test makes it a lesson a trainee takes in the real apps, with the `##` text above each step as the hint (W1601 asks for one on every step a person takes); `course "Dispatcher" (dispatcher)` with the lessons' titles, one a line, in a `*.course.rr` file, groups a role's lessons (E0807).
+- **Lessons** (plan 0045): `@lesson("Taking an order by phone")` above a test makes it a lesson a trainee takes in the real apps, with the `##` text above each step as the hint (W1601 asks for one on every `when` step a person takes; `given` is the data the lesson starts from); `course "Dispatcher" (dispatcher)` with the lessons' titles, one a line, in a `*.course.rr` file, groups a role's lessons (E0807).
 
 ```rr
 # a Ride with a create command Book(riderName) for the dispatcher assumed

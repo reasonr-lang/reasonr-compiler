@@ -17,7 +17,8 @@ var (
 )
 
 // checkLessons checks the lessons and the courses (compiler plan 0045): a
-// lesson's title is unique and each step a person takes has its ## text; a
+// lesson's title is unique and each when step a person takes has its ##
+// text (given is the data the lesson starts from, which the system makes); a
 // course stands in a *.course.rr file, which holds only courses, names a
 // role of the model and lessons that exist.
 func (c *checker) checkLessons(decls []ast.Decl) {
@@ -45,11 +46,8 @@ func (c *checker) checkLessons(decls []ast.Decl) {
 		}
 		lessons[t.Lesson.Value] = t.Lesson
 		var steps []ast.TestStep
-		if t.Given != nil {
-			steps = append(steps, t.Given.Steps...)
-		}
 		if t.When != nil {
-			steps = append(steps, t.When.Steps...)
+			steps = t.When.Steps
 		}
 		for _, s := range steps {
 			call, ok := s.(*ast.TestCall)
