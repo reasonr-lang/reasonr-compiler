@@ -28,6 +28,8 @@ type TestCall struct {
 	Call  Expr // *CallExpr; anything else is an error
 	AsPos source.Pos
 	As    *Ident // or nil
+	// Doc is the ## text above the step: a lesson's hint (plan 0045).
+	Doc *CommentGroup
 }
 
 // TimeOffset is time offset ±duration: a shift of the scenario clock (RFC

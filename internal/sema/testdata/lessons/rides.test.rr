@@ -1,0 +1,29 @@
+let r1 = new Ride.Id
+
+@lesson("Taking an order by phone")
+test "A dispatcher books a ride"
+  when
+    ## Open Book a ride, enter the rider's name and press Book.
+    [r1].Book(name: "Emma").as(dispatcher)
+  then
+    Ride.Card(rideId: r1).as(dispatcher).matches(rider: "Emma")
+
+@lesson("Assigning a car")
+test "The robot finds a driver"
+  given
+    [r1].Book(name: "Emma").as(dispatcher)  # want "W1601"
+  when
+    [r1].Found(driverName: "Maria").as(matching)
+  then
+    Ride.Card(rideId: r1).as(dispatcher).matches(driver: "Maria")
+
+@lesson("Taking an order by phone")  # want "E0807"
+test "Another booking"
+  when
+    ## Book.
+    [r1].Book(name: "Ann").as(dispatcher)
+  then
+    Ride.Card(rideId: r1).as(dispatcher).matches(rider: "Ann")
+
+course "Misplaced" (dispatcher)  # want "E0807"
+  "Assigning a car"

@@ -100,7 +100,7 @@ func (a *annotations) take(name string) *ast.Annotation {
 // language are the annotations of the language: misplaced, they are
 // E0023, never the semantic marks of a type or an index.
 var language = map[string]bool{
-	"auto": true, "cache": true, "configurable": true, "create": true, "default": true, "feature": true, "invariant": true, "language": true,
+	"auto": true, "cache": true, "configurable": true, "create": true, "default": true, "feature": true, "invariant": true, "language": true, "lesson": true,
 	"mcp": true, "personal": true, "platforms": true, "sensitive": true, "sorts": true, "text": true, "title": true, "unique": true, "was": true, "when": true,
 }
 
@@ -164,6 +164,18 @@ func (p *parser) annIdent(ann *ast.Annotation, i int) *ast.Ident {
 		end = x.Pos() // in its place, before the next arguments
 	}
 	return &ast.Ident{NamePos: end}
+}
+
+// annString returns the only argument of an annotation as a string
+// literal; anything else is an error.
+func (p *parser) annString(ann *ast.Annotation) *ast.BasicLit {
+	if annArgs(ann) == 1 {
+		if x, ok := annArg(ann, 0).(*ast.BasicLit); ok && x.Kind == token.STRING {
+			return x
+		}
+	}
+	p.error(source.Range{Start: ann.Pos(), End: ann.End()}, diag.E0012, wantString, "@"+ann.Name.Name)
+	return &ast.BasicLit{ValuePos: ann.End(), Kind: token.STRING}
 }
 
 // sensitiveOf takes @sensitive or @sensitive(subject) and turns it into the

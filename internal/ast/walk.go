@@ -329,8 +329,18 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Params)
 		walkIdent(v, n.Target)
 		walkBlock(v, n.Body)
+	case *CourseDecl:
+		walkDoc(v, n.Doc)
+		walkExpr(v, n.Name)
+		Walk(v, n.Role)
+		for _, l := range n.Lessons {
+			walkExpr(v, l)
+		}
 	case *TestDecl:
 		walkDoc(v, n.Doc)
+		if n.Lesson != nil {
+			walkExpr(v, n.Lesson) // @lesson above the test
+		}
 		if n.Features != nil && n.Features.Pos() < n.Test {
 			Walk(v, n.Features) // @feature above the test
 		}
@@ -685,6 +695,7 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, it)
 		}
 	case *TestCall:
+		walkDoc(v, n.Doc)
 		walkExpr(v, n.Call)
 		walkIdent(v, n.As)
 	case *TimeOffset:

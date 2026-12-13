@@ -328,6 +328,9 @@ var (
 	E0806 = errorSpec("E0806",
 		"invalid meanwhile",
 		"%s")
+	E0807 = errorSpec("E0807",
+		"invalid lesson or course",
+		"%s")
 )
 
 // W1xxx — warnings.
@@ -686,6 +689,13 @@ var (
 	W1501 = warningSpec("W1501",
 		"feature flag without a test",
 		"no test enables flag %s: cover the code under the flag with a test that starts with feature %s")
+)
+
+// W16xx — lessons (compiler plan 0045).
+var (
+	W1601 = warningSpec("W1601",
+		"a lesson's step without its text",
+		"a step of the lesson %q has no ## text: the trainee is shown only the command's name")
 )
 
 // W11xx — version compatibility warnings.

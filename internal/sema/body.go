@@ -275,6 +275,7 @@ func (c *checker) checkBodies(decls []ast.Decl) {
 			c.checkTest(d)
 		}
 	}
+	c.checkLessons(decls)
 }
 
 func (c *checker) memberBodies(td *types.Decl) {

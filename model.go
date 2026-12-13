@@ -36,6 +36,7 @@ type Model struct {
 	test bool
 
 	scenarios []Scenario
+	courses   []Course
 	perf      map[string][]string // the source texts of performance checks by test
 	files     map[string]string
 	hash      string
@@ -69,6 +70,14 @@ func newModel(pm *pipeline.Model) (*Model, error) {
 func (m *Model) index() {
 	p, fset := m.pm.Program, m.pm.Module.FileSet
 	for _, d := range p.Decls {
+		if c, ok := d.(*ast.CourseDecl); ok {
+			co := Course{Name: c.Name.Value, Role: c.Role.Name}
+			for _, l := range c.Lessons {
+				co.Lessons = append(co.Lessons, l.Value)
+			}
+			m.courses = append(m.courses, co)
+			continue
+		}
 		t, ok := d.(*ast.TestDecl)
 		if !ok {
 			continue
@@ -79,6 +88,22 @@ func (m *Model) index() {
 			end-- // the end is at the start of the next line
 		}
 		s := Scenario{Name: t.Name.Value, File: pos.Filename, Line: pos.Line, End: end}
+		if t.Lesson != nil {
+			s.Lesson = t.Lesson.Value
+			s.Hints = map[int]string{}
+			var steps []ast.TestStep
+			if t.Given != nil {
+				steps = append(steps, t.Given.Steps...)
+			}
+			if t.When != nil {
+				steps = append(steps, t.When.Steps...)
+			}
+			for _, st := range steps {
+				if c, ok := st.(*ast.TestCall); ok && c.Doc != nil {
+					s.Hints[fset.Position(c.Pos()).Line] = c.Doc.Text()
+				}
+			}
+		}
 		if f := p.FileAt(t.Pos()); f != nil {
 			switch {
 			case t.Demo:
@@ -173,7 +198,23 @@ type Scenario struct {
 	// are its first and last lines.
 	File      string
 	Line, End int
+	// Lesson is the title of a test marked @lesson (compiler plan 0045);
+	// Hints are its steps' ## texts by their lines in File: a driver finds
+	// a step's by StepOf.
+	Lesson string
+	Hints  map[int]string
 }
+
+// Course is a course of lessons: its name, its role, its lessons' titles
+// in order (plan 0045).
+type Course struct {
+	Name    string
+	Role    string
+	Lessons []string
+}
+
+// Courses are the model's courses in declaration order.
+func (m *Model) Courses() []Course { return slices.Clone(m.courses) }
 
 // Scenarios are the model's scenarios in declaration order. A production
 // model has none.

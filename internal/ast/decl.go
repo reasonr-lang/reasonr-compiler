@@ -229,12 +229,34 @@ type TestDecl struct {
 	Demo     bool
 	Name     *BasicLit     // a string
 	Features *TestFeatures // the feature line at the start of the test, or nil
-	Setup    []Stmt        // let before the sections
-	Given    *GivenBlock
-	When     *WhenBlock
-	Then     *ThenBlock
-	EndPos   source.Pos
+	// Lesson is @lesson("title"): the test is a lesson for a trainee
+	// (compiler plan 0045), its steps' ## texts the lesson's hints.
+	Lesson *BasicLit
+	Setup  []Stmt // let before the sections
+	Given  *GivenBlock
+	When   *WhenBlock
+	Then   *ThenBlock
+	EndPos source.Pos
 }
+
+// CourseDecl is a course: a role's lessons in order (plan 0045), in a
+// *.course.rr file.
+//
+//	course "Dispatcher" (dispatcher)
+//	  "Taking an order by phone"
+//	  "Assigning a car"
+type CourseDecl struct {
+	Doc     *CommentGroup
+	Course  source.Pos
+	Name    *BasicLit
+	Role    *Ident
+	Lessons []*BasicLit
+	EndPos  source.Pos
+}
+
+func (d *CourseDecl) Pos() source.Pos { return d.Course }
+func (d *CourseDecl) End() source.Pos { return d.EndPos }
+func (*CourseDecl) declNode()         {}
 
 // TestFeatures is feature tips, Auth.newLogin: flags turned on for the whole
 // system in a test. A flag of another system is one dotted name.

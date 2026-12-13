@@ -19,11 +19,12 @@ import (
 
 // ctxFile is a program file and its bounded context.
 type ctxFile struct {
-	src  *source.File
-	ctx  string
-	test bool // *.test.rr: a test calls the whole project (RFC §23.1)
-	demo bool // *.demo.rr: a demo scenario, given only
-	perf bool // *.perf.rr: a performance test, a path in when, expressions in then
+	src    *source.File
+	ctx    string
+	test   bool // *.test.rr: a test calls the whole project (RFC §23.1)
+	demo   bool // *.demo.rr: a demo scenario, given only
+	perf   bool // *.perf.rr: a performance test, a path in when, expressions in then
+	course bool // *.course.rr: courses of lessons
 }
 
 // initScope collects the bounded contexts and ACLs of the program.
@@ -31,7 +32,7 @@ func (c *checker) initScope() {
 	c.contexts = map[string]bool{}
 	c.reported = map[source.Pos]bool{}
 	for _, f := range c.prog.Files {
-		c.ctxFiles = append(c.ctxFiles, ctxFile{src: f.Src, ctx: f.Context, test: f.Test, demo: f.Demo, perf: f.Perf})
+		c.ctxFiles = append(c.ctxFiles, ctxFile{src: f.Src, ctx: f.Context, test: f.Test, demo: f.Demo, perf: f.Perf, course: f.Course})
 		if f.Context != "" {
 			c.contexts[f.Context] = true
 		}
