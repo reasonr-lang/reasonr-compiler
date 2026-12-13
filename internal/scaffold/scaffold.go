@@ -20,15 +20,14 @@ import (
 //go:embed all:template
 var files embed.FS
 
-// The framework's versions a new project pins: the compiler's own release
-// when it was installed by a tag, else Version. The engine's contract and
-// the adapters are released apart, at their own versions.
+// The framework's version a new project pins: the compiler's own release
+// when it was installed by a tag, else Version. Every repository of the
+// framework is tagged at each release, the engine's contract and the
+// adapters included, so one version pins them all.
 const (
-	Version        = "v0.7.4"
-	PortVersion    = "v0.7.1"
-	AdapterVersion = "v0.7.1"
-	GoVersion      = "1.27.4"
-	NodeVersion    = "26.13.1"
+	Version     = "v0.7.4"
+	GoVersion   = "1.27.4"
+	NodeVersion = "26.13.1"
 )
 
 // Parts are the parts of a system, in the order a project lists them.
@@ -47,7 +46,7 @@ type Options struct {
 // Data is what the templates see.
 type Data struct {
 	Options
-	Version, PortVersion, AdapterVersion, NpmVersion, Go, Node string
+	Version, NpmVersion, Go, Node string
 }
 
 // Part is the directory of a part as the other parts name it: model, or
@@ -115,7 +114,7 @@ func Generate(o Options) ([]Repo, error) {
 		return nil, fmt.Errorf("%s is not empty", o.Dir)
 	}
 	v := version()
-	d := Data{Options: o, Version: v, PortVersion: PortVersion, AdapterVersion: AdapterVersion,
+	d := Data{Options: o, Version: v,
 		NpmVersion: strings.TrimPrefix(v, "v"), Go: GoVersion, Node: NodeVersion}
 	var repos []Repo
 	if o.Split {
