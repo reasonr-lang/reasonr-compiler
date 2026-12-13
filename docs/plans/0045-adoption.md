@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Basis** | Roadmap item 18 (moved back from the pilot roadmap on 2026-12-12): interactive training based on tests, testing the knowledge of processes, documentation based on tests with recorded videos, a help bot on the functionality. The decisions A1–A8 of §8 taken by the author on 2026-12-13 (with the voice-over and an assistant that acts) |
+| **Basis** | Roadmap item 18 (moved back from the pilot roadmap on 2026-12-12): interactive training based on tests, testing the knowledge of processes, documentation based on tests with recorded videos, a help bot on the functionality. The decisions A1–A10 of §8 taken by the author on 2026-12-13 (with the voice-over and an assistant that acts) |
 | **Status** | Accepted 2026-12-13, in progress |
 | **Repositories** | `reasonr-training` (new: the `Training` module in ReasonR), `reasonr-compiler` (`@lesson`, the questions), `reasonr-engine` (the lesson mode, the recording, the assistant), `reasonr-web` and `reasonr-mobile` (the lesson's panel, the assistant's chat), the pilot, `reasonr-docs` |
 
@@ -70,13 +70,8 @@ Taken by the author on 2026-12-13.
 | A6 | The assistant's language model | **Claude through the API behind an interface, and a mode without a model** |
 | A7 | Who learns in the pilot | **The dispatcher, the call-center operator, the driver** |
 | A8 | Languages | **The languages of the app's texts** |
-
-Proposed, awaiting the author:
-
-| # | Question | Recommendation | Alternative |
-|---|---|---|---|
-| A9 | The speech synthesis | **Piper, local**, a cloud engine behind the interface later | A cloud engine from the start |
-| A10 | The assistant's commands | **A command that changes data is confirmed by the user** before it runs; a query runs at once | No confirmation |
+| A9 | The speech synthesis | **Piper, local**, a cloud engine behind the interface later |
+| A10 | The assistant's commands | **A command that changes data is confirmed by the user** before it runs; a query runs at once |
 
 ## 9. Stages
 
