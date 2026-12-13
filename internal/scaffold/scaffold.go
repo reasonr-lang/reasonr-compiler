@@ -87,7 +87,7 @@ func (o *Options) Defaults() error {
 }
 
 // version is the compiler's release when it was installed by a tag (go
-// install …@v0.7.4), else Version.
+// install …@vX.Y.Z), else Version.
 func version() string {
 	if info, ok := debug.ReadBuildInfo(); ok {
 		v := info.Main.Version
