@@ -62,10 +62,12 @@ type Module struct {
 type File struct {
 	Name string // path for diagnostics
 	Rel  string // path relative to the module directory: "order.rr", "extensions/acme/order.rr"
-	Test bool   // *.test.rr and *.demo.rr: tests and demo scenarios
+	Test bool   // *.test.rr, *.demo.rr, *.perf.rr, *.course.rr: what a production build leaves out
 	Demo bool   // *.demo.rr: demo scenarios (RFC §27.5)
-	Perf bool   // *.perf.rr: performance tests (RFC §27.6)
-	Fake bool   // *.fake.rr
+	// Course: *.course.rr, the courses of lessons (compiler plan 0045).
+	Course bool
+	Perf   bool // *.perf.rr: performance tests (RFC §27.6)
+	Fake   bool // *.fake.rr
 	// The project part: a bounded context ("Taxi.Ordering"), an app,
 	// primitives, traits; Outside is a file outside the parts (error E1401).
 	// A flat module and extensions have no parts.
@@ -418,8 +420,9 @@ func (c *Cache) loadAll(fset *source.FileSet, fsys fs.FS, dir string, names []st
 		}
 		ast, diags := parser.Parse(it.sf)
 		name := names[i]
-		it.file = &File{Name: it.display, Rel: name, Test: strings.HasSuffix(name, ".test.rr") || strings.HasSuffix(name, ".demo.rr") || strings.HasSuffix(name, ".perf.rr"),
-			Demo: strings.HasSuffix(name, ".demo.rr"), Perf: strings.HasSuffix(name, ".perf.rr"), Fake: strings.HasSuffix(name, ".fake.rr"), Src: it.sf, AST: ast}
+		it.file = &File{Name: it.display, Rel: name, Test: strings.HasSuffix(name, ".test.rr") || strings.HasSuffix(name, ".demo.rr") || strings.HasSuffix(name, ".perf.rr") || strings.HasSuffix(name, ".course.rr"),
+			Course: strings.HasSuffix(name, ".course.rr"),
+			Demo:   strings.HasSuffix(name, ".demo.rr"), Perf: strings.HasSuffix(name, ".perf.rr"), Fake: strings.HasSuffix(name, ".fake.rr"), Src: it.sf, AST: ast}
 		it.diags = diags
 	})
 	files := make([]*File, len(names))

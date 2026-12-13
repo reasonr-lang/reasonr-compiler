@@ -75,6 +75,9 @@ func (p *printer) decl(d ast.Decl) doc {
 		return cat(head, p.trailing(d.Target.End()), p.stmts(d.Body))
 	case *ast.TestDecl:
 		return p.test(d)
+	case *ast.CourseDecl:
+		head := cat(text("course "), p.lit(d.Name), text(" ("), p.ident(d.Role), text(")"))
+		return cat(head, p.trailing(d.Role.End()+1), body(p, d.Lessons, func(l *ast.BasicLit) doc { return cat(p.lit(l), p.trailing(l.End())) }))
 	case *ast.ExtendDecl:
 		if d.IsScreen() {
 			// A part per declaration: extend MyOrder.Actions.
@@ -372,6 +375,9 @@ func (p *printer) test(d *ast.TestDecl) doc {
 			names = append(names, p.ident(name))
 		}
 		anns = cat(text("@feature("), names, text(")"), hardline)
+	}
+	if d.Lesson != nil {
+		anns = cat(text("@lesson("), p.lit(d.Lesson), text(")"), hardline, anns)
 	}
 	if d.Demo {
 		var steps []ast.TestStep

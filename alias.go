@@ -6,6 +6,7 @@ package reasonr
 // exported here by aliases.
 
 import (
+	"context"
 	time "time"
 
 	model "github.com/tycheg/reasonr-compiler/internal/model"
@@ -740,3 +741,10 @@ func Add(x, y Value) (Value, bool) { return model.Add(x, y) }
 
 // Zero is the zero of a numeric kind; None for another kind.
 func Zero(k Kind) Value { return model.Zero(k) }
+
+// StepAt is where a test's step is in the sources; StepOf reads it from
+// the context of the step's call (a lesson's hints, compiler plan 0045).
+type StepAt = model.StepAt
+
+// StepOf is the place of the step whose call ctx is.
+func StepOf(ctx context.Context) (StepAt, bool) { return model.StepOf(ctx) }

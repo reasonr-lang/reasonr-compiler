@@ -1,0 +1,31 @@
+role dispatcher
+role matching
+
+external(matching) Matching
+  request find(rideId Ride.Id)
+
+aggregate Ride
+  id uuid
+  rider string
+  driver string
+
+  @create
+  command(dispatcher) Book(name string)
+    booked(n: name)
+    Matching.find(rideId: id)
+
+  command(matching) Found(driverName string)
+    found(d: driverName)
+
+  event booked(n string)
+    rider = n
+
+  event found(d string)
+    driver = d
+
+  query(dispatcher) Card(rideId Ride.Id) RideCard
+    return RideCard(rider: [rideId]?.rider ?? "", driver: [rideId]?.driver ?? "")
+
+value RideCard
+  rider string
+  driver string

@@ -27,6 +27,9 @@ func (p *parser) parseTest(doc *ast.CommentGroup, anns *annotations) *ast.TestDe
 			d.Features.Names = append(d.Features.Names, p.annIdent(f, i))
 		}
 	}
+	if l := anns.take("lesson"); l != nil {
+		d.Lesson = p.annString(l)
+	}
 	anns.done()
 	p.next()
 	d.Name = p.parseStringLit()
@@ -148,7 +151,10 @@ func (p *parser) parseSteps(header source.Range) []ast.TestStep {
 		case p.at(token.IDENT) && p.peek(1).Kind == token.ASSIGN:
 			steps = append(steps, &ast.TestStmt{Stmt: p.parseSimpleStmt()})
 		default:
-			steps = append(steps, p.parseTestCall())
+			start := p.tok.Pos
+			c := p.parseTestCall()
+			c.Doc = p.doc(start)
+			steps = append(steps, c)
 			p.expectNewline()
 		}
 	})
@@ -316,4 +322,30 @@ func (p *parser) namedCall() (*ast.Ident, *ast.ArgList) {
 		return name, p.parseArgs()
 	}
 	return name, nil
+}
+
+// parseCourse parses a course: its name, its role, its lessons by their
+// titles, one a line (plan 0045).
+func (p *parser) parseCourse(doc *ast.CommentGroup) *ast.CourseDecl {
+	d := &ast.CourseDecl{Doc: doc, Course: p.tok.Pos}
+	p.next()
+	d.Name = p.parseStringLit()
+	p.expect(token.LPAREN)
+	d.Role = p.parseIdent()
+	p.expectClose(token.RPAREN)
+	p.expectNewline()
+	if p.openBody(source.Range{Start: d.Course, End: d.Role.End()}, whatCourse) {
+		p.blockLoop(func() {
+			if !p.at(token.STRING) {
+				p.errorExpected(wantLessonTitle)
+				p.syncLine()
+				return
+			}
+			d.Lessons = append(d.Lessons, p.parseStringLit())
+			p.expectNewline()
+		})
+		p.expectDedent()
+	}
+	d.EndPos = p.prevEnd
+	return d
 }

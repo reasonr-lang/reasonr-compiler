@@ -335,6 +335,13 @@ func (r *run) callSafe(fi int32) (res model.Value, err error) {
 	return r.call(fi, nil, frame{})
 }
 
+// stepCtx is ctx with the place of the step the test is at, for the
+// driver (model.StepOf).
+func (t *testRun) stepCtx(ctx context.Context) context.Context {
+	file, line := t.prog.Position(t.f, t.pc)
+	return model.WithStep(ctx, model.StepAt{File: file, Line: line})
+}
+
 func (t *testRun) fail(f Failure) {
 	f.Section = t.section
 	if f.Says == "" {
@@ -521,7 +528,7 @@ func (r *run) testCmd(s *bytecode.Site, regs []model.Value) error {
 	if t.hold {
 		return r.testHold(call, text, says)
 	}
-	st, err := t.d.Command(r.ctx, call)
+	st, err := t.d.Command(t.stepCtx(r.ctx), call)
 	return r.testStep(text, says, st, err)
 }
 
@@ -570,7 +577,7 @@ func (r *run) testQuery(s *bytecode.Site, regs []model.Value) (model.Value, erro
 	text := r.typeName(s.Type) + "." + r.callText(r.methodName(s.Type, s.Method), s, 1, regs) + " as " + as
 	t.query = text
 	t.touch(s.Type, r.methodName(s.Type, s.Method))
-	st, err := t.d.Query(r.ctx, model.QueryCall{
+	st, err := t.d.Query(t.stepCtx(r.ctx), model.QueryCall{
 		Type: s.Type, Query: s.Method, Args: r.stepArgs(s, 1, regs), Arena: r.a, Caller: caller,
 	})
 	if err := r.testStep(text, "", st, err); err != nil {

@@ -1,0 +1,8 @@
+## The dispatcher's first week
+course "Dispatcher" (dispatcher)
+  "Taking an order by phone"
+  "Assigning a car"
+  "Handling a complaint"  # want "E0807"
+
+course "Robot" (robot)  # want "E0807"
+  "Assigning a car"

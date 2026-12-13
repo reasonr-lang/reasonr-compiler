@@ -27,6 +27,7 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 | `@configurable` | an actor whose permissions are data |
 | `@language(en)`, `@platforms(web)`, `@auto` | apps |
 | `@feature(flag)` | tests |
+| `@lesson("…")` | tests: a lesson for a trainee, its steps' `##` the hints (plan 0045) |
 | `@recent`, `@append`, `@large` | aggregates: hints for the store |
 
 ## 2. Types and expressions
@@ -432,6 +433,19 @@ test "A ride nobody takes is cancelled after 10 minutes"
 - Helpers: `file(name: "a.jpg", media: "image/jpeg", size: 1000)`, `faker.name()`, `.phone()`, `.pick(list)`, `.int(a, b)`, `.date(from, to)`; `range(n)`.
 - `@invariant` above an error: it guards an invariant no public calls break; `--coverage model` asks no test for it (and lists it if a test gets it).
 - A race between a command's `prepare` and its unit of work: `meanwhile` right after the `when` command (one with `prepare`, E0806) — its steps run as given steps in between, then the command's unit of work runs on what `prepare` read; `then` checks the guard it hits.
+- **Lessons** (plan 0045): `@lesson("Taking an order by phone")` above a test makes it a lesson a trainee takes in the real apps, with the `##` text above each step as the hint (W1601 asks for one on every `when` step a person takes; `given` is the data the lesson starts from); `course "Dispatcher" (dispatcher)` with the lessons' titles, one a line, in a `*.course.rr` file, groups a role's lessons (E0807).
+
+```rr
+# a Ride with a create command Book(riderName) for the dispatcher assumed
+let r1 = new Ride.Id
+
+@lesson("Taking an order by phone")
+test "A dispatcher books a ride"
+  when
+    ## Open Book a ride, enter the rider's name and press Book.
+    [r1].Book(riderName: "Emma").as(dispatcher)
+```
+
 - Runs: `reasonrd test [--driver memory,api,web] [--coverage] [-v] [--run regex] <module>`; `--driver manual [--mode given|steps] [--ui build] [--notes run.md]` serves a checklist where a person picks any test and clicks each step through the apps (plan 0036); `--ui` serves the apps' own UI build; `-v` prints each step by its command's `@title`. Demos are `demo "Name"` with the steps as the body in `*.demo.rr`, load tests `*.perf.rr`.
 
 ## 9. What the language does not have

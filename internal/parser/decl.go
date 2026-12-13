@@ -46,6 +46,10 @@ func (p *parser) parseDecl() ast.Decl {
 	if p.atWord("demo") && p.peek(1).Kind == token.STRING {
 		return p.parseDemo(doc, anns)
 	}
+	if p.atWord("course") && p.peek(1).Kind == token.STRING {
+		anns.done()
+		return p.parseCourse(doc)
+	}
 	if p.atWord("scope") && p.peek(1).Kind == token.IDENT {
 		return p.parseScope(doc, anns)
 	}
