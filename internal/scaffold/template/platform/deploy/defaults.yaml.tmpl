@@ -1,0 +1,7 @@
+# What every environment of [[.Title]] shares (the delivery plan of ReasonR):
+# an environment's environment.yaml is laid over it. make deploy-check
+# checks each environment against the manifest and its engine.yaml.
+engine:
+  roles: {api: 1, "timers,dispatch": 1}
+tenants: [default]
+backup: {rpo: 5m, rto: 1h}

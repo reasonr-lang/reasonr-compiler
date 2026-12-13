@@ -24,13 +24,13 @@ UI_DIR ?= ../ui
 export MODEL_DIR := $(abspath $(MODEL_DIR))
 export UI_DIR := $(abspath $(UI_DIR))
 
-.PHONY: all check deps tools engine image config-check test
+.PHONY: all check deps tools engine image config-check deploy-check test staging
 
 all: check
 
-# The image, its configurations against the model, the model's tests on
-# the image's engine.
-check: image config-check test
+# The image, its configurations against the model, the environments'
+# descriptions, the model's tests on the image's engine.
+check: image config-check deploy-check test
 [[if .Split]]
 deps:
 	if [ "$(MODEL_DIR)" = "$(CURDIR)/.deps/[[.Name]]-model" ]; then \
@@ -58,6 +58,24 @@ image:
 config-check:
 	docker run --rm -v "$(MODEL_DIR)/src:/model:ro" $(IMAGE) check --config /etc/[[.Name]]/engine.yaml /model
 	docker run --rm -v "$(MODEL_DIR)/src:/model:ro" $(IMAGE) check --test --config /etc/reasonr/dev/engine.yaml /model
+	for e in deploy/environments/*/engine.yaml; do \
+	  docker run --rm -v "$(MODEL_DIR)/src:/model:ro" -v "$(CURDIR)/$$e:/etc/env.yaml:ro" $(IMAGE) check --config /etc/env.yaml /model || exit 1; \
+	done
+
+# The environments (deploy/): each description against the manifest and
+# its engine.yaml (reasonr-deploy).
+deploy-check:
+	$(GO) run github.com/tycheg/reasonr-deploy/cmd/reasonr-deploy@$(VERSION) check
+
+# Staging: the image saved for the host, the secrets made, the description
+# rendered, then the collection reasonr.platform's playbook (Ansible with
+# the collections community.docker and ansible.posix).
+staging:
+	mkdir -p .deploy/collections .deploy/images
+	ansible-galaxy collection install -p .deploy/collections "git+https://github.com/tycheg/reasonr-deploy.git#/ansible/ansible_collections/reasonr/platform,$(VERSION)"
+	$(GO) run github.com/tycheg/reasonr-deploy/cmd/reasonr-deploy@$(VERSION) secrets staging
+	$(GO) run github.com/tycheg/reasonr-deploy/cmd/reasonr-deploy@$(VERSION) render staging
+	ANSIBLE_COLLECTIONS_PATH=.deploy/collections ansible-playbook -i .deploy/staging/inventory.yml .deploy/staging/site.yml < /dev/null
 
 test:
 	docker run --rm -v "$(MODEL_DIR)/src:/model:ro" $(IMAGE) test /model

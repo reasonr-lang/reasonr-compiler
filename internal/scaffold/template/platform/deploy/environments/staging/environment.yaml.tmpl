@@ -1,0 +1,23 @@
+# Staging: everything in Docker Compose on one host (inventory.yaml),
+# placed by the Ansible collection reasonr.platform:
+#
+#   make staging
+deploy: compose
+artifact:
+  image: [[.Name]]-engine:dev
+  model: [[if .Split]].deps/[[.Name]]-model/src[[else]]../model/src[[end]]
+engine:
+  hosts: [app1]
+  env:
+    REASONR_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/reasonr"
+    REASONR_INTEGRATIONS_KEY: "${secrets.integrations-key}"
+    REASONR_SESSION_KEY: "${secrets.session-key}"
+    SYSTEMS_JWT_SECRET: "${secrets.systems-secret}"
+    VAULT_TOKEN: "${secrets.vault-token}"
+dependencies:
+  postgres: {placement: compose, version: "19", hosts: [app1]}
+  vault: {placement: compose, version: "2.2", hosts: [app1]}
+  keycloak: {placement: compose, version: "26.5", hosts: [app1]}
+domains:
+  app: http://app.[[.Name]].test:8080
+  sso: http://sso.[[.Name]].test:8180
