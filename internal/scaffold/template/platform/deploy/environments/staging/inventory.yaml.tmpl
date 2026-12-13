@@ -1,0 +1,5 @@
+# The host of staging: a virtual machine with Debian 13 or Rocky Linux 10
+# that Ansible reaches by SSH; app.[[.Name]].test and sso.[[.Name]].test
+# point at it.
+hosts:
+  app1: {address: 192.168.64.10, user: deploy, os: debian-13}

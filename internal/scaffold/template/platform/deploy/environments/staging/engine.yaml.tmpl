@@ -1,0 +1,58 @@
+# Staging's configuration of the [[.Title]] engine: as production's (the
+# platform's engine.yaml) on staging's names, which resolve to the
+# environment's hosts. make config-check checks it against the model.
+engine: stateless
+
+stores:
+  main: { type: postgres, dsn_env: REASONR_DSN, tenancy: rls }
+
+state: main
+projections:
+  default: main
+events: main
+
+integrations:
+  workers: 16
+  retry: { initial: 1s, multiplier: 2, max_interval: 1m, max_elapsed: 1h }
+  auth: { key_env: REASONR_INTEGRATIONS_KEY, kid: [[.Name]]-1 }
+  default: { type: http, url: http://[[.Name]]-integrations:8090, timeout: 10s }
+
+notifications:
+  hub: { type: postgres }
+  delivery: [websocket, longpoll]
+
+ingress:
+  - type: http
+    listen: ":8080"
+    codec: json
+    ui:
+      dir: /ui
+      auth:
+        session:
+          public: http://app.[[.Name]].test:8080
+          key_env: REASONR_SESSION_KEY
+
+auth:
+  # People: the provider's realm of the tenant; their roles are the token's
+  # roles claim. With the authentication module (reasonr-auth) the realm is
+  # made from the model, and people become Auth.User (actor: { type: Auth.User }).
+  - type: oidc
+    issuer: http://sso.[[.Name]].test:8180/realms/{tenant}
+    machine: client_id
+  # The integration service answers as the external systems' roles with a
+  # token signed by the shared secret, for every tenant.
+  - type: jwt
+    secret_env: SYSTEMS_JWT_SECRET
+    tenant: { claim: tid, any: "*" }
+    roles: { claim: roles }
+
+tenants:
+  default: {}
+
+crypto:
+  kms: { type: vault, address: "http://vault:8200", key: reasonr, token_env: VAULT_TOKEN }
+  forget_log: main
+
+telemetry:
+  logs: { format: json, level: info }
+  metrics: { type: prometheus, listen: ":9100" }
