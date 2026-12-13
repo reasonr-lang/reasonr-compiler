@@ -257,8 +257,8 @@ Taken by the author on 2026-12-13.
 
 | Stage | Result | Done when |
 |---|---|---|
-| **P0. The description** | `reasonr-deploy`: the schema of `environment.yaml`, connections, `reasonr-deploy check` against the platform's manifest; the archive as the artifact's second format; readiness in the engine; the template's platform gets `deploy/` | `reasonr new` makes a `deploy/` that `reasonr-deploy check` passes; the pilot's `deploy/` is described |
-| **P1. Compose** | The collection's roles in the compose mode: the engine, PostgreSQL, Keycloak with the realm, Vault, RustFS; the drift check | The pilot's staging comes up on a Lima virtual machine from its description alone (C3) |
+| **P0. The description** (done 2026-12-13) | `reasonr-deploy`: the schema of `environment.yaml`, connections, `reasonr-deploy check` against the platform's manifest; the archive as the artifact's second format; readiness in the engine; the template's platform gets `deploy/` | `reasonr new` makes a `deploy/` that `reasonr-deploy check` passes; the pilot's `deploy/` is described |
+| **P1. Compose** (done 2026-12-13) | The collection's roles in the compose mode: the engine, PostgreSQL, Keycloak with the realm, Vault, RustFS; the drift check | The pilot's staging comes up on a Lima virtual machine from its description alone (C3) |
 | **P2. S3 files** | The engine's S3 files adapter, its conformance tests on RustFS | The pilot's drivers' documents are on RustFS |
 | **P3. The pipeline** | The GitHub workflows and the GitLab components: the pull request's checks with a preview environment, main's matrix, the signed artifact, the promotion by a merge request, the release published to the `Releases` context; `reasonr new --ci gitlab` | A pilot model change reaches staging with no step by hand, from GitHub and from a local GitLab |
 | **P4. Kubernetes** | The chart, Argo CD, the operators of §6 | The pilot's staging on kind through Argo CD (C1) |

@@ -77,7 +77,7 @@ Taken by the author on 2026-12-13.
 
 | Stage | Result | Done when |
 |---|---|---|
-| **T0. Lessons** | `@lesson`, `course`, their checks; the training tenant; the lesson's panel on the web | The pilot's dispatcher takes the "order by phone" lesson in the browser |
+| **T0. Lessons** (done 2026-12-13) | `@lesson`, `course`, their checks; the training tenant; the lesson's panel on the web | The pilot's dispatcher takes the "order by phone" lesson in the browser |
 | **T1. Training** | `reasonr-training` with its screens; the lessons' progress written to it; the pilot embeds it | The pilot's manager sees a dispatcher's progress |
 | **T2. The exam** | The practical exam; `reasonr training questions`; the exam's screens | A pilot driver passes the driver's exam |
 | **T3. Instructions** | `--record`: the pages, the videos, the subtitles, the voice-over with Piper; CI regenerates them | `pilot-docs` has the dispatcher's instructions with voiced videos in both languages |
