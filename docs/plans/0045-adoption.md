@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | Roadmap item 18 (moved back from the pilot roadmap on 2026-12-12): interactive training based on tests, testing the knowledge of processes, documentation based on tests with recorded videos, a help bot on the functionality. The decisions A1–A10 of §8 taken by the author on 2026-12-13 (with the voice-over and an assistant that acts) |
-| **Status** | Accepted 2026-12-13, in progress |
+| **Status** | Accepted 2026-12-13, done 2026-12-14 (released with 0.7.7) |
 | **Repositories** | `reasonr-training` (new: the `Training` module in ReasonR), `reasonr-compiler` (`@lesson`, the questions), `reasonr-engine` (the lesson mode, the recording, the assistant), `reasonr-web` and `reasonr-mobile` (the lesson's panel, the assistant's chat), the pilot, `reasonr-docs` |
 
 ---
@@ -82,4 +82,4 @@ Taken by the author on 2026-12-13.
 | **T2. The exam** (done 2026-12-14) | The practical exam; `reasonr training questions`; the exam's screens | A pilot driver passes the driver's exam |
 | **T3. Instructions** (done 2026-12-14: the lessons, recorded through the web driver; a step's text in another language is its `## [de] …` lines) | `--record`: the pages, the videos, the subtitles, the voice-over with Piper; CI regenerates them | `pilot-docs` has the dispatcher's instructions with voiced videos in both languages |
 | **T4. The assistant** (done 2026-12-14; its audit is the engine's log, `via=assistant`) | The chat primitive on the web and on mobile; `/assistant` with the Anthropic API and the mode without a model; the confirmation; the audit | In the pilot's Office app the assistant answers "how do I assign a car" with the lesson's link and assigns one after the dispatcher confirms |
-| **T5. Mobile and documentation** | The lesson's panel and the chat on mobile (after plan 0044); the documentation in both languages | The driver's course on the Android emulator |
+| **T5. Mobile and documentation** (done 2026-12-14) | The lesson's panel and the chat on mobile (after plan 0044); the documentation in both languages | The driver's course on the Android emulator |
