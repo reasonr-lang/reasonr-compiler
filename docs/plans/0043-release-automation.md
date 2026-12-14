@@ -90,9 +90,9 @@ The order of the tags is the graph of `needs`; the pins are the edges made concr
 
 The tool tags; each repository's workflow builds and publishes on its tag:
 - the compiler: nothing to publish (the Go proxy serves it);
-- the web: the npm packages with provenance (a token in the repository's secrets for the workflow, the keychain's token for a run from a machine);
-- the distribution: the binaries for every platform, `SHA256SUMS`, the image, all signed (cosign, keyless);
-- the private kind: its binaries and image, after the distribution's;
+- the web, the portal's web part and the mobile packages: the npm packages, each by its own repository's `npm.yml` through trusted publishing, with provenance (no token in the workflows; the keychain's token for a run from a machine);
+- the distribution: the binaries for every platform, `SHA256SUMS`, the image; `SHA256SUMS` and the image signed by cosign keyless with the workflow's identity on the tag;
+- the private kind: its binaries and image, after the distribution's; not signed keyless, which would write a private repository's name to the public transparency log;
 - the documentation: its site, once it has one.
 
 A macOS job that does not start in 15 minutes is retried once and then reported, with the local `make release` named as the fallback.
@@ -133,6 +133,6 @@ Every roadmap item adds to the pilot. This one gives it:
 | **A1. Prepare** (done 2026-12-13) | The branches, the merges, the pins, the forbidden words, the CI targets with the services | 0.7.5's `prepare` is green with no step by hand |
 | **A2. Run** (done 2026-12-13: 0.7.5) | The tags in order, the waits on the proxy and the registry, the publishing through the repositories' workflows; resuming | 0.7.5 released by `run` |
 | **A3. Docs and verify** (done 2026-12-13) | The documentation's pins and references; the clean-machine check with `reasonr new`; the pilot's "what's new" screen filled by `finish` | 0.7.5's documentation and template verified by the tool; the pilot's Office app shows 0.7.5's notes |
-| **A4. In the workflow** | The release run from the release repository's workflow, the approval on the plan's hash | 0.7.6 released without a person's machine |
+| **A4. In the workflow** (0.7.6 released by it 2026-12-14; the signatures and the provenance from 0.7.7) | The release run from the release repository's workflow, the approval on the plan's hash (the second start's input: required reviewers need a paid plan on a private repository); `park` and `resume` across runners; the signatures and the provenance checked from a clean machine after the release | 0.7.6 released without a person's machine; 0.7.7's packages carry their repositories' provenance and reasonrd's signatures verify |
 
 The delivery plan (0042) reuses the pins' bot for products: the bot moves a product's pins to a release the tool made.
