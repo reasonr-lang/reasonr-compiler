@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | Roadmap item 17: a runtime and a catalog for mobile, `--driver mobile`; the criterion of the former stage 8: the same tests on an emulator. The author chose React Native on 2026-12-13 (other technologies may follow) and took the decisions of §9 the same day |
-| **Status** | Accepted 2026-12-13, in progress |
+| **Status** | Accepted 2026-12-13, done 2026-12-14 (released with 0.7.7) |
 | **Repositories** | `reasonr-mobile` (new: the runtime, the standard catalog, the build tool, the test driver), `reasonr-web` (the shared core), `reasonr-compiler` (the platform's check, the template), `reasonr-dist` (the driver linked), the pilot (`pilot-model`, `pilot-ui`), `reasonr-docs` |
 
 ---
@@ -102,5 +102,5 @@ Taken by the author on 2026-12-13.
 | **M2. The driver on Android** (done 2026-12-14) | The `mobile` driver, `reasonrd mobile install`, the deep link's sign-in, the reports | The template's tests green with `--driver mobile --platform android` |
 | **M3. The pilot's Driver** (done 2026-12-14) | The Driver app on mobile: the shift, the offer, the trip, the location in the background, the documents' photos; its catalog in `pilot-ui/mobile` | The pilot's Driver tests green on the emulator |
 | **M4. The pilot's Rider** (done 2026-12-14) | The Rider app on mobile with the map | The pilot's Rider tests green on the emulator |
-| **M5. iOS and CI** | The driver on the simulator; the workflows of §6 | The pilot's mobile tests green on iOS; Android in every pull request's CI |
-| **M6. Documentation** | The mobile interface, the catalog, the driver in `reasonr-docs` (both languages) | The documentation's checks pass on the released tools |
+| **M5. iOS and CI** (done 2026-12-14) | The driver on the simulator; the workflows of §6 | The pilot's mobile tests green on iOS; Android in every pull request's CI |
+| **M6. Documentation** (done 2026-12-14; checked on the released tools with 0.7.7) | The mobile interface, the catalog, the driver in `reasonr-docs` (both languages) | The documentation's checks pass on the released tools |
