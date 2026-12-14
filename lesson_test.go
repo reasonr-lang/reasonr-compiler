@@ -58,6 +58,8 @@ test "A dispatcher books two rides"
   when
     ## Book another ride, for Ann:
     ## the form opens from the menu.
+    ## [de] Buchen Sie eine weitere Fahrt für Ann:
+    ## das Formular öffnet sich im Menü.
     [r2].Book(riderName: "Ann").as(dispatcher)
 `,
 		"dispatcher.course.rr": `course "Dispatcher" (dispatcher)
@@ -90,11 +92,14 @@ test "A dispatcher books two rides"
 	if err != nil || len(res.Failures) > 0 {
 		t.Fatalf("the run: %v %v", err, res.Failures)
 	}
-	if len(d.at) != 2 || d.at[0].Line != 8 || d.at[1].Line != 12 || !strings.HasSuffix(d.at[1].File, "ride.test.rr") {
+	if len(d.at) != 2 || d.at[0].Line != 8 || d.at[1].Line != 14 || !strings.HasSuffix(d.at[1].File, "ride.test.rr") {
 		t.Fatalf("the steps' places: %+v", d.at)
 	}
 	if lesson.Hints[d.at[1].Line] != "Book another ride, for Ann:\nthe form opens from the menu." {
 		t.Fatalf("the when step's hint: %q", lesson.Hints[d.at[1].Line])
+	}
+	if de := lesson.Translated["de"][d.at[1].Line]; de != "Buchen Sie eine weitere Fahrt für Ann:\ndas Formular öffnet sich im Menü." {
+		t.Fatalf("the German hint: %q", de)
 	}
 }
 

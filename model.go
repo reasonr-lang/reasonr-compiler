@@ -9,6 +9,7 @@ import (
 	"maps"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -100,7 +101,18 @@ func (m *Model) index() {
 			}
 			for _, st := range steps {
 				if c, ok := st.(*ast.TestCall); ok && c.Doc != nil {
-					s.Hints[fset.Position(c.Pos()).Line] = c.Doc.Text()
+					line := fset.Position(c.Pos()).Line
+					base, by := splitHint(c.Doc.Text())
+					s.Hints[line] = base
+					for lang, text := range by {
+						if s.Translated == nil {
+							s.Translated = map[string]map[int]string{}
+						}
+						if s.Translated[lang] == nil {
+							s.Translated[lang] = map[int]string{}
+						}
+						s.Translated[lang][line] = text
+					}
 				}
 			}
 		}
@@ -203,6 +215,34 @@ type Scenario struct {
 	// a step's by StepOf.
 	Lesson string
 	Hints  map[int]string
+	// Translated are the hints in the app's other languages by language:
+	// the ## lines that start with [de] are the German text of the step
+	// above them (the instructions' voice-over and subtitles).
+	Translated map[string]map[int]string
+}
+
+// splitHint parts a step's ## text into its text and its translations:
+// a line "[de] …" begins the German one, which goes on to the next such
+// line.
+func splitHint(text string) (string, map[string]string) {
+	var base []string
+	by := map[string][]string{}
+	lang := ""
+	for _, l := range strings.Split(text, "\n") {
+		if len(l) > 5 && l[0] == '[' && l[3] == ']' && l[4] == ' ' {
+			lang, l = l[1:3], l[5:]
+		}
+		if lang == "" {
+			base = append(base, l)
+		} else {
+			by[lang] = append(by[lang], l)
+		}
+	}
+	out := map[string]string{}
+	for l, lines := range by {
+		out[l] = strings.Join(lines, "\n")
+	}
+	return strings.Join(base, "\n"), out
 }
 
 // Course is a course of lessons: its name, its role, its lessons' titles
