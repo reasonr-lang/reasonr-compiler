@@ -97,3 +97,101 @@ test "A dispatcher books two rides"
 		t.Fatalf("the when step's hint: %q", lesson.Hints[d.at[1].Line])
 	}
 }
+
+// TestQuestions: a state machine's guards and moves and a command's access
+// make the questions, each with its right answer and its place; a course
+// names an actor too.
+func TestQuestions(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"job.rr": `role dispatcher
+role auditor
+
+actor Driver
+  id uuid
+
+enum JobStatus
+  offered
+  taken
+  done
+
+aggregate Job
+  id uuid
+  status JobStatus
+
+  machine(status, [offered: [taken], taken: [done]], start: [offered])
+
+  @create
+  @mcp(hidden)
+  command(dispatcher) Offer()
+    opened()
+
+  ## Take the ride
+  @mcp("The driver takes the ride offered to them")
+  @when(offered)
+  command(Driver) Take()
+    took()
+
+  event opened()
+    status = offered
+  event took()
+    status = taken
+`,
+		"job.test.rr": `let j1 = new Job.Id
+let d1 = new Driver.Id
+
+@lesson("Taking a ride")
+test "A driver takes the ride offered"
+  given
+    [j1].Offer().as(dispatcher)
+  when
+    ## Press Take the ride.
+    [j1].Take().as(d1)
+`,
+		"driver.course.rr": `course "Driver" (Driver)
+  "Taking a ride"
+`,
+	}
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m, err := reasonr.Build(dir, reasonr.Options{Test: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := m.Courses(); len(c) != 1 || c[0].Role != "Driver" {
+		t.Fatalf("a course for an actor: %+v", c)
+	}
+	qs := m.Questions()
+	byText := map[string]reasonr.Question{}
+	for _, q := range qs {
+		byText[q.Text] = q
+		if q.Answer < 0 || q.Answer >= len(q.Choices) {
+			t.Fatalf("an answer out of the choices: %+v", q)
+		}
+	}
+	right := func(text string) string {
+		q, ok := byText[text]
+		if !ok {
+			t.Fatalf("no question %q in %+v", text, qs)
+		}
+		return q.Choices[q.Answer]
+	}
+	if r := right("A job is offered. Can “Take the ride” be done?"); r != "Yes" {
+		t.Errorf("an admitted state: %q", r)
+	}
+	if r := right("A job is taken. Can “Take the ride” be done?"); r != "No: it is refused in this state" {
+		t.Errorf("a refused state: %q", r)
+	}
+	if r := right("A job is offered. Which can it be next?"); r != "taken" {
+		t.Errorf("the next state: %q", r)
+	}
+	if q := byText["Who may “Take the ride”?"]; q.Choices[q.Answer] != "Driver" || q.From != "Job.Take" || len(q.Choices) < 2 {
+		t.Errorf("who may: %+v", q)
+	}
+	if again := m.Questions(); len(again) != len(qs) || again[0].Text != qs[0].Text || again[0].Answer != qs[0].Answer {
+		t.Error("the same model gives other questions")
+	}
+}
