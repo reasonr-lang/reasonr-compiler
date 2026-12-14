@@ -1,0 +1,19 @@
+// The app for phones: the model's Desk, its screens served by the engine.
+// EXPO_PUBLIC_ENGINE is the engine's address (http://10.0.2.2:8080 from the
+// Android emulator to reasonrd dev on the machine). In the engine's test
+// mode, reasonrd test --driver mobile drives it through a deep link
+// ([[.Name]]://test?bridge=…).
+import { StatusBar } from "expo-status-bar";
+import { Root } from "@tycheg/reasonr-mobile";
+import { primitives } from "./catalog";
+
+const base = process.env.EXPO_PUBLIC_ENGINE ?? "http://10.0.2.2:8080";
+
+export default function Main() {
+  return (
+    <>
+      <Root base={base} app={process.env.EXPO_PUBLIC_APP ?? "Desk"} primitives={primitives} />
+      <StatusBar style="dark" />
+    </>
+  );
+}

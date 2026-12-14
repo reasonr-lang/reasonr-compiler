@@ -51,9 +51,13 @@ func newCmd(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "reasonr: new: the template's model does not build: this is a compiler fault")
 		return code
 	}
-	if err := writeUITypes(filepath.Join(ui, "web", "types"), uigen.TypeScript(uigen.Generate(m.Info))); err != nil {
-		fmt.Fprintf(stderr, "reasonr: new: %v\n", err)
-		return 2
+	// The same interfaces for the web's catalog and the phone's.
+	types := uigen.TypeScript(uigen.Generate(m.Info))
+	for _, dir := range []string{"web", "mobile"} {
+		if err := writeUITypes(filepath.Join(ui, dir, "types"), types); err != nil {
+			fmt.Fprintf(stderr, "reasonr: new: %v\n", err)
+			return 2
+		}
 	}
 	if !*noGit {
 		if _, err := exec.LookPath("git"); err == nil {

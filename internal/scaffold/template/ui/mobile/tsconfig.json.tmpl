@@ -1,0 +1,12 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["jest"],
+    // The primitives' interfaces (types/) are the web's: their types are
+    // the core's, which the mobile runtime exports too.
+    "paths": { "@tycheg/reasonr-runtime": ["./node_modules/@tycheg/reasonr-mobile"] }
+  },
+  "include": ["*.tsx", "*.ts", "catalog", "types"]
+}

@@ -58,6 +58,10 @@ func (d Data) Part(part string) string {
 	return part
 }
 
+// AppID is the name in the apps for phones' identifiers (the Android
+// package, the iOS bundle), which take no hyphens.
+func (d Data) AppID() string { return strings.ReplaceAll(d.Name, "-", "") }
+
 var validName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 
 // Defaults fills what Options leave empty and checks the name.

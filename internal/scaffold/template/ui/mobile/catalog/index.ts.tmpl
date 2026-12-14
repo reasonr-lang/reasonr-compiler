@@ -1,0 +1,9 @@
+// The catalog every app for phones uses: the platform's own primitives over
+// the standard catalog (@tycheg/reasonr-std-mobile). A primitive here
+// replaces the standard one of its name; reasonr-mobile manifest lists them
+// for the engine's check.
+import type { Registry } from "@tycheg/reasonr-mobile";
+import { primitives as std } from "@tycheg/reasonr-std-mobile";
+import Tag from "./Tag";
+
+export const primitives: Registry = { ...std, Tag };

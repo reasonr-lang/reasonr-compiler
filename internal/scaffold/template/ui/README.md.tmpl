@@ -17,6 +17,15 @@ make deps     # the model, unless [[.Part "model"]] is next to this repository
 make types    # web/types from the model, after it declares or changes a primitive
 make check    # the interfaces match the model, typecheck, tests, the build into web/dist
 make dev      # the apps with hot reload, on the model's reasonrd dev
+make mobile   # the app for phones on the Android emulator, on reasonrd dev
+make test-mobile  # the model's tests through the app on the emulator (PLATFORM=ios: the simulator)
 ```
+
+`mobile/` is the apps for phones (`@platforms(web, mobile)` in the model):
+the mobile runtime shows the screens the engine serves, `mobile/catalog/`
+is its catalog over the standard one (`Tag.tsx` again, on React Native),
+typed by the same interfaces in `mobile/types`. `make test-mobile` builds
+the app and runs the model's tests through it (`reasonrd mobile install`
+once: Appium; an emulator or a simulator running).
 
 The platform ([[.Part "platform"]]) puts `web/dist` into its image.
