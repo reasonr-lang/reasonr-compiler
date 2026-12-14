@@ -44,7 +44,7 @@ const usage = `Usage:
   reasonr diag list
   reasonr docs [--all] [topic ...]
   reasonr mod download | verify
-  reasonr new [--split] [--name n] [--title t] [--module m] [--remote url] [--no-git] dir
+  reasonr new [--split] [--ci github|gitlab] [--name n] [--title t] [--module m] [--remote url] [--no-git] dir
   reasonr lsp
 
 check checks modules. A module is a directory with *.rr files and
@@ -103,7 +103,8 @@ context with its tests, a fake, a demo and an app), the integration service
 manifest, its configurations, the image), each with its Makefile and CI; one
 repository with a folder per part, or with --split four repositories
 <name>-model, <name>-integrations, <name>-ui and <name>-platform in dir. The
-versions are this compiler's release.
+pipelines call reasonr-deploy's: GitHub's reusable workflows, or with --ci
+gitlab its GitLab components. The versions are this compiler's release.
 
 lsp starts the Language Server Protocol server for editors (stdin and
 stdout): diagnostics, formatting, hover, go to definition,

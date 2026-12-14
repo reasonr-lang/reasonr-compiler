@@ -1,5 +1,9 @@
 name: ci
 
+# The model's pipeline from reasonr-deploy: the tools of the Makefile, the
+# layout, the checks, the acceptance tests — in a pull request those the
+# change may affect.
+
 on:
   push:
     branches: [main]
@@ -7,15 +11,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version: "[[.Go]]"
-          cache: false
-      - name: reasonr and reasonrd
-        run: make tools && echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-      - name: format, check, acceptance tests
-        run: make check
+  model:
+    uses: tycheg/reasonr-deploy/.github/workflows/model.yml@[[.Version]]
+    with:
+      deploy-ref: [[.Version]]
+      go: "[[.Go]]"

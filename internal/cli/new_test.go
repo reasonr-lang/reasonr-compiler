@@ -88,6 +88,52 @@ func TestNew(t *testing.T) {
 	}
 }
 
+// TestNewCI: the pipelines call reasonr-deploy's at this release, on GitHub
+// (reusable workflows) or on GitLab (its components); a project has one
+// forge's pipelines only, and one repository has them at its root.
+func TestNewCI(t *testing.T) {
+	for _, tc := range []struct {
+		args       []string
+		has, hasnt []string
+	}{
+		{[]string{"--split", "shop"},
+			[]string{"shop-model/.github/workflows/ci.yml", "shop-model/.github/workflows/promote.yml", "shop-platform/.github/workflows/ci.yml"},
+			[]string{"shop-model/.gitlab-ci.yml", "shop-platform/.gitlab-ci.yml"}},
+		{[]string{"--split", "--ci", "gitlab", "shop"},
+			[]string{"shop-model/.gitlab-ci.yml", "shop-platform/.gitlab-ci.yml", "shop-ui/.gitlab-ci.yml", "shop-integrations/.gitlab-ci.yml"},
+			[]string{"shop-model/.github", "shop-platform/.github"}},
+		{[]string{"--ci", "gitlab", "shop"}, []string{".gitlab-ci.yml"}, []string{".github", "model/.gitlab-ci.yml"}},
+	} {
+		tmp := t.TempDir()
+		dir := filepath.Join(tmp, "shop")
+		args := append([]string{"new", "--no-git"}, tc.args...)
+		args[len(args)-1] = dir
+		var out, errOut bytes.Buffer
+		if code := run(args, &out, &errOut); code != 0 {
+			t.Fatalf("reasonr new %v: %d\n%s", tc.args, code, errOut.String())
+		}
+		for _, f := range tc.has {
+			data, err := os.ReadFile(filepath.Join(dir, f))
+			if err != nil {
+				t.Errorf("%v: %v", tc.args, err)
+				continue
+			}
+			if !strings.Contains(string(data), "reasonr-deploy") && !strings.Contains(string(data), "make check") {
+				t.Errorf("%v: %s calls no pipeline:\n%s", tc.args, f, data)
+			}
+		}
+		for _, f := range tc.hasnt {
+			if _, err := os.Stat(filepath.Join(dir, f)); err == nil {
+				t.Errorf("%v: %s is made", tc.args, f)
+			}
+		}
+	}
+	var out, errOut bytes.Buffer
+	if code := run([]string{"new", "--no-git", "--ci", "jenkins", filepath.Join(t.TempDir(), "shop")}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), "github or gitlab") {
+		t.Errorf("an unknown forge: %d %s", code, errOut.String())
+	}
+}
+
 // TestNewRefuses: a name that is not one, and a directory that is not empty.
 func TestNewRefuses(t *testing.T) {
 	tmp := t.TempDir()

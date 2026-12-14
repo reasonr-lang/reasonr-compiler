@@ -6,11 +6,12 @@ VERSION ?= [[.Version]]
 .PHONY: check fmt dev tools
 
 # The layout, the checks, the acceptance tests in memory and through the
-# API, with what they leave uncovered.
+# API, with what they leave uncovered. TEST_ARGS: the pipeline's, e.g.
+# --affected --base origin/main in a merge request.
 check:
 	reasonr fmt --check src
 	reasonr check
-	reasonr test --driver memory,api --coverage transitions,model
+	reasonr test --driver memory,api --coverage transitions,model $(TEST_ARGS)
 
 fmt:
 	reasonr fmt -w src

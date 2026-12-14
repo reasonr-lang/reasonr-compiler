@@ -1,0 +1,17 @@
+# The platform's pipelines from reasonr-deploy: the checks; staging deployed
+# from main, and a preview per merge request when an environment deploys
+# by Kubernetes. The CI/CD variables: GITOPS_URL, GITOPS_TOKEN (masked) and
+# KUBECONFIG (a file) for Kubernetes; the hosts' SSH key for Ansible.
+stages: [test, deploy]
+
+include:
+  - remote: https://raw.githubusercontent.com/tycheg/reasonr-deploy/[[.Version]]/templates/platform.yml
+    inputs:
+      deploy-ref: [[.Version]]
+      image: golang:[[.Go]]
+  - remote: https://raw.githubusercontent.com/tycheg/reasonr-deploy/[[.Version]]/templates/deploy.yml
+    inputs:
+      deploy-ref: [[.Version]]
+      image: golang:[[.Go]]
+      environment: staging
+      previews: false
