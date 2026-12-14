@@ -98,7 +98,7 @@ Taken by the author on 2026-12-13.
 | Stage | Result | Done when |
 |---|---|---|
 | **M0. The core** (done 2026-12-13) | `@tycheg/reasonr-core` out of `reasonr-runtime`; the web runtime over it | The web's tests and the pilot's web tests green on the core; npm `reasonr-core` published with the release |
-| **M1. The runtime and the catalog** | `reasonr-mobile`: the runtime, the standard catalog with every standard primitive's test, the build tool, the platform's check; the template's `mobile/` | `reasonr new` then `make mobile` shows the template's app on the Android emulator against `reasonrd dev` |
+| **M1. The runtime and the catalog** (done 2026-12-13) | `reasonr-mobile`: the runtime, the standard catalog with every standard primitive's test, the build tool, the platform's check; the template's `mobile/` | `reasonr new` then `make mobile` shows the template's app on the Android emulator against `reasonrd dev` |
 | **M2. The driver on Android** | The `mobile` driver, `reasonrd mobile install`, the deep link's sign-in, the reports | The template's tests green with `--driver mobile --platform android` |
 | **M3. The pilot's Driver** | The Driver app on mobile: the shift, the offer, the trip, the location in the background, the documents' photos; its catalog in `pilot-ui/mobile` | The pilot's Driver tests green on the emulator |
 | **M4. The pilot's Rider** | The Rider app on mobile with the map | The pilot's Rider tests green on the emulator |
