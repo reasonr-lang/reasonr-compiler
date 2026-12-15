@@ -112,6 +112,15 @@ Taken by the author on 2026-12-15.
 - **2026-12-15, Z6:** every app API answer names its model (`Reasonr-Model`); the core notes a change, the web runtime loads the page again at the next screen, the phone fetches the manifest again. Left: the phone API's window of two releases (the catalogs of the previous releases against the model's apps).
 - **2026-12-15, Z3 (code):** Kubernetes gets a PodDisruptionBudget for each role on two replicas or more; hosts get `balancer:` (HAProxy checking `/readyz` each second, retrying a failed connection elsewhere; keepalived's floating address over two hosts), the api role's instances on ports 18081 and on, and the engine's processes restarted one at a time, each ready before the next. Left: roles with state; Compose's dependencies in several instances; the runs in C3 and C4.
 - **2026-12-15, Z0 (tool):** `reasonr-deploy probe`: the load of `deploy/probe.yaml` on the environment's real API (a test user's token), repeated as the apps repeat; the failed actions, p50/p99, the longest gap. Left: the pilot's probe and the measurements of §1.
+- **2026-12-15, the first runs on the pilot** (C2: the engine in Kubernetes on kind, as C1 renders it; PostgreSQL by Patroni, Vault and RustFS on C4's virtual machines). The probe: the Rider app's account, activity and profile saved as `drill-rider`, 20 actions a second, run from inside the cluster (`--url`, `--sso`: the port forwarded from outside reaches one process). Measured:
+
+  | Update | 0.7.7 | This plan's build |
+  |---|---|---|
+  | The engine's rolling update (`api` on two replicas, the dispatcher on one) | 4 rollouts: 1 failed action (500 from a stopping process), 4 repeated, p99 0.3 s | 0.7.7 → the build, then 6 rollouts and 3 restarts of the dispatcher, 40 a second: no failed action, at most 1 repeated, p99 0.03–0.4 s |
+  | A rollback to 0.7.7 on the migrated schema | — | no failed action |
+  | PostgreSQL's switchover (Patroni, two each way) | 80 failed actions a switchover (500) | no failed action, 158 repeated, **p99 6.3 s**: no primary takes writes for 5.5–6 s, nearly all of the apps' 6.2 s of repeats |
+
+  Found and fixed: **a subject key a unit of work created was shared before its commit** (reasonr-engine): when a failed commit dropped a subject's key from a process's cache, a unit created a new key for it, which the commit writes with the data and refuses when a key exists; but the key went to the cache at once, a unit beside took it for the stored one, the commit checks only the key's version, and that unit's values were committed under a key no store keeps — unreadable for good, the effect stream stopped at them. It happened twice under the probe's load during rollouts (the release 0.7.7 has it); the staging rows were sealed again by hand. Found too: one unreadable record stops the effect stream for every consumer. A store unavailable for now (`port.ErrUnavailable`, PostgreSQL's switchover errors) is 503 with `Retry-After`, which the apps repeat. Left for the author: the switchover's window against D4 (p99 2 s); C1 itself, C3 and C4 not run yet.
 
 ## 12. Stages
 
