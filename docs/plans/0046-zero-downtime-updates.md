@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | The author's requirement of 2026-12-15, after release 0.7.7: an update has no downtime in any case — a model's release, the engine's and its components' release, a dependency's update, for every engine kind and every way to deploy of plan 0042 |
-| **Status** | Draft 2026-12-15: the questions of §10 await the author |
+| **Status** | Draft 2026-12-15; the decisions of §10 taken by the author the same day; its place in the roadmap awaits the author |
 | **Repositories** | `reasonr-engine` (draining, the dispatcher, the migrations' locks), `reasonr-postgres` and `reasonr-mongodb` (migrations without blocking), `reasonr-compiler` (the rollout check of a model change), `reasonr-deploy` (the balancer, the rolling plays, the dependencies' updates, the downtime check), `reasonr-web` and `reasonr-mobile` (retries, the program's reload), the other engine kind's private repository (its own plan), the pilot, `reasonr-docs` |
 
 ---
@@ -21,6 +21,8 @@ Measured on the code of 0.7.7:
 | **PostgreSQL, major** | **a stop** (plan 0042 P6: `pg_upgrade`) | **a stop** (`pg_upgrade`, 34 s on the pilot) | **a stop** (autobase's `pg_upgrade`) |
 | **Keycloak, Vault, S3** | rolling over replicas | **a stop** (one instance each) | rolling (Keycloak on two, Vault's raft and RustFS on three) |
 
+`reasonr-deploy` cannot place the other engine kind at all, in any way: the engine's roles are processes without state, all with one configuration and no disk of their own (Deployments in Kubernetes, one Compose service per role with `replicas`, a unit per host), while that kind's nodes each need their own number, address and disk. And Compose publishes the `api` role on the host's port 8080, so it runs one `api` instance only.
+
 What the engine itself lacks, whatever the way:
 - **Migrations that block.** A model's new index is built by `create index` inside the migration's transaction: writes to that table wait until it is built. `reasonrd migrate --plan` times the statements but does not say which block.
 - **Model changes the previous release cannot run on.** RFC §32 makes a rename (`@was`) or a field becoming `@sensitive` automatic: the migration rewrites the rows, and the release still running reads them in a form it does not know. Nothing tells such a change from a safe one.
@@ -30,13 +32,15 @@ What the engine itself lacks, whatever the way:
 
 ## 2. What "without downtime" means
 
+**The rule (the author's, 2026-12-15).** An environment whose every part runs in two or more instances (or three, where a part needs a quorum) has no single point of failure, and then no update stops it. A part that runs in one instance is a single point of failure: updating it stops what depends on it, and that is accepted. So Compose may run everything in one instance with a stop on each update, or run the engine's parts and the dependencies in several instances and update without one; Kubernetes and Linux services, built highly available by plan 0042, update without a stop.
+
 An update is without downtime when, under the pilot's load during the whole update:
 1. **No user action fails.** A command lost to a closed connection is repeated by the app with its idempotency key (the engine keeps idempotent answers), so the user sees no error; nothing else fails.
-2. **Latency stays within its budget.** p99 at most 2 s during the update (the budget is the author's, §10).
+2. **Latency stays within its budget.** p99 at most 2 s during the update (D4).
 3. **Live queries resume** within 5 s of their connection closing, with nothing missed.
 4. **Every effect happens once.** The timers, the outbox, the external requests: none lost, none repeated, as the acceptance tests of both releases check after the update.
 
-The same is measured for every update of §1, in every reference combination of plan 0042 (C1–C4).
+The same is measured for every update of §1, in every reference combination of plan 0042 (C1–C4), and for Compose in both its layouts: everything in one instance (the stop measured and bounded) and everything in several.
 
 ## 3. The stateless kind: the engine's side
 
@@ -44,23 +48,26 @@ The same is measured for every update of §1, in every reference combination of 
 - **Migrations that do not block.** Indexes built `concurrently`, outside the migration's transaction, a failed build dropped and retried; row rewrites (resealing, renames) in batches, each its own transaction, the rows of a batch readable by both releases; `reasonrd migrate --plan` names every statement that takes a lock writes wait on, and the pipeline refuses a release that has one on a table above a size the environment sets.
 - **The dispatcher and unknown tenants.** A dispatcher that meets a unit of work of a tenant it does not know stops before it, without moving the shared cursor, until the process that knows the tenant runs it or the rollout ends. The second compatibility check then runs by default, its test tenants shared by both processes.
 - **Draining.** On SIGTERM readiness turns false at once, the process waits for the balancer to see it (a setting, 5 s by default), finishes the units of work in flight, then closes; a closed live query tells the app to resubscribe with its last position.
-- **The apps.** The web runtime reloads the app's program at the next screen change when the engine's program hash changes (a response header); the app API serves a phone app the number of releases back the author sets (§10), checked by the contract check against those releases' contracts.
+- **The apps.** The web runtime reloads the app's program at the next screen change when the engine's program hash changes (a response header); the app API serves a phone app two releases back (D5), checked by the contract check against those releases' contracts.
 
 ## 4. The ways to deploy
 
 - **Kubernetes.** The engine's Deployments get a `preStop` matching the drain and a PodDisruptionBudget; the migration stays a Job before the rollout. Dependencies through their operators' switchovers.
-- **Compose.** Two instances of each serving role on the host behind a proxy in the same project (HAProxy or Caddy, §10); the play restarts them one at a time, each out of the proxy, its readiness awaited, back in.
-- **Linux services.** A balancer role (HAProxy with keepalived for a floating address, or the customer's own balancer driven by a hook, §10); the play's `serial: 1` takes each host out of the balancer before the restart and puts it back after readiness, as plan 0042 §3 already describes.
+- **Roles with state.** The description gets roles whose instances keep state: each instance has its number, its stable address and its own disk, and is updated one at a time after the previous one is healthy again. Rendered as a StatefulSet in Kubernetes, as one Compose service per instance (`node-1`, `node-2`, `node-3`) with its volume, and as a unit per host on Linux services. The other engine kind's nodes are such roles, its gateways ordinary ones behind the balancer; so that kind runs in all three ways, Compose included (three nodes and two gateways on one host: no single point of failure for a process, though the host itself remains one).
+- **Compose.** Its layout is the environment's choice (§2): one instance of each part, updated with a stop, or several — the serving roles behind a proxy in the same project (HAProxy, as on hosts), the dependencies in several instances (PostgreSQL with a replica under Patroni, Keycloak on two, Vault's raft and RustFS on three containers); the play restarts them one at a time, each out of the proxy, its readiness awaited, back in.
+- **Linux services.** A balancer role: HAProxy with keepalived for a floating address (decision D3), and a hook for the customer's own balancer; the play's `serial: 1` takes each host out of the balancer before the restart and puts it back after readiness, as plan 0042 §3 already describes.
 
 ## 5. Dependencies
 
 - **PostgreSQL, minor.** Patroni's and the operator's switchover; the engine retries a unit of work whose connection the switchover closed (a conflict, as for a deadlock), and its pools reconnect to the new primary.
-- **PostgreSQL, major.** Blue-green instead of `pg_upgrade`, as plan 0042's decision D5 already chose for a store's major version: the new major's cluster beside the old one, filled by logical replication, the engine switched to it by its connection when the lag is zero (a pause of writes of seconds at most, which §2's retries absorb), the old cluster kept for a rollback. In Kubernetes the operator's import by logical replication; on Linux services and in Compose our role sets up the publication and the subscription.
-- **Keycloak, Vault, S3.** Rolling over two or more instances. The engine keeps working while Keycloak restarts (it checks tokens by its cached keys), but sign-ins wait; while Vault restarts, a running process keeps its tenants' keys, but a process that starts (a rolling update's new one) cannot unwrap them. So Compose needs two instances of each on the host too, or the scope of §10's question 1 leaves Compose's dependencies out.
+- **PostgreSQL, major.** A cluster's replicas are physical copies of the primary's files, and the files of two major versions differ: a replica cannot run another major than its primary. So `pg_upgrade` stops the whole cluster however many replicas it has (the primary is upgraded, the replicas are copied again), and replicas alone do not make a major update without a stop. By §2's rule:
+  - **one instance** (Compose's simple layout): `pg_upgrade` with its stop, as today (34 s on the pilot);
+  - **a cluster** (Patroni, the operator, Compose's layout with a replica): a second cluster of the new major is built beside the running one; PostgreSQL's logical replication, which sends the changed rows rather than the files and so works between majors, copies the data into it and keeps it current while the old cluster still serves; when it has caught up, the engine is switched to the new cluster by its connection (writes wait seconds at most, absorbed by §2's retries) and the old cluster is kept for a rollback until the next backup. This is plan 0042's decision D5 (blue-green for a store's major version). In Kubernetes the operator imports by logical replication; on Linux services and in Compose our role sets up the publication and the subscription.
+- **Keycloak, Vault, S3.** Rolling over two or more instances. The engine keeps working while Keycloak restarts (it checks tokens by its cached keys), but sign-ins wait; while Vault restarts, a running process keeps its tenants' keys, but a process that starts (a rolling update's new one) cannot unwrap them. So Compose without a stop needs two instances of Keycloak and three of Vault and RustFS on the host (§2).
 
 ## 6. The other engine kind
 
-Its plan in its private repository: changing the model's program under a running cluster at one journal point, the gateways following it by themselves; versioned message formats (a release reads the previous one, the new format switched on once every node runs the new release); a release check of a cluster of nodes of two releases under load. This plan's §2 is its criterion too.
+Placed by the roles with state of §4. Its plan in its private repository: changing the model's program under a running cluster at one journal point, the gateways following it by themselves; versioned message formats (a release reads the previous one, the new format switched on once every node runs the new release); a release check of a cluster of nodes of two releases under load. This plan's §2 is its criterion too.
 
 ## 7. The proof
 
@@ -72,26 +79,31 @@ Its plan in its private repository: changing the model's program under a running
 
 - **Every update of the pilot's staging under load:** the pilot's own load scenario (riders ordering, drivers accepting, the dispatch board live) runs while each update of §1 is applied, in C1, C3 and C4.
 - **A two-step model change in the pilot:** a field of the pilot renamed over two releases, expand then contract, with both releases serving at once in between.
-- **A PostgreSQL major update without a stop:** the pilot's staging moved to the next major by logical replication while riders order.
+- **A PostgreSQL major update without a stop:** the pilot's staging on a Patroni cluster (C4) and on the operator's (C1) moved to the next major by logical replication while riders order; in Compose's simple layout the stop measured.
+- **Compose without a single point of failure:** the pilot's staging in Compose with every part in several instances (C3), updated under load without a failed action.
 - **The apps of the previous release:** the pilot's Rider app of the previous release keeps ordering against the new engine.
 
 ## 9. Risks
 
 - **Two-step changes slow a model's development.** A rename takes two releases; a feature flag lets the second step wait while the work goes on.
+- **Logical replication needs twice the disk** while both clusters run, and the switch is done by the engine's connection, so every client of the database (Keycloak's too) must follow it.
 - **Logical replication does not carry everything.** It carries neither sequences nor DDL: the engine's sequences are copied at the switch, and the schema is migrated before the replication starts.
 - **A balancer is one more part to run.** It is optional where the customer has one; the collection's own is for those who do not.
 - **The downtime check is only as good as its load.** The pilot's scenario covers commands, queries, live queries, timers and external requests; a product's own scenario is its responsibility, the template gives it one.
 
-## 10. Questions for the author
+## 10. Decisions
 
-| # | Question | Options |
+Taken by the author on 2026-12-15.
+
+| # | Question | Decision |
 |---|---|---|
-| Q1 | Compose on one host | **A**: everything without downtime there too — two instances of the engine and of each dependency on the host; **B**: the engine without downtime, the dependencies' updates with a short stop (Compose is for staging and small customers) |
-| Q2 | PostgreSQL's major update | **A**: blue-green by logical replication everywhere (§5); **B**: blue-green in Kubernetes and Linux services, `pg_upgrade` with a stop in Compose |
-| Q3 | The balancer on hosts | **A**: our role (HAProxy and keepalived), the customer's own by a hook; **B**: only the customer's own, our role only for the pilot |
-| Q4 | Latency during an update | the p99 budget: 2 s proposed |
-| Q5 | Phone apps of older releases | how many releases back the API serves them: 2 proposed |
-| Q6 | A two-step model change | **A**: refused in one release unless behind a flag (§3); **B**: allowed with a warning, the rollout then needing a stop |
+| D1 | What must update without a stop | **An environment without a single point of failure**: every part in several instances updates without a stop; a part in one instance may stop its dependents while it updates (§2) |
+| D2 | Compose | **Both layouts**: everything in one instance with a stop, or every part in several instances (the engine's roles with state included) without one |
+| D3 | The balancer on hosts | **Our role, HAProxy with keepalived**; the customer's own balancer by a hook |
+| D4 | Latency during an update | **p99 at most 2 s** |
+| D5 | Phone apps of older releases | **The API serves them 2 releases back** |
+| D6 | A two-step model change | **Refused in one release unless behind a flag** (§3) |
+| D7 | PostgreSQL's major update | **By the layout (D1)**: `pg_upgrade` with a stop for one instance; a cluster beside, filled by logical replication, for a cluster (§5) |
 
 ## 11. Stages
 
@@ -100,8 +112,8 @@ Its plan in its private repository: changing the model's program under a running
 | **Z0. The measure** | The downtime check; the table of §1 measured | Every cell of §1 measured on the pilot in C1, C3 and C4, the stops in seconds |
 | **Z1. The engine's rolling update** | Draining, retries in the apps, the dispatcher and unknown tenants, the second compatibility check by default with shared tenants | A release of the pilot's engine rolled out in C1 under load with no failed action |
 | **Z2. Migrations** | Indexes `concurrently`, batched rewrites, `migrate --plan` naming blocking statements, the rollout safety in `reasonr check` | A pilot release adding an index on its biggest table and a two-step rename, both under load without a failed action |
-| **Z3. The ways** | Compose's proxy and two instances, the balancer role, Kubernetes' `preStop` and budget | The same release rolled out in C3 and C4 under load without a failed action |
-| **Z4. Dependencies** | Switchovers with the engine's retries, PostgreSQL's blue-green major, Keycloak, Vault and S3 rolling | The pilot's staging moved to the next PostgreSQL major and its other dependencies updated under load without a failed action, in C1, C3 and C4 |
-| **Z5. The other engine kind** | Its own plan's stages | A model's and the engine's release on a cluster under load without a failed action |
+| **Z3. The ways** | Roles with state in the description and the three renderers; Compose's layout without a single point of failure (the proxy, several instances of each part); the balancer role; Kubernetes' `preStop` and budget | The same release rolled out in C3 (both layouts) and C4 under load without a failed action, the stop of C3's simple layout measured |
+| **Z4. Dependencies** | Switchovers with the engine's retries, PostgreSQL's major by a cluster beside filled by logical replication, Keycloak, Vault and S3 rolling | The pilot's staging moved to the next PostgreSQL major and its other dependencies updated under load without a failed action, in C1, C4 and C3's layout without a single point of failure |
+| **Z5. The other engine kind** | Its own plan's stages; its nodes and gateways placed by Z3's roles with state | A cluster of three nodes and two gateways in each way, Compose included; a model's and the engine's release on it under load without a failed action |
 | **Z6. The apps** | The web app's reload, the phone API's window | The previous release's Rider app on a phone orders against the new engine |
 | **Z7. In every release** | The update under load in the framework's release and in the monthly drill | 0.7.x released with the downtime check green |
