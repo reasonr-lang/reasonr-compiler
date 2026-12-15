@@ -29,6 +29,9 @@ var (
 	textArgRemoved   = "argument %s was removed"
 	textArgType      = "the type of argument %s %s became %s"
 	textArgNew       = "new argument %s has no default value"
+	textRenamed      = "renamed from %s"
+	textSensitive    = "became @sensitive"
+	textNotSensitive = "stopped being @sensitive"
 )
 
 func msg(t string, args ...any) diag.Message { return diag.Message{Format: t, Args: args} }
@@ -106,6 +109,9 @@ func (c *checker) typ(ot *model.TypeInfo) {
 			}
 		}
 	}
+	if stored {
+		c.newKeys(ot, nt, d)
+	}
 	for _, ix := range nt.Indexes {
 		if !ix.Unique {
 			continue
@@ -150,7 +156,61 @@ func (c *checker) fields(ot, nt *model.TypeInfo, d *types.Decl) {
 		case of.Type.Optional && !nf.Type.Optional:
 			c.bag.Add(diag.E1103, at, name, ots, nts)
 		}
+		// A stored record the previous release reads during a rollout
+		// (compiler plan 0046): a renamed or resealed field is lost to it.
+		if ot.Kind == model.TypeValue {
+			continue
+		}
+		switch {
+		case nf.Name != of.Name:
+			c.bag.Add(diag.E1109, at, msg(textField, name), msg(textRenamed, of.Name))
+		case (of.Personal == nil) != (nf.Personal == nil) && nf.Personal != nil:
+			c.bag.Add(diag.E1109, at, msg(textField, name), textSensitive)
+		case (of.Personal == nil) != (nf.Personal == nil):
+			c.bag.Add(diag.E1109, at, msg(textField, name), textNotSensitive)
+		}
 	}
+}
+
+// newKeys warns of an index whose key is new on a stored type (W1104):
+// the engine computes key columns, so rows the previous release writes
+// during a rollout miss the new one until reasonrd migrate --finish.
+func (c *checker) newKeys(ot, nt *model.TypeInfo, d *types.Decl) {
+	had := map[string]bool{}
+	for _, ix := range ot.Indexes {
+		for _, k := range ix.Keys {
+			had[keyName(ot, k.Field)] = true
+		}
+	}
+	for _, ix := range nt.Indexes {
+		if ot.Index(ix.Name) != nil {
+			continue
+		}
+		for _, k := range ix.Keys {
+			name := keyName(nt, k.Field)
+			if had[name] || name == "id" {
+				continue
+			}
+			at := source.Range{}
+			if d != nil {
+				at = rangeOf(d.Indexes[ix.Ref].Node.Name)
+			}
+			c.bag.Add(diag.W1104, at, nt.Name+"."+ix.Name, strings.SplitN(name, "/", 2)[0])
+			break
+		}
+	}
+}
+
+// keyName names an index key by its field and the depth of its path.
+func keyName(t *model.TypeInfo, path model.FieldPath) string {
+	if len(path) == 0 || int(path[0]) >= len(t.Fields) {
+		return "id"
+	}
+	name := t.Fields[path[0]].Name
+	if w := t.Fields[path[0]].WasName; w != "" {
+		name = w // a renamed field keeps its column (E1109 reports the rename)
+	}
+	return fmt.Sprintf("%s/%d", name, len(path))
 }
 
 func (c *checker) method(om *model.MethodInfo, nt *model.TypeInfo, d *types.Decl) {

@@ -1,0 +1,12 @@
+role admin
+
+actor Rider
+  id uuid
+  name string
+  phone string?
+  @sensitive
+  email string?
+  city string
+  rating int
+
+  index byCity(city)

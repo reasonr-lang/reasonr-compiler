@@ -483,6 +483,9 @@ var (
 	E1107 = errorSpec("E1107",
 		"API contract names an unknown method",
 		"api/contract.json publishes %s, but the model has no such public command or query")
+	E1109 = errorSpec("E1109",
+		"two-step change",
+		"%s: %s — during a rollout the previous release, still running, cannot read what this one writes and would overwrite it; split the change over two releases (compiler plan 0046)")
 )
 
 // E127x — state machines (plan 0031).
@@ -709,4 +712,7 @@ var (
 	W1103 = warningSpec("W1103",
 		"new unique index",
 		"unique index %s: the engine will check existing data for duplicates during migration and stop if it finds any")
+	W1104 = warningSpec("W1104",
+		"index over a new key",
+		"index %s: its key %s is new on a stored type, and rows the previous release writes during the rollout miss it until reasonrd migrate --finish; search by it behind a feature flag switched on after the rollout (compiler plan 0046)")
 )

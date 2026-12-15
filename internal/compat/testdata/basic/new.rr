@@ -14,7 +14,7 @@ aggregate Item  # want "W1102" "W1101" "E1102"
   count string  # want "E1101"
   note string   # want "E1103"
   color Color
-  @was(renamed) total int
+  @was(renamed) total int  # want "E1109"
   tag Tag
   extra int
 
