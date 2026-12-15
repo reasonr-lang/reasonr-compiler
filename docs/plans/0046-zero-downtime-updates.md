@@ -153,7 +153,17 @@ Taken by the author on 2026-12-15.
   | A bad update (Keycloak 26.5.2 → 26.5.1, which refuses the newer schema) | stopped at the first instance, the second serving: no failed action |
   | A run with nothing changed | nothing recreated |
 
-  Found and fixed: an image built again under its tag (a PostgreSQL minor) never reached the containers — its id is in their labels now; Compose hashes a service with `depends_on` apart from its container's label, so such services were recreated on every run; `compose up --wait` takes a container restarting in a loop for one coming up — the role checks each instance's health itself and stops there. Left: PostgreSQL's switchover and Keycloak's change at the edge of D4's 2 s; WAL archived before the backups' bucket exists fails until it does (both layouts); a layout changed between one instance and several is a new installation (its data moved by the backups' restore); the restore and the drill of several instances; C1 itself.
+  Found and fixed: an image built again under its tag (a PostgreSQL minor) never reached the containers — its id is in their labels now; Compose hashes a service with `depends_on` apart from its container's label, so such services were recreated on every run; `compose up --wait` takes a container restarting in a loop for one coming up — the role checks each instance's health itself and stops there. Left: PostgreSQL's switchover and Keycloak's change at the edge of D4's 2 s; WAL archived before the backups' bucket exists fails until it does (both layouts); a layout changed between one instance and several is a new installation (its data moved by the backups' restore); the restore and the drill of several instances.
+- **2026-12-15, C1 on the pilot** (kind, Argo CD from a GitOps repository). The table of §1 was wrong for Kubernetes: reasonr-deploy placed every dependency in one instance (CloudNativePG, Keycloak, RustFS, Vault standalone). Now `instances` holds there too: CloudNativePG's cluster of n with its primary switched over to an updated replica (not restarted in place), Keycloak's n, RustFS one distributed store of n pods, Vault a raft cluster of n updated a pod at a time (the chart's `OnDelete` left a new version waiting) with its keeper unsealing every pod. And the engine waits out a switchover: a request the store answers unavailable for now is repeated every 100 ms for up to 3 s before the 503 (a query always, a command with its idempotency key only). Under the probe:
+
+  | Update | Result |
+  |---|---|
+  | The engine's image through GitOps (the migration Job, then the rolling update) | no failed action, none repeated, p99 1.1 s |
+  | RustFS 1.0.7 → 1.0.6 through GitOps | no failed action, none repeated, p99 0.04 s |
+  | Vault's and Keycloak's pods updated one at a time | no failed action, none repeated, p99 0.05–0.1 s |
+  | CloudNativePG's rolling update with a switchover | no failed action; 18 repeated and p99 2.6 s before the engine waited, 1–2 repeated and **p99 1.5–2.4 s** after: the switchover's own window on a one-node kind |
+
+  Left: the primary's switchover at the edge of D4 (its window, 1.5 s on C4's hosts, up to 2.4 s on kind); CloudNativePG's native Barman Cloud backups are deprecated (removed in 1.32: its plugin next).
 
 ## 12. Stages
 
