@@ -44,7 +44,7 @@ The same is measured for every update of §1, in every reference combination of 
 
 ## 3. The stateless kind: the engine's side
 
-- **Rollout safety of a model change.** `reasonr check` against the released schema (it already compares them for the API contract) classifies each change: *safe* (the previous release runs on the new schema: a new field with a default, a new entity, a new index) or *two-step* (a rename, a field becoming `@sensitive`, a type change, a removed command timers refer to). A two-step change is split over two releases, expand then contract: the first release writes both forms and reads either, the second stops writing the old one. `reasonr check` refuses a two-step change made in one release unless the change is behind a feature flag that stays off until the rollout ends.
+- **Rollout safety of a model change.** `reasonr check` against the released schema (it already compares them for the API contract) classifies each change: *safe* (the previous release runs on the new schema: a new field with a default, a new entity, an index over key columns that exist already) or *two-step* (a rename, a field becoming `@sensitive`, a type change, a removed command timers refer to, and an index that needs a new key column on a type with rows: the key columns are computed by the engine, so rows the previous release writes during the rollout leave the new column unset; the index's queries stay behind a flag, and `reasonrd migrate --finish`, run by the pipeline once the rollout is over, fills the column again for every row before the flag is switched on). A two-step change is split over two releases, expand then contract: the first release writes both forms and reads either, the second stops writing the old one. `reasonr check` refuses a two-step change made in one release unless the change is behind a feature flag that stays off until the rollout ends.
 - **Migrations that do not block.** Indexes built `concurrently`, outside the migration's transaction, a failed build dropped and retried; row rewrites (resealing, renames) in batches, each its own transaction, the rows of a batch readable by both releases; `reasonrd migrate --plan` names every statement that takes a lock writes wait on, and the pipeline refuses a release that has one on a table above a size the environment sets.
 - **The dispatcher and unknown tenants.** A dispatcher that meets a unit of work of a tenant it does not know stops before it, without moving the shared cursor, until the process that knows the tenant runs it or the rollout ends. The second compatibility check then runs by default, its test tenants shared by both processes.
 - **Draining.** On SIGTERM readiness turns false at once, the process waits for the balancer to see it (a setting, 5 s by default), finishes the units of work in flight, then closes; a closed live query tells the app to resubscribe with its last position.
@@ -105,7 +105,12 @@ Taken by the author on 2026-12-15.
 | D6 | A two-step model change | **Refused in one release unless behind a flag** (§3) |
 | D7 | PostgreSQL's major update | **By the layout (D1)**: `pg_upgrade` with a stop for one instance; a cluster beside, filled by logical replication, for a cluster (§5) |
 
-## 11. Stages
+## 11. Progress
+
+- **2026-12-15, Z1:** the engine drains a stopping process (`drain`, 5 s; `/readyz` 503, answers close their connections); the effect stream waits at a unit of a tenant only another release knows (`port.ErrDeletedTenant` for a tenant the process deleted; up to 15 min otherwise); test mode shares test tenants, and the second compatibility check runs by default from 0.7.8; the core repeats requests and commands on 502–504 or a lost connection, a command with its idempotency key, and opens the live connection again with live screens rereading.
+- **2026-12-15, Z2 (part):** PostgreSQL builds an index on a table with rows concurrently after the migration's transaction. Found on the way: a new key column on a type with rows is a two-step change (§3), not a safe one as the draft said.
+
+## 12. Stages
 
 | Stage | Result | Done when |
 |---|---|---|
