@@ -335,8 +335,10 @@ func (f *fanouts) lower(call *ast.CallExpr, let string) bool {
 	w := &f.members
 	// The run: its id is in a field while it runs; ending or cancelling
 	// clears it, and a step of another run stops.
-	fmt.Fprintf(w, "  _fanout%dRun string\n\n", n)
-	fmt.Fprintf(w, "  event _fanout%dStarted(_r string)\n    _fanout%dRun = _r\n\n", n, n)
+	// The runs started so far make a run's id unique: two runs started at
+	// the same instant would share it, and the old one would not stop.
+	fmt.Fprintf(w, "  _fanout%dRun string\n  _fanout%dRuns int\n\n", n, n)
+	fmt.Fprintf(w, "  event _fanout%dStarted(_r string)\n    _fanout%dRun = _r\n    _fanout%dRuns = _fanout%dRuns + 1\n\n", n, n, n, n)
 	fmt.Fprintf(w, "  event _fanout%dEnded()\n    _fanout%dRun = \"\"\n\n", n, n)
 	stepParams := append([]string{"_run string", "_done int", "_cursor string?"}, params...)
 	fmt.Fprintf(w, "  command %s(%s)\n", start, strings.Join(append([]string{"_run string"}, params...), ", "))
@@ -355,7 +357,7 @@ func (f *fanouts) lower(call *ast.CallExpr, let string) bool {
 		fmt.Fprintf(w, "    fanoutProgress(fanoutId: _run, done: _n, failed: 0)\n")
 	}
 	w.WriteString("\n")
-	runID := fmt.Sprintf(`"%d@" + string(now)`, n)
+	runID := fmt.Sprintf(`"%d@" + string(now) + "#" + string(_fanout%dRuns + 1)`, n, n)
 	if let != "" {
 		f.starts = append(f.starts, "let "+let+" = "+runID)
 		runID = let

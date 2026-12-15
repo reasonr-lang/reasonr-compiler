@@ -18,6 +18,7 @@
     Command Publish
     Event published
     Field _fanout1Run
+    Field _fanout1Runs
     Event _fanout1Started
     Event _fanout1Ended
     Command _fanout1Start
