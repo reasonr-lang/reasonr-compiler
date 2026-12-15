@@ -1,0 +1,23 @@
+name: promote
+
+# A release of the model (a tag v…) promoted to the platform: a pull request
+# to [[.Name]]-platform moving MODEL, merging itself once its checks pass,
+# so staging takes it. Once the repository allows it: the variable PROMOTE
+# set to true and the secret PLATFORM_TOKEN (it may push to the platform).
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  promote:
+    if: vars.PROMOTE == 'true'
+    uses: tycheg/reasonr-deploy/.github/workflows/promote.yml@[[.Version]]
+    with:
+      deploy-ref: [[.Version]]
+      platform: [[.Remote]]/[[.Name]]-platform
+      pin: MODEL
+      version: ${{ github.ref_name }}
+      auto-merge: true
+    secrets:
+      token: ${{ secrets.PLATFORM_TOKEN }}

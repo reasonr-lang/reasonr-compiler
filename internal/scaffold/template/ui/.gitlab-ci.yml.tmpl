@@ -1,0 +1,15 @@
+# The interface's checks: the tools of the Makefile, then make check.
+stages: [test]
+
+ui:
+  stage: test
+  image: golang:[[.Go]]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    # Node beside Go: the interface's build and its tests.
+    - curl -fsSL "https://nodejs.org/dist/v[[.Node]]/node-v[[.Node]]-linux-$(dpkg --print-architecture | sed s/amd64/x64/).tar.xz" | tar -xJ -C /usr/local --strip-components=1
+    - make tools
+    - export PATH="$(go env GOPATH)/bin:$PATH"
+    - make check

@@ -1,0 +1,13 @@
+# The integrations' checks: the tools of the Makefile, then make check.
+stages: [test]
+
+integrations:
+  stage: test
+  image: golang:[[.Go]]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - make tools
+    - export PATH="$(go env GOPATH)/bin:$PATH"
+    - make check

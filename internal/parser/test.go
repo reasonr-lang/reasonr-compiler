@@ -331,7 +331,7 @@ func (p *parser) parseCourse(doc *ast.CommentGroup) *ast.CourseDecl {
 	p.next()
 	d.Name = p.parseStringLit()
 	p.expect(token.LPAREN)
-	d.Role = p.parseIdent()
+	d.Role = p.parseDottedName() // a role, or an actor: Drivers.Driver
 	p.expectClose(token.RPAREN)
 	p.expectNewline()
 	if p.openBody(source.Range{Start: d.Course, End: d.Role.End()}, whatCourse) {

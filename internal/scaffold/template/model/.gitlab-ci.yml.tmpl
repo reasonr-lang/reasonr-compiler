@@ -1,0 +1,19 @@
+# The model's pipelines from reasonr-deploy: the checks, and on a tag v…
+# the merge request promoting it to [[.Name]]-platform, merging itself once
+# its pipeline passes. The CI/CD variable PROMOTE_TOKEN (masked) may push to
+# the platform. An instance with reasonr-deploy in its catalog includes the
+# components instead: component: $CI_SERVER_FQDN/<group>/reasonr-deploy/model@[[.Version]].
+stages: [test, deploy]
+
+include:
+  - remote: https://raw.githubusercontent.com/tycheg/reasonr-deploy/[[.Version]]/templates/model.yml
+    inputs:
+      deploy-ref: [[.Version]]
+      image: golang:[[.Go]]
+  - remote: https://raw.githubusercontent.com/tycheg/reasonr-deploy/[[.Version]]/templates/promote.yml
+    inputs:
+      deploy-ref: [[.Version]]
+      image: golang:[[.Go]]
+      platform: [[.Remote]]/[[.Name]]-platform.git
+      pin: MODEL
+      auto-merge: true

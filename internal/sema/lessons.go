@@ -2,15 +2,17 @@ package sema
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
+	"github.com/tycheg/reasonr-compiler/internal/types"
 )
 
 var (
 	textCourseFile   = "a course lies in a *.course.rr file"
 	textCourseOnly   = "a *.course.rr file holds courses only: course \"Name\" (role) with its lessons' titles"
-	textCourseRole   = "the course's role %s is not a role of the model"
+	textCourseRole   = "the course's role %s is neither a role nor an actor of the model"
 	textCourseLesson = "no lesson %q: a lesson is a test marked @lesson(%q)"
 	textLessonTwice  = "two lessons are titled %q"
 	textLessonDemo   = "a demo scenario is not a lesson: mark a test @lesson"
@@ -20,7 +22,8 @@ var (
 // lesson's title is unique and each when step a person takes has its ##
 // text (given is the data the lesson starts from, which the system makes); a
 // course stands in a *.course.rr file, which holds only courses, names a
-// role of the model and lessons that exist.
+// role or an actor of the model (the drivers: Drivers.Driver) and lessons
+// that exist.
 func (c *checker) checkLessons(decls []ast.Decl) {
 	lessons := map[string]*ast.BasicLit{}
 	systems := map[string]bool{}
@@ -69,7 +72,7 @@ func (c *checker) checkLessons(decls []ast.Decl) {
 		if f == nil || !f.course {
 			c.bag.Add(diag.E0807, rangeOf(co.Name), textCourseFile)
 		}
-		if c.info.Roles[co.Role.Name] == nil {
+		if c.info.Roles[co.Role.Name] == nil && !c.isActor(co.Role) {
 			c.bag.Add(diag.E0807, rangeOf(co.Role), fmt.Sprintf(textCourseRole, co.Role.Name))
 		}
 		for _, l := range co.Lessons {
@@ -78,4 +81,11 @@ func (c *checker) checkLessons(decls []ast.Decl) {
 			}
 		}
 	}
+}
+
+// isActor reports whether a course names an actor (a dotted name of another
+// context, or one of its own).
+func (c *checker) isActor(id *ast.Ident) bool {
+	d := c.lookup(id, strings.Split(id.Name, ".")...)
+	return d != nil && d.Kind == types.ActorDecl
 }

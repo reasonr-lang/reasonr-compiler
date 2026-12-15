@@ -1,0 +1,34 @@
+# [[.Title]]'s pipelines from reasonr-deploy, the four parts in one
+# repository: the model's and the platform's from its components, the
+# integrations' and the interface's make check; staging deployed from main.
+stages: [test, deploy]
+
+include:
+  - remote: https://raw.githubusercontent.com/tycheg/reasonr-deploy/[[.Version]]/templates/model.yml
+    inputs:
+      deploy-ref: [[.Version]]
+      image: golang:[[.Go]]
+      dir: model
+  - remote: https://raw.githubusercontent.com/tycheg/reasonr-deploy/[[.Version]]/templates/platform.yml
+    inputs:
+      deploy-ref: [[.Version]]
+      image: golang:[[.Go]]
+      dir: platform
+
+.part:
+  stage: test
+  image: golang:[[.Go]]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+integrations:
+  extends: .part
+  script:
+    - cd integrations && make tools && export PATH="$(go env GOPATH)/bin:$PATH" && make check
+
+ui:
+  extends: .part
+  script:
+    - curl -fsSL "https://nodejs.org/dist/v[[.Node]]/node-v[[.Node]]-linux-$(dpkg --print-architecture | sed s/amd64/x64/).tar.xz" | tar -xJ -C /usr/local --strip-components=1
+    - cd ui && make tools && export PATH="$(go env GOPATH)/bin:$PATH" && make check

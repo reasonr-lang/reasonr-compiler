@@ -41,6 +41,10 @@ type Options struct {
 	Module string // the prefix of the Go modules; example.com/<name> by default
 	Remote string // split: where the repositories live, for make deps; https://github.com/<name> by default
 	Split  bool   // four repositories <name>-<part> in Dir instead of one
+	// CI is the forge the pipelines are for: github (workflows calling
+	// reasonr-deploy's reusable ones) or gitlab (.gitlab-ci.yml including
+	// its components); github by default.
+	CI string
 }
 
 // Data is what the templates see.
@@ -84,6 +88,13 @@ func (o *Options) Defaults() error {
 	}
 	if o.Remote == "" {
 		o.Remote = "https://github.com/" + o.Name
+	}
+	switch o.CI {
+	case "":
+		o.CI = "github"
+	case "github", "gitlab":
+	default:
+		return fmt.Errorf("the pipelines' forge %q: github or gitlab (--ci)", o.CI)
 	}
 	o.Remote = strings.TrimRight(o.Remote, "/")
 	return nil
@@ -139,6 +150,10 @@ func Generate(o Options) ([]Repo, error) {
 		}
 		rel := strings.TrimSuffix(strings.TrimPrefix(name, "template/"), ".tmpl")
 		top, rest, _ := strings.Cut(rel, "/")
+		github, gitlab := strings.HasPrefix(rest, ".github/"), rest == ".gitlab-ci.yml"
+		if github && o.CI != "github" || gitlab && o.CI != "gitlab" {
+			return nil // the other forge's pipelines
+		}
 		var dir string
 		switch {
 		case top == "root":
@@ -146,8 +161,8 @@ func Generate(o Options) ([]Repo, error) {
 				return nil
 			}
 			dir = o.Dir
-		case strings.HasPrefix(rest, ".github/") && !o.Split:
-			return nil // one repository: the root's workflow checks every part
+		case (github || gitlab) && !o.Split:
+			return nil // one repository: the root's pipeline checks every part
 		default:
 			dir = filepath.Join(o.Dir, d.Part(top))
 		}

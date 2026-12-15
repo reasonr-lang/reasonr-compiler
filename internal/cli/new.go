@@ -11,7 +11,7 @@ import (
 	"github.com/tycheg/reasonr-compiler/internal/uigen"
 )
 
-// newCmd is reasonr new [--split] [--name n] [--title t] [--module m] [--remote url] [--no-git] dir:
+// newCmd is reasonr new [--split] [--ci github|gitlab] [--name n] [--title t] [--module m] [--remote url] [--no-git] dir:
 // a project from the template, its four parts in one repository or in four.
 func newCmd(args []string, stdout, stderr io.Writer) int {
 	fl := flag.NewFlagSet("new", flag.ContinueOnError)
@@ -22,6 +22,7 @@ func newCmd(args []string, stdout, stderr io.Writer) int {
 	fl.StringVar(&o.Title, "title", "", "the name people read (from the name by default)")
 	fl.StringVar(&o.Module, "module", "", "the prefix of the Go modules (example.com/<name> by default)")
 	fl.StringVar(&o.Remote, "remote", "", "--split: where the repositories are pushed, for make deps (https://github.com/<name> by default)")
+	fl.StringVar(&o.CI, "ci", "github", "the pipelines' forge: github (workflows calling reasonr-deploy's) or gitlab (.gitlab-ci.yml with its components)")
 	noGit := fl.Bool("no-git", false, "do not run git init")
 	if err := fl.Parse(args); err != nil {
 		return 2
