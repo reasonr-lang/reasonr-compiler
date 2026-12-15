@@ -5,7 +5,7 @@
 # into .deps/. MODEL_DIR=<a checkout> takes another one.
 [[- else]] ../model. MODEL_DIR=<a checkout> takes another one.
 [[- end]]
-# The web packages (@tycheg/reasonr-*) come from npm.
+# The web and mobile packages (@tycheg/reasonr-*) come from npm.
 VERSION ?= [[.Version]]
 [[- if .Split]]
 MODEL_REPO ?= [[.Remote]]/[[.Name]]-model.git
@@ -16,14 +16,16 @@ MODEL_DIR ?= ../model
 [[- end]]
 export MODEL_DIR := $(abspath $(MODEL_DIR))
 
-.PHONY: all check deps tools install types types-check dev
+.PHONY: all check deps tools install types types-check dev mobile mobile-build test-mobile
 
 all: check
 
 # The interfaces match the model, the implementations typecheck against
-# them, their tests pass, the build goes into web/dist.
+# them, their tests pass, the build goes into web/dist; the same for the
+# apps for phones in mobile/ (no device: make test-mobile has one).
 check: install types-check
 	cd web && npm run typecheck && npm test && npm run build
+	cd mobile && npm run typecheck && npm test
 [[if .Split]]
 deps:
 	if [ "$(MODEL_DIR)" = "$(CURDIR)/.deps/[[.Name]]-model" ]; then \
@@ -39,16 +41,36 @@ tools:
 
 install:
 	cd web && if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+	cd mobile && if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
 
-# The primitives' interfaces from the model, into web/types.
+# The primitives' interfaces from the model, into web/types and
+# mobile/types (the same ones).
 types:
 	cd web && npm run types
+	cd mobile && npm run types
 
 types-check:
 	@rm -rf .types && reasonr build --ui-types --ui-dir .types "$(MODEL_DIR)/src" && \
-	  if ! diff -r .types web/types >/dev/null; then rm -rf .types; echo "web/types differ from the model: make types"; exit 1; fi; rm -rf .types
+	  for d in web mobile; do if ! diff -r .types $$d/types >/dev/null; then rm -rf .types; echo "$$d/types differ from the model: make types"; exit 1; fi; done; rm -rf .types
 
 # The apps on these primitives with hot reload, the API on the model's
 # reasonrd dev (http://localhost:8080).
 dev: install
 	cd web && npm run dev
+
+# The app for phones on the Android emulator (Expo), on the model's
+# reasonrd dev (http://10.0.2.2:8080 from the emulator).
+mobile: install
+	cd mobile && npm run dev
+
+# The app's build for the emulator (mobile/build/app.apk) or, with
+# PLATFORM=ios, the simulator (mobile/build/app.app).
+PLATFORM ?= android
+mobile-build: install
+	cd mobile && npm run build -- --platform $(PLATFORM)
+
+# The model's tests through the app for phones on the running emulator or
+# simulator (reasonrd test --driver mobile; reasonrd mobile install once).
+test-mobile: mobile-build
+	reasonrd test --driver mobile --platform $(PLATFORM) --scheme [[.Name]] \
+	  --app mobile/build/app.$(if $(filter ios,$(PLATFORM)),app,apk) "$(MODEL_DIR)/src"

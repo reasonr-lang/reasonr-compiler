@@ -1,0 +1,24 @@
+// The platform's own Tag on the phone: it overrides the standard catalog's
+// and draws a value in the color of its meaning.
+import { render, screen } from "@testing-library/react-native";
+import { mobileHost, type RR } from "@tycheg/reasonr-mobile";
+import { primitives as std } from "@tycheg/reasonr-std-mobile";
+import { primitives } from ".";
+import Tag from "./Tag";
+
+const l = (s: string) => mobileHost.label(s);
+const rr: RR = { root: l("x"), submit: l("s"), open: l("o"), more: l("m"), input: l, result: (v) => mobileHost.label("r", v as never), item: () => l("i") };
+
+describe("Tag", () => {
+  it("overrides the standard catalog's Tag", () => {
+    expect(primitives.Tag).toBe(Tag);
+    expect(primitives.Table).toBe(std.Table);
+  });
+
+  it("an open ticket in blue", async () => {
+    await render(<Tag value="open" rr={rr} />);
+    const tag = screen.getByTestId("x");
+    expect(tag.props.children).toBe("open");
+    expect(tag.props.style.color).toBe("#1677ff");
+  });
+});

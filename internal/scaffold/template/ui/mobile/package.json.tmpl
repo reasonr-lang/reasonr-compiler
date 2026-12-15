@@ -1,0 +1,32 @@
+{
+  "name": "[[.Name]]-mobile",
+  "private": true,
+  "description": "The [[.Title]] apps for phones: the mobile runtime over the engine's screens, the catalog of primitive implementations in catalog/ over the standard one; the tools are reasonr-mobile",
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "dev": "reasonr-mobile dev --app Desk",
+    "test": "reasonr-mobile test",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "types": "reasonr-mobile types --model \"${MODEL_DIR:-../../[[.Part "model"]]}/src\"",
+    "manifest": "reasonr-mobile manifest",
+    "build": "reasonr-mobile build"
+  },
+  "dependencies": {
+    "@tycheg/reasonr-mobile": "^[[.NpmVersion]]",
+    "@tycheg/reasonr-std-mobile": "^[[.NpmVersion]]",
+    "expo": "~58.1.3",
+    "expo-crypto": "~58.0.9",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
+    "@types/react": "~19.3.0",
+    "jest": "^30.5.2",
+    "jest-expo": "~58.0.16",
+    "typescript": "~6.0.3"
+  }
+}
