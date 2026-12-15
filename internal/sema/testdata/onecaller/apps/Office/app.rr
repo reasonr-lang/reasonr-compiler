@@ -1,0 +1,5 @@
+@title("Office") @language(en)
+app(Auth.User, Desk.Staff, Inbox.Staff, admin) Office
+  Menu
+    MyTitle
+    Bell

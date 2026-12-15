@@ -282,13 +282,7 @@ func (c *checker) uiReach(u *UI) {
 		}
 	}
 	for _, s := range u.Screens {
-		for i, a := range s.Apps {
-			if a.Me == nil || (i > 0 && s.Me != a.Me) {
-				s.Me = nil
-				break
-			}
-			s.Me = a.Me
-		}
+		s.Me = screenMe(s)
 	}
 }
 

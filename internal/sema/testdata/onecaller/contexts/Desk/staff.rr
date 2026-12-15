@@ -1,0 +1,40 @@
+# One user acts as the staff of two contexts: in an app they both enter,
+# a command on oneself takes me, and a layout reads me as the actor of
+# the screen's own context.
+
+actor Staff
+  id uuid
+  title string
+
+  command(Staff) SaveTitle(text string)
+    titled(text: text)
+
+  event titled(text string)
+    title = text
+
+  query(Staff) Me() TitleView
+    return TitleView(title: [me]?.title ?? "")
+
+value TitleView
+  title string
+
+value NoteKey
+  person Staff.Id
+  topic string
+
+aggregate Note
+  id NoteKey
+  text string
+
+  command(Staff) Write(body string)
+    written(body: body)
+
+  event written(body string)
+    text = body
+
+@title("Me")
+screen MyTitle
+  Card(Staff.Me)
+    Actions
+      Edit(Staff.SaveTitle, label: "Title")
+      Edit([Note.Id(NoteKey(person: me, topic: "own"))].Write, label: "Note")
