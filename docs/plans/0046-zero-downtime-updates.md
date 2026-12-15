@@ -129,7 +129,19 @@ Taken by the author on 2026-12-15.
   | The build's configuration changed, by the playbook (each process drained, one at a time) | no failed action, none repeated, p99 14 ms |
   | The floating address to the other balancer and back, then Patroni's switchover both ways | no failed action, 72 repeated, p99 1.5 s, the longest gap 1.9 s |
 
-  Found and fixed in reasonr-deploy: Rocky Linux's SELinux kept HAProxy from the engine's ports, so the standby balancer had no server (377 failed actions when the address moved to it) — SELinux is opened and every balancer must reach the engine through itself after a rollout; keepalived by unicast; HAProxy 3.3 refuses one name for a frontend and a backend; RustFS awaited ready (its quorum), not only answering; the engine's Vault token made again when Vault was; the tenants' daily export could not write its directory on Linux services. Left: C1 itself, C3 (both layouts).
+  Found and fixed in reasonr-deploy: Rocky Linux's SELinux kept HAProxy from the engine's ports, so the standby balancer had no server (377 failed actions when the address moved to it) — SELinux is opened and every balancer must reach the engine through itself after a rollout; keepalived by unicast; HAProxy 3.3 refuses one name for a frontend and a backend; RustFS awaited ready (its quorum), not only answering; the engine's Vault token made again when Vault was; the tenants' daily export could not write its directory on Linux services.
+- **2026-12-15, C3 on the pilot, the simple layout** (one host; every dependency in one instance; the probe from outside, signing in every 5 s):
+
+  | Update | Result |
+  |---|---|
+  | 0.7.7 → this plan's build, one api instance | no failed action, 16 repeated, the longest gap 0.9 s |
+  | PostgreSQL's container restarted | no failed action, 6 repeated, p99 0.75 s |
+  | Keycloak's container restarted (back in 4 s) | no failed action, 46 repeated, p99 3.2 s: the stop of a part in one instance |
+  | Vault's container restarted (unsealed after) | nothing seen: the engine keeps its tenant keys |
+  | One api instance → two behind HAProxy in the host (a layout change, once) | no failed action, the longest gap 2.8 s |
+  | The configuration, then the image, changed with two api instances | no failed action, none repeated, p99 0.1 s |
+
+  Found and fixed in reasonr-deploy: Compose's `up` recreated every changed process at once and the restart that followed took no new image — now `up` recreates nothing and each process whose configuration hash changed is recreated and awaited ready before the next; the processes the project lost are removed; the balancer's play runs after the engine's and its container is awaited running (HAProxy that could not bind had exited unnoticed). A Vault in one container is sealed after the host restarts: nothing unseals it but the playbook. Left: Compose's dependencies in several instances (the layout without a single point of failure), C1 itself.
 
 ## 12. Stages
 
