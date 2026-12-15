@@ -141,7 +141,19 @@ Taken by the author on 2026-12-15.
   | One api instance → two behind HAProxy in the host (a layout change, once) | no failed action, the longest gap 2.8 s |
   | The configuration, then the image, changed with two api instances | no failed action, none repeated, p99 0.1 s |
 
-  Found and fixed in reasonr-deploy: Compose's `up` recreated every changed process at once and the restart that followed took no new image — now `up` recreates nothing and each process whose configuration hash changed is recreated and awaited ready before the next; the processes the project lost are removed; the balancer's play runs after the engine's and its container is awaited running (HAProxy that could not bind had exited unnoticed). A Vault in one container is sealed after the host restarts: nothing unseals it but the playbook. Left: Compose's dependencies in several instances (the layout without a single point of failure), C1 itself.
+  Found and fixed in reasonr-deploy: Compose's `up` recreated every changed process at once and the restart that followed took no new image — now `up` recreates nothing and each process whose configuration hash changed is recreated and awaited ready before the next; the processes the project lost are removed; the balancer's play runs after the engine's and its container is awaited running (HAProxy that could not bind had exited unnoticed). A Vault in one container is sealed after the host restarts: nothing unseals it but the playbook.
+- **2026-12-15, C3 without a single point of failure** (reasonr-deploy: a Compose dependency takes `instances` — PostgreSQL in two under Patroni with an etcd of three, Vault's raft and RustFS in three, Keycloak in two; each project's HAProxy at the part's usual port sends the clients to the instances that pass their check; an update recreates one changed instance at a time, healthy before the next, PostgreSQL's replicas first, then a switchover, then the former leader). On the pilot's host, under the probe:
+
+  | Update | Result |
+  |---|---|
+  | PostgreSQL's image (Patroni's pin changed) | no failed action, 5–14 repeated, **p99 2.2–2.4 s**: writes wait for the switchover |
+  | Vault 2.2.1 → 2.2.2 | no failed action, none repeated, p99 0.2 s |
+  | Keycloak's configuration | no failed action, none repeated, **p99 2.0 s** (sign-ins every 5 s) |
+  | RustFS 1.0.7 → 1.0.6 → 1.0.7 | no failed action, none repeated, p99 0.04–0.12 s |
+  | A bad update (Keycloak 26.5.2 → 26.5.1, which refuses the newer schema) | stopped at the first instance, the second serving: no failed action |
+  | A run with nothing changed | nothing recreated |
+
+  Found and fixed: an image built again under its tag (a PostgreSQL minor) never reached the containers — its id is in their labels now; Compose hashes a service with `depends_on` apart from its container's label, so such services were recreated on every run; `compose up --wait` takes a container restarting in a loop for one coming up — the role checks each instance's health itself and stops there. Left: PostgreSQL's switchover and Keycloak's change at the edge of D4's 2 s; WAL archived before the backups' bucket exists fails until it does (both layouts); a layout changed between one instance and several is a new installation (its data moved by the backups' restore); the restore and the drill of several instances; C1 itself.
 
 ## 12. Stages
 
