@@ -4,7 +4,7 @@
 |---|---|
 | **Purpose** | The top-level plan of the framework: what is done and what comes next. The language is described in [RFC-0001](https://github.com/tycheg/reasonr-docs/blob/main/06-specification/rfc/README.md) |
 | **How it is kept** | An item is taken into work with its own plan `docs/plans/NNNN-*.md` in the repository it concerns (decisions, stages, progress); here — a link to the plan and the status. New directions are added to §2. The pilot's roadmap is in the pilot platform repository (`pilot-platform/docs/roadmap.md`) |
-| **Updated** | 2026-12-13 |
+| **Updated** | 2026-12-15 |
 
 Completed plans are kept as a record of the decisions and the progress; their normative decisions are in the RFC sections named below.
 
@@ -129,3 +129,4 @@ The order is the priority. The former RFC stages 7–10: 7 is done (customizatio
     - the app opens in another tab as the step's actor;
     - each step is ticked live as the engine sees its command done, and the `then` checks run by themselves.
 48. **Native modules leave the framework.** `reasonr-geo` and `reasonr-h3` move to the pilot. The standard `reasonrd` no longer links them, and the RFC and the native-module skill get an example of their own.
+49. **Separate databases for the engine kinds.** A stateless kind's database and another kind's are not shared: today a cluster keeping its entities in a database (`memory+db`) works on the same tables as stateless, and moving between the kinds relies on it. Each kind gets its own database (on the same server if wanted), and a move between kinds becomes a migration of all the data — entities, timers, sequences, the subjects' keys — by `reasonrd export` and `import` (RFC §32, item 4). Parked by the author on 2026-12-15.
