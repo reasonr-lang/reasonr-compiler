@@ -1,0 +1,16 @@
+# The new release's primitives: what an old implementation relies on is
+# kept; a new primitive, a new optional parameter, a gone primitive are no
+# break.
+
+primitive Gauge(level float)  # want "E1110"
+
+primitive Meter  # want "E1110"
+
+primitive Dial(angle int = 0)  # want "E1110"
+
+primitive Badge(text string, tone string = "")
+
+primitive Picker  # want "E1110"
+  binds(field int)
+
+primitive Fresh(x int)

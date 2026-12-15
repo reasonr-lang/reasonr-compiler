@@ -486,6 +486,9 @@ var (
 	E1109 = errorSpec("E1109",
 		"two-step change",
 		"%s: %s — during a rollout the previous release, still running, cannot read what this one writes and would overwrite it; split the change over two releases (compiler plan 0046)")
+	E1110 = errorSpec("E1110",
+		"a previous release's app cannot draw it",
+		"primitive %s: %s — the app of release %s, on phones its store has not updated yet, draws the new screens with its own implementations, which rely on it; keep it for two releases (compiler plan 0046)")
 )
 
 // E127x — state machines (plan 0031).

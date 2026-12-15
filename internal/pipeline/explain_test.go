@@ -12,6 +12,7 @@ import (
 	"github.com/tycheg/reasonr-compiler/internal/pipeline"
 	"github.com/tycheg/reasonr-compiler/internal/schemagen"
 	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/tycheg/reasonr-compiler/internal/uigen"
 )
 
 // TestExplanations: every code has an explanation with an example and a
@@ -109,6 +110,7 @@ func run(t *testing.T, files []diag.ExampleFile) result {
 				t.Fatalf("the old version has errors: %v", err)
 			}
 			list = append(list, compat.Check(schemagen.Generate(prev.Program, prev.Info), model.Program, model.Info)...)
+			list = append(list, compat.CheckUI("old", uigen.Generate(prev.Info), model.Info)...)
 		}
 		for _, d := range list {
 			key := string(d.Code()) + d.Message()

@@ -16,6 +16,7 @@ import (
 	"github.com/tycheg/reasonr-compiler/internal/schemagen"
 	"github.com/tycheg/reasonr-compiler/internal/sema"
 	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/tycheg/reasonr-compiler/internal/uigen"
 	"github.com/tycheg/reasonr-compiler/internal/wanttest"
 )
 
@@ -53,7 +54,9 @@ func TestCompat(t *testing.T) {
 			old := schemagen.Generate(op, oinfo)
 			fset := source.NewFileSet()
 			m, p, info := load(t, fset, filepath.Join(dir, "new.rr"))
-			wanttest.Check(t, fset, m.Base[0].Src, Check(old, p, info))
+			// The primitives too: an app of the old release draws the new screens.
+			diags := append(Check(old, p, info), CheckUI("old", uigen.Generate(oinfo), info)...)
+			wanttest.Check(t, fset, m.Base[0].Src, diags)
 		})
 	}
 }

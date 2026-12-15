@@ -1,11 +1,13 @@
 package cli
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/tycheg/reasonr-compiler/internal/compat"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
@@ -23,8 +25,24 @@ func checkCmd(args []string, stdout, stderr io.Writer) int {
 	format := fl.String("format", "text", "output format: text or json")
 	ext := fl.String("extension", "", "check only the model with an extension (the base model and extensions/<name>/), or base for the base one only; all by default")
 	againstPath := fl.String("against", "", "compare the model with the schema of a previous version (reasonr build --dump-schema)")
+	var againstUI []releaseUI
+	fl.Func("against-ui", "compare the model's primitives with a previous release's UI (reasonr build --dump-ui), whose apps phones still run (compiler plan 0046); repeated for each release, the file's name naming it", func(path string) error {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		var ui model.UI
+		if err := json.Unmarshal(data, &ui); err != nil {
+			return fmt.Errorf("%s: %v", path, err)
+		}
+		againstUI = append(againstUI, releaseUI{strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)), &ui})
+		return nil
+	})
 	if err := fl.Parse(args); err != nil {
 		return 2
+	}
+	if len(againstUI) > 0 && *ext == "" {
+		*ext = pipeline.Base
 	}
 	if *format != "text" && *format != "json" {
 		fmt.Fprintf(stderr, "reasonr: unknown format %q\n", *format)
@@ -77,12 +95,12 @@ func checkCmd(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "reasonr: %s has no *.rr files\n", path)
 			return 2
 		}
-		if against != nil && (len(dirs) > 1 || len(paths) > 1) {
-			fmt.Fprintln(stderr, "reasonr: --against compares one module")
+		if (against != nil || len(againstUI) > 0) && (len(dirs) > 1 || len(paths) > 1) {
+			fmt.Fprintln(stderr, "reasonr: --against and --against-ui compare one module")
 			return 2
 		}
 		for _, dir := range dirs {
-			diags, err := checkModule(fset, dir, *ext, against)
+			diags, err := checkModule(fset, dir, *ext, against, againstUI)
 			if err != nil {
 				fmt.Fprintf(stderr, "reasonr: %v\n", err)
 				return 2
@@ -108,10 +126,17 @@ func checkCmd(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+// releaseUI is a previous release's UI, named.
+type releaseUI struct {
+	release string
+	ui      *model.UI
+}
+
 // checkModule loads a module, builds the models ext (pipeline.Select) and
 // checks them; against is the schema of a previous version for the
-// compatibility check, or nil.
-func checkModule(fset *source.FileSet, dir, ext string, against *model.Schema) ([]*diag.Diagnostic, error) {
+// compatibility check, or nil; againstUI the UIs of the releases whose apps
+// still run.
+func checkModule(fset *source.FileSet, dir, ext string, against *model.Schema, againstUI []releaseUI) ([]*diag.Diagnostic, error) {
 	m, err := pipeline.Open(fset, dir)
 	if err != nil {
 		return nil, err
@@ -125,12 +150,17 @@ func checkModule(fset *source.FileSet, dir, ext string, against *model.Schema) (
 		diags = append(diags, model.Diagnostics...)
 		// Compatibility is compared only for a model without errors and only
 		// for the production program: tests and fakes are not in the schema.
-		if against != nil && !model.HasErrors() {
+		if (against != nil || len(againstUI) > 0) && !model.HasErrors() {
 			prod, err := m.ProductionModel(t)
 			if err != nil {
 				return nil, err
 			}
-			diags = append(diags, compat.Check(against, prod.Program, prod.Info)...)
+			if against != nil {
+				diags = append(diags, compat.Check(against, prod.Program, prod.Info)...)
+			}
+			for _, r := range againstUI {
+				diags = append(diags, compat.CheckUI(r.release, r.ui, prod.Info)...)
+			}
 		}
 	}
 	return dedupe(diags), nil

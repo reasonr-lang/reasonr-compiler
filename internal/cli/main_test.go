@@ -308,3 +308,31 @@ func TestUIEjectParts(t *testing.T) {
 		}
 	}
 }
+
+// check --against-ui (compiler plan 0046): the primitives compared with a
+// previous release's UI from build --dump-ui, named by its file.
+func TestCheckAgainstUI(t *testing.T) {
+	dir := t.TempDir()
+	model := filepath.Join(dir, "m.rr")
+	if err := os.WriteFile(model, []byte("primitive Gauge(level int)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := run([]string{"build", "--dump-ui", dir}, &out, &errOut); code != 0 {
+		t.Fatalf("dump-ui: %d %s", code, errOut.String())
+	}
+	ui := filepath.Join(t.TempDir(), "v0.7.7.json")
+	if err := os.WriteFile(ui, out.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code := run([]string{"check", "--against-ui", ui, dir}, &out, &errOut); code != 0 {
+		t.Fatalf("the same primitives: %d %s", code, out.String())
+	}
+	if err := os.WriteFile(model, []byte("primitive Gauge(level float)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := run([]string{"check", "--against-ui", ui, dir}, &out, &errOut); code != 1 || !strings.Contains(out.String(), "E1110") || !strings.Contains(out.String(), "release v0.7.7") {
+		t.Fatalf("a parameter's type changed: %d\n%s%s", code, out.String(), errOut.String())
+	}
+}

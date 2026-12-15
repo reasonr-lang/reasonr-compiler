@@ -1,0 +1,15 @@
+# The primitives of the previous release, whose implementations the apps
+# on phones still carry (compiler plan 0046).
+
+primitive Gauge(level int)
+
+primitive Meter(max int)
+
+primitive Dial(angle int)
+
+primitive Badge(text string)
+
+primitive Picker
+  binds(field string)
+
+primitive Gone(x int)
