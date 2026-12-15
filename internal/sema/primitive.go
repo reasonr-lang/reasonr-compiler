@@ -7,6 +7,7 @@ import (
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/constant"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
+	"github.com/tycheg/reasonr-compiler/internal/token"
 	"github.com/tycheg/reasonr-compiler/internal/types"
 )
 
@@ -40,11 +41,12 @@ const (
 type ParamKind uint8
 
 const (
-	ParamValue  ParamKind = iota // a value of a simple type
-	ParamQuery                   // a query with result Type
-	ParamSearch                  // a query the primitive passes Provided to
-	ParamField                   // the name of a field of row Record [of type FieldType]
-	ParamScreen                  // a screen
+	ParamValue   ParamKind = iota // a value of a simple type
+	ParamQuery                    // a query with result Type
+	ParamSearch                   // a query the primitive passes Provided to
+	ParamField                    // the name of a field of row Record [of type FieldType]
+	ParamScreen                   // a screen
+	ParamCommand                  // a command the primitive calls with Provided, for a row of its data
 )
 
 // Primitive is a primitive declaration.
@@ -106,7 +108,7 @@ type PrimParam struct {
 	Node      *ast.PrimParam
 	Kind      ParamKind
 	Type      types.Type   // ParamValue, ParamQuery, ParamSearch: the result type
-	Provided  []*types.Var // ParamSearch
+	Provided  []*types.Var // ParamSearch, ParamCommand
 	Record    types.Type   // ParamField: the row type
 	FieldType types.Type   // ParamField: the field type or nil
 	Optional  bool         // has a default value or = auto
@@ -127,9 +129,11 @@ type PrimValue struct {
 	Param  *PrimParam
 	Expr   ast.Expr      // as written; nil for the default value or auto
 	Value  *Expr         // ParamValue: the value
-	Owner  *types.Decl   // the query: ParamQuery, ParamSearch
-	Method *types.Method // the query
-	Args   []*Arg        // the query arguments
+	Owner  *types.Decl   // the query or command: ParamQuery, ParamSearch, ParamCommand
+	Method *types.Method // the query or command
+	Args   []*Arg        // the query or command arguments
+	Target *Arg          // ParamCommand: the command target; nil for a creation
+	Rows   *Node         // ParamCommand: the node whose row the primitive passes; nil without rows
 	Field  string        // ParamField
 	Screen *Screen       // ParamScreen
 }
@@ -154,7 +158,8 @@ var (
 	textUIBindsType  = "binds without a kind is a query result: page<T>, list<T>, a value or a type variable, not %s"
 	textUIPartType   = "a part binds the fields of a value: it needs a value type or a type variable, not %s"
 	textUIPartNeeds  = "%s in a part needs a primitive that binds %s"
-	textUIParamType  = "parameter %q: type %s does not fit — a simple type, a query (list<T>, page<T>, a value), field<T> or screen"
+	textUIParamType  = "parameter %q: type %s does not fit — a simple type, a query (list<T>, page<T>, a value), field<T>, screen or command"
+	textUICmdDefault = "a command parameter is optional only with = none"
 	textUIAutoField  = "= auto is only allowed for field<…> parameters"
 	textUIDefault    = "the default of parameter %q must be a constant of its type"
 	textUIDupName    = "%q is repeated in primitive %s"
@@ -391,6 +396,23 @@ func (c *checker) primParam(p *Primitive, pp *ast.PrimParam, vars map[string]*ty
 	}
 	if pp.IsAuto() {
 		c.bag.Add(diag.E0701, rangeOf(pp), textUIAutoField)
+	}
+	if pp.IsCommand() {
+		// move(to K) command: the primitive calls the command for a row of
+		// its data with the values it passes; the layout names the command.
+		prm.Kind = ParamCommand
+		if pp.Query != nil {
+			for _, q := range pp.Query.List {
+				c.lowerName(q.Name, kindParam)
+				prm.Provided = append(prm.Provided, &types.Var{Name: q.Name.Name, Node: q, Type: c.uiType(q.Type, vars, nil, false)})
+			}
+		}
+		if pp.Default != nil {
+			if lit, ok := pp.Default.(*ast.BasicLit); !ok || lit.Kind != token.NONE {
+				c.bag.Add(diag.E0701, rangeOf(pp.Default), textUICmdDefault)
+			}
+		}
+		return prm
 	}
 	if nt, ok := pp.Type.(*ast.NamedType); ok && nt.String() == "screen" && pp.Query == nil {
 		prm.Kind = ParamScreen

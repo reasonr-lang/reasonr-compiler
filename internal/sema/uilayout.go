@@ -494,7 +494,7 @@ func (l *layout) exprArg(x *uiCtx, name string, t types.Type, e ast.Expr) *Arg {
 }
 
 // target finds the target of a command without an explicit [x] (RFC §22.4, item 2).
-func (l *layout) target(x *uiCtx, node *Node, b *ast.Binding) *Arg {
+func (l *layout) target(x *uiCtx, node *Node, b ast.Node) *Arg {
 	owner, m := node.Owner, node.Method
 	name := lowerFirst(owner.Short)
 	for i := len(x.scopes) - 1; i >= 0; i-- {

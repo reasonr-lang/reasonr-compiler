@@ -35,17 +35,22 @@ type PrimParamList struct {
 }
 
 // PrimParam is a primitive parameter: size int = 20, label field<R> = auto,
-// or a query parameter search(text string) list<R>.
+// a query parameter search(text string) list<R> or a command parameter
+// move(to K) command.
 type PrimParam struct {
 	Name    *Ident
-	Query   *ParamList // values the primitive passes to the query; nil when not a query
-	Type    TypeExpr
+	Query   *ParamList // values the primitive passes to the query or command; nil when neither
+	Type    TypeExpr   // nil for a command parameter
+	Command source.Pos // the command result of a command parameter
 	Default Expr       // or nil
 	AutoPos source.Pos // = auto
 }
 
 // IsAuto reports whether the compiler chooses the parameter value.
 func (p *PrimParam) IsAuto() bool { return p.AutoPos.IsValid() }
+
+// IsCommand reports whether the parameter is a command the primitive calls.
+func (p *PrimParam) IsCommand() bool { return p.Command.IsValid() }
 
 // PrimItem is a line of a primitive declaration: binds, children, part, event.
 type PrimItem interface {
@@ -118,6 +123,8 @@ func (p *PrimParam) End() source.Pos {
 		return p.Default.End()
 	case p.Type != nil:
 		return p.Type.End()
+	case p.Command.IsValid():
+		return p.Command + source.Pos(len("command"))
 	}
 	return p.Name.End()
 }

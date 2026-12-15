@@ -235,7 +235,11 @@ func (p *printer) primParam(pp *ast.PrimParam) doc {
 	if pp.Query != nil {
 		d = cat(d, p.params(pp.Query))
 	}
-	d = cat(d, text(" "), p.typ(pp.Type))
+	if pp.IsCommand() {
+		d = cat(d, text(" command"))
+	} else {
+		d = cat(d, text(" "), p.typ(pp.Type))
+	}
 	switch {
 	case pp.IsAuto():
 		d = cat(d, text(" = auto"))

@@ -406,6 +406,11 @@ func (c *checker) appPlaces(a *App, s *Screen, nodes []*Node) {
 				c.bag.Add(diag.W1301, nodeRange(n.AST), n.Owner.Name+"."+n.Method.Name, a.Name)
 			}
 		}
+		for _, pv := range n.Params {
+			if pv.Param.Kind == ParamCommand && pv.Method != nil && !c.callable(a, pv.Owner, pv.Method) {
+				c.bag.Add(diag.W1301, rangeOf(pv.Expr), pv.Owner.Name+"."+pv.Method.Name, a.Name)
+			}
+		}
 		c.appPlaces(a, s, n.Children)
 	}
 }

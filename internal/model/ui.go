@@ -191,11 +191,16 @@ type UIExpr struct {
 
 // UIPrimValue is the value of a primitive parameter.
 type UIPrimValue struct {
-	Name   string  `json:"name"`
-	Value  *UIExpr `json:"value,omitempty"`  // a simple parameter
-	Query  *UIBind `json:"query,omitempty"`  // a query parameter
-	Field  string  `json:"field,omitempty"`  // field<R[, K]>
-	Screen string  `json:"screen,omitempty"` // screen
+	Name  string  `json:"name"`
+	Value *UIExpr `json:"value,omitempty"` // a simple parameter
+	Query *UIBind `json:"query,omitempty"` // a query parameter
+	// Command is a command parameter: the primitive calls it for a row of
+	// the node's data (arguments from "row") with the values Provided names
+	// in order (arguments from "provided"); POST …/{node}?param=name.
+	Command  *UIBind  `json:"command,omitempty"`
+	Provided []string `json:"provided,omitempty"`
+	Field    string   `json:"field,omitempty"`  // field<R[, K]>
+	Screen   string   `json:"screen,omitempty"` // screen
 }
 
 // UIPrimitive is a primitive declaration: platform implementation
@@ -222,7 +227,7 @@ type UITypeVar struct {
 // UIPrimParam is a primitive parameter.
 type UIPrimParam struct {
 	Name      string    `json:"name"`
-	Kind      string    `json:"kind"` // value, query, search, field, screen
+	Kind      string    `json:"kind"` // value, query, search, field, screen, command
 	Type      string    `json:"type,omitempty"`
 	Provided  []UIParam `json:"provided,omitempty"`
 	Record    string    `json:"record,omitempty"`
