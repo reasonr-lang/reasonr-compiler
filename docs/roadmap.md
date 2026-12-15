@@ -33,7 +33,7 @@ Completed plans are kept as a record of the decisions and the progress; their no
 
 ## 2. Next
 
-The order is the priority. The former RFC stages 7–10: 7 is done (customization, §1), 8–10 went into items 17, 13 and 25. On 2026-12-09 the documentation came in after the pilot (item 14) and the debugging tools moved after the modules. On 2026-12-12 the release automation and delivery came in after the documentation (items 15–16), the software factory moved after the desktop app (item 24) and adoption came back from the pilot roadmap (item 18); the items were renumbered and the references followed. Since 2026-12-13 every item adds new features to the pilot: its plan names them and a stage is done only in the pilot.
+The order is the priority. The former RFC stages 7–10: 7 is done (customization, §1), 8–10 went into items 17, 13 and 26. On 2026-12-09 the documentation came in after the pilot (item 14) and the debugging tools moved after the modules. On 2026-12-15 updates without downtime came in after adoption (item 19) and the later items moved by one. On 2026-12-12 the release automation and delivery came in after the documentation (items 15–16), the software factory moved after the desktop app (item 25) and adoption came back from the pilot roadmap (item 18); the items were renumbered and the references followed. Since 2026-12-13 every item adds new features to the pilot: its plan names them and a stage is done only in the pilot.
 
 1. **Modularity** — *done* (§1, RFC §23, [plan 0009](plans/0009-modules.md)). Bounded contexts, apps (web, mobile, desktop), reusable modules: business modules in ReasonR, engine adapters in Go, UI modules for different languages and platforms, integration modules.
 2. **Feature flags** — *done* (§1, RFC §23.4, [plan 0010](plans/0010-feature-flags.md)). Unfinished code is committed to main, but while the flag is off, users do not see it and it does not block releases.
@@ -57,23 +57,24 @@ The order is the priority. The former RFC stages 7–10: 7 is done (customizatio
     2. Testing the knowledge of processes.
     3. Documentation based on tests, recording videos.
     4. A help bot on the functionality.
-19. **Analytics: a Wide Event Table.**
-20. **Localization.**
-21. **UI themes.**
-22. **A local model to protect sensitive data** sent to external APIs.
-23. **A desktop app.**
-24. **Software factory** — [plan 0038](plans/0038-software-factory.md), *after the desktop app (item 23)*. Agents build and change ReasonR applications from requirements to production; people state the requirements, review and accept.
+19. **Updates without downtime** — [plan 0046](plans/0046-zero-downtime-updates.md), *accepted 2026-12-15*. No update stops an environment that has no single point of failure: a model's release, the engine's and its components' release, a dependency's update, for every engine kind and every way to deploy; a part in one instance may stop its dependents while it updates. The engine's rolling update (draining, the apps' retries by idempotency key, the dispatcher and unknown tenants), migrations that block nothing and a model change split over two releases when the previous one cannot run on it, roles with state in `reasonr-deploy` (a cluster of nodes and gateways in every way, Compose included), the balancer on hosts, PostgreSQL's major update by a cluster beside filled by logical replication, and a downtime check under the pilot's load in every release.
+20. **Analytics: a Wide Event Table.**
+21. **Localization.**
+22. **UI themes.**
+23. **A local model to protect sensitive data** sent to external APIs.
+24. **A desktop app.**
+25. **Software factory** — [plan 0038](plans/0038-software-factory.md), *after the desktop app (item 24)*. Agents build and change ReasonR applications from requirements to production; people state the requirements, review and accept.
     1. **Spec-driven development on [OpenSpec](https://github.com/Fission-AI/OpenSpec).** A requirement comes in as an OpenSpec change (`openspec/changes/<change>/`: the proposal, the spec deltas with their scenarios, the design, the tasks) against the living specs of the product (`openspec/specs/`); each scenario's WHEN/THEN becomes an acceptance test in ReasonR, a check traces every scenario to its test and every test to a scenario, and the change is archived into the specs when it is released.
     2. **The migration factory:** moving a legacy system to ReasonR end to end, as the pilot did by hand (the `reasonr-rewrite` skill). The code: the legacy system's features inventoried, then the model, the integrations and the interface written by agents. The check that everything matches: the legacy system's behavior recorded as acceptance tests and run against both systems, the inventory covered feature by feature. The data: the legacy store mapped into the engine's canonical import format, rehearsed on a copy, reconciled by counts and sums, then a cut-over with a delta sync and a way back.
-25. **Compiling to Go:** code generation, a plugin or linking. The criterion of the former stage 10: units of work match the interpreter on every test.
-26. **A module distribution ecosystem:** business, UI, integrations, the engine.
-27. **Modules.**
+26. **Compiling to Go:** code generation, a plugin or linking. The criterion of the former stage 10: units of work match the interpreter on every test.
+27. **A module distribution ecosystem:** business, UI, integrations, the engine.
+28. **Modules.**
     1. Business: authentication.
     2. Web UI: MUI, Ant, [theya-design-system](https://github.com/msstewie-afk/theya-design-system).
     3. Backend: PostgreSQL, MongoDB, ClickHouse, Elasticsearch, OpenSearch, Cassandra, ScyllaDB, Kafka, HTTP, gRPC, WebSocket; ultrafast — ScyllaDB, ClickHouse.
-    4. Tools — the tools of item 28.
+    4. Tools — the tools of item 29.
     5. Mobile.
-28. **Debugging tools.**
+29. **Debugging tools.**
     1. The program execution flow: why did this happen?
        1. A command is found from the list of events.
        2. The sequence of command shifts is stored with the log; the log and the shifts are in S3.
@@ -89,20 +90,20 @@ The order is the priority. The former RFC stages 7–10: 7 is done (customizatio
     7. Running tests in VS Code.
     8. An LSP for agents.
     9. A full debugger?
-29. **A bounded context's own unit of work and store:** a bounded context separated from the rest of the system's bounded contexts — only asynchronous calls, answering commands and reactions to events (RFC §23).
-30. **Finishing bounded context extraction** ([plan 0011](plans/0011-contexts-acl-aggregates.md), B6 and deviations 7–11).
-    1. Separate stores of bounded contexts and delivering ACL reactions through the bus (Kafka) instead of the shared main store and the outbox effect stream (together with item 29).
+30. **A bounded context's own unit of work and store:** a bounded context separated from the rest of the system's bounded contexts — only asynchronous calls, answering commands and reactions to events (RFC §23).
+31. **Finishing bounded context extraction** ([plan 0011](plans/0011-contexts-acl-aggregates.md), B6 and deviations 7–11).
+    1. Separate stores of bounded contexts and delivering ACL reactions through the bus (Kafka) instead of the shared main store and the outbox effect stream (together with item 30).
     2. Running the acceptance tests on split processes: the runner waits for reactions to cross the boundary after each step.
     3. Translation to external systems through `acl` (from the API governance design): today external systems are declared `external` in a bounded context.
     4. A user of another bounded context as an actor by a unique field (`actor Auth.User as Customer by account`), when the mapping is not 1:1.
     5. A deadlock when two processes start at once on an empty PostgreSQL database (creating the system tables).
-31. **Automating moving a bounded context from one process to another.** Today a bounded context is moved by hand: `contexts:` in the processes' `engine.yaml` is changed and they are restarted, while `reasonr extract` only shows what changes. A command is needed that moves a bounded context without downtime or losses: it stops accepting its commands in the old process, waits until the started units of work and ACL reactions run, hands the effect stream cursor and the routing over to the new process, moves the bounded context's data with separate stores; with a rollback if the new process does not come up.
-32. **Incremental model checking** ([plan 0015](plans/0015-scale-10m.md), S3). A repeated `reasonr check` after editing one file at 10 million lines takes 19.9 s against a 3 s budget; the LSP budgets depend on it too (diagnostics after an edit ≤ 500 ms). A cache of check results by bounded context: the hash of the files and the hash of the bounded context interface (public commands and queries, events, types and identifiers); an edit that does not change the interface rechecks only the bodies of its own bounded context, an interface change also rechecks the bounded contexts, tests and apps that see it; the cross-context analyzers (PII, the call graph) work from stored summaries. It needs a rework of sema: checking the bodies of some files against the declarations of the whole model and results by file that can be cached.
-33. **Finishing the engine at scale** ([plan 0015](https://github.com/tycheg/reasonr-engine/blob/main/docs/plans/0015-scale-10m.md), S4).
+32. **Automating moving a bounded context from one process to another.** Today a bounded context is moved by hand: `contexts:` in the processes' `engine.yaml` is changed and they are restarted, while `reasonr extract` only shows what changes. A command is needed that moves a bounded context without downtime or losses: it stops accepting its commands in the old process, waits until the started units of work and ACL reactions run, hands the effect stream cursor and the routing over to the new process, moves the bounded context's data with separate stores; with a rollback if the new process does not come up.
+33. **Incremental model checking** ([plan 0015](plans/0015-scale-10m.md), S3). A repeated `reasonr check` after editing one file at 10 million lines takes 19.9 s against a 3 s budget; the LSP budgets depend on it too (diagnostics after an edit ≤ 500 ms). A cache of check results by bounded context: the hash of the files and the hash of the bounded context interface (public commands and queries, events, types and identifiers); an edit that does not change the interface rechecks only the bodies of its own bounded context, an interface change also rechecks the bounded contexts, tests and apps that see it; the cross-context analyzers (PII, the call graph) work from stored summaries. It needs a rework of sema: checking the bodies of some files against the declarations of the whole model and results by file that can be cached.
+34. **Finishing the engine at scale** ([plan 0015](https://github.com/tycheg/reasonr-engine/blob/main/docs/plans/0015-scale-10m.md), S4).
     1. Starting the engine from a built program without compiling: a `reasonr build -o` artifact with the bytecode, the schema and the UI program, reading it (today bytecode is only written — for the hash), `reasonrd --program file`; the budget is a start ≤ 10 s on a 10-million-line model (today `reasonrd --model` compiles it in about 45 s).
     2. A direct engine measurement at 10 million lines (`engine/internal/scale`) apart from the compiler measurement: today loading the program, memory and the test run for 10m are estimates from 1m.
     3. Memory with many tenants: the interpreter is one per model and shared by tenants, but it is not checked whether the stores hold a copy of the schema per tenant; a measurement on hundreds of tenants and removing the copies.
-34. **Finishing the performance tests** ([plan 0017](https://github.com/tycheg/reasonr-engine/blob/main/docs/plans/0017-load-tests.md), L3–L4).
+35. **Finishing the performance tests** ([plan 0017](https://github.com/tycheg/reasonr-engine/blob/main/docs/plans/0017-load-tests.md), L3–L4).
     1. The kinds `stress` (steps until failure, the report says what broke first), `spike` (a jump and a drop), `soak` (the `then` checks in every 10-minute window), `scalability` (capacity on several `--config` or `--replicas`).
     2. In `stats` — `lag.projections`, `lag.timers`, `lag.requests` and `cpu`, `memory`, `dbWait` from Prometheus metrics; `recovery` — how soon latencies returned to normal after the load dropped.
     3. The delivery latency to the integration service and to Kafka — the removed `TestLoad` checked it.
@@ -111,22 +112,22 @@ The order is the priority. The former RFC stages 7–10: 7 is done (customizatio
     6. Microbenchmarks `reasonrd test --bench`: the `when` step of each acceptance test in memory, ns/op and allocs/op, a comparison with `--baseline`.
     7. A CI example: smoke on each change, load nightly with a base report.
     8. For the author's decision: multiplying a duration by a fraction, to write `stats.p95 <= baseline.p95 * 1.1` instead of `stats.p95 * 10 <= baseline.p95 * 11`.
-35. **Feature flags of the framework:** flags in the compiler, the engine, the engine implementations and the adapters, set at build time or at run time, so that a breaking change in one repository does not stop parallel work in the others; with API diff checks of the public packages. After phase C of [plan 0020](plans/0020-split.md); the contracts they guard are in [plan 0021](plans/0021-contracts.md).
-36. **Binary plugins (`.so`)** — [plan 0024](plans/0024-binary-plugins.md), done: a kind or an adapter built with `reasonr-build --host` for one `reasonrd` binary is loaded at start (`plugins: [./reasonr-oracle.so]` in `engine.yaml`, `--plugin`) without rebuilding the binary; calls stay in-process. The binary and its plugins share one Go version and one version of every shared module (Linux and macOS, cgo); the loader compares their build information first and names each difference. The official builds of `reasonrd` (GitHub releases of `reasonr-dist`, the image `ghcr.io/tycheg/reasonrd`) load plugins. A plugin is still linked by a manifest on Windows (plan 0022). Out-of-process plugins and WebAssembly are not planned.
-37. **The syntax refactoring** — [plan 0025](plans/0025-syntax.md), *in progress*: calls and annotations instead of words, search chains, layout nodes as calls, `&&`/`||`/`!`; the old syntax rejected, `reasonr fmt --migrate`. Before the pilot.
-38. **Reading before and around a command** — [plan 0026](plans/0026-reading.md), *in progress*: external queries, `prepare` in the admission phase, ACL queries, search without the one-index rule, optional filters, text search, totals, semantic annotations with physical plans in the configuration.
-39. **Streams** — [plan 0027](plans/0027-streams.md), *in progress*: live queries over the engine's change feed and gateways, notifications to a role, fan-out.
-40. **History, time zones, files** — [plan 0028](plans/0028-history-time-files.md), *in progress*.
-41. **Access** — [plan 0029](plans/0029-access.md), *in progress*: scopes and configurable roles.
-42. **Extensibility** — [plan 0030](plans/0030-extensibility.md), *in progress*: native modules (H3, geometry) and traits.
-43. **State machines** — [plan 0031](plans/0031-state-machines.md), *in progress*.
-44. **Counters in the unit of work** — [plan 0032](plans/0032-counters.md), *in progress*: commutative events and blind writes.
-45. **The platform UI** — [plan 0033](https://github.com/tycheg/reasonr-web/blob/main/docs/plans/0033-platform-ui.md) in `reasonr-web`, *in progress*: a theme, mobile-first apps, languages, maps, the new primitives.
-46. **The coverage of code** — `reasonrd test --coverage branches`: every branch of the model's code went through (each arm of `if` and `match`, each loop entered and skipped, each `&&`/`||` short-circuit), counted by the VM on the memory driver and listed by file and line, as the other reports of `--coverage` (`ui`, `transitions`, `model`) list theirs.
-47. **Manual test runs** — [plan 0036](https://github.com/tycheg/reasonr-engine/blob/main/docs/plans/0036-manual-tests.md) in `reasonr-engine`, after plan 0035. The `manual` driver: a person clicks a test through the real UI to check the experience. It works as follows:
+36. **Feature flags of the framework:** flags in the compiler, the engine, the engine implementations and the adapters, set at build time or at run time, so that a breaking change in one repository does not stop parallel work in the others; with API diff checks of the public packages. After phase C of [plan 0020](plans/0020-split.md); the contracts they guard are in [plan 0021](plans/0021-contracts.md).
+37. **Binary plugins (`.so`)** — [plan 0024](plans/0024-binary-plugins.md), done: a kind or an adapter built with `reasonr-build --host` for one `reasonrd` binary is loaded at start (`plugins: [./reasonr-oracle.so]` in `engine.yaml`, `--plugin`) without rebuilding the binary; calls stay in-process. The binary and its plugins share one Go version and one version of every shared module (Linux and macOS, cgo); the loader compares their build information first and names each difference. The official builds of `reasonrd` (GitHub releases of `reasonr-dist`, the image `ghcr.io/tycheg/reasonrd`) load plugins. A plugin is still linked by a manifest on Windows (plan 0022). Out-of-process plugins and WebAssembly are not planned.
+38. **The syntax refactoring** — [plan 0025](plans/0025-syntax.md), *in progress*: calls and annotations instead of words, search chains, layout nodes as calls, `&&`/`||`/`!`; the old syntax rejected, `reasonr fmt --migrate`. Before the pilot.
+39. **Reading before and around a command** — [plan 0026](plans/0026-reading.md), *in progress*: external queries, `prepare` in the admission phase, ACL queries, search without the one-index rule, optional filters, text search, totals, semantic annotations with physical plans in the configuration.
+40. **Streams** — [plan 0027](plans/0027-streams.md), *in progress*: live queries over the engine's change feed and gateways, notifications to a role, fan-out.
+41. **History, time zones, files** — [plan 0028](plans/0028-history-time-files.md), *in progress*.
+42. **Access** — [plan 0029](plans/0029-access.md), *in progress*: scopes and configurable roles.
+43. **Extensibility** — [plan 0030](plans/0030-extensibility.md), *in progress*: native modules (H3, geometry) and traits.
+44. **State machines** — [plan 0031](plans/0031-state-machines.md), *in progress*.
+45. **Counters in the unit of work** — [plan 0032](plans/0032-counters.md), *in progress*: commutative events and blind writes.
+46. **The platform UI** — [plan 0033](https://github.com/tycheg/reasonr-web/blob/main/docs/plans/0033-platform-ui.md) in `reasonr-web`, *in progress*: a theme, mobile-first apps, languages, maps, the new primitives.
+47. **The coverage of code** — `reasonrd test --coverage branches`: every branch of the model's code went through (each arm of `if` and `match`, each loop entered and skipped, each `&&`/`||` short-circuit), counted by the VM on the memory driver and listed by file and line, as the other reports of `--coverage` (`ui`, `transitions`, `model`) list theirs.
+48. **Manual test runs** — [plan 0036](https://github.com/tycheg/reasonr-engine/blob/main/docs/plans/0036-manual-tests.md) in `reasonr-engine`, after plan 0035. The `manual` driver: a person clicks a test through the real UI to check the experience. It works as follows:
     - a checklist tab lists the run's tests, chosen by hand or by `--affected`;
     - the steps of the chosen test are shown with hints: who acts, where, with which values;
     - the app opens in another tab as the step's actor;
     - each step is ticked live as the engine sees its command done, and the `then` checks run by themselves.
-48. **Native modules leave the framework.** `reasonr-geo` and `reasonr-h3` move to the pilot. The standard `reasonrd` no longer links them, and the RFC and the native-module skill get an example of their own.
-49. **Separate databases for the engine kinds.** A stateless kind's database and another kind's are not shared: today a cluster keeping its entities in a database (`memory+db`) works on the same tables as stateless, and moving between the kinds relies on it. Each kind gets its own database (on the same server if wanted), and a move between kinds becomes a migration of all the data — entities, timers, sequences, the subjects' keys — by `reasonrd export` and `import` (RFC §32, item 4). Parked by the author on 2026-12-15.
+49. **Native modules leave the framework.** `reasonr-geo` and `reasonr-h3` move to the pilot. The standard `reasonrd` no longer links them, and the RFC and the native-module skill get an example of their own.
+50. **Separate databases for the engine kinds.** A stateless kind's database and another kind's are not shared: today a cluster keeping its entities in a database (`memory+db`) works on the same tables as stateless, and moving between the kinds relies on it. Each kind gets its own database (on the same server if wanted), and a move between kinds becomes a migration of all the data — entities, timers, sequences, the subjects' keys — by `reasonrd export` and `import` (RFC §32, item 4). Parked by the author on 2026-12-15.
