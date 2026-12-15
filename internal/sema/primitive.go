@@ -638,6 +638,25 @@ func unify(p, t types.Type, s subst) bool {
 // string? shows Text<T> with T = string?, and DateTime (timestamp) shows a
 // timestamp? field.
 func unifyValue(p, t types.Type, s subst) bool {
+	// A shaped alternative fitting T of a T? wins over a bare variable
+	// taking T? whole: an optional filter set<string>? binds K | set<K>
+	// as a set of string, as set<Role.Id> does.
+	if o, ok := t.(*types.Optional); ok {
+		if u, ok := p.(*types.Union); ok {
+			for _, a := range u.Alts {
+				if _, bare := a.(*types.TypeVar); bare {
+					continue
+				}
+				try := s.copy()
+				if unify(a, o.Elem, try) {
+					for k, v := range try {
+						s[k] = v
+					}
+					return true
+				}
+			}
+		}
+	}
 	try := s.copy()
 	if unify(p, t, try) {
 		for k, v := range try {
