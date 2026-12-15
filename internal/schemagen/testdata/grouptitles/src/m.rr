@@ -1,0 +1,28 @@
+# Permission groups with and without a documentation comment.
+
+@configurable
+actor Clerk
+  id uuid
+
+  query grants(actorId Clerk.Id) Grants
+    return Grants(permissions: [], scopes: [])
+
+value Grants
+  permissions set<Permission>
+  scopes set<Scope>
+
+aggregate Deal
+  id uuid
+  title string
+
+  command(Clerk) Rename(to string)
+    renamed(to: to)
+
+  event renamed(to string)
+    title = to
+
+## читать и вести сделки:
+## свойства и названия
+permissions(DealsWrite, [Deal.Rename])
+
+permissions(Bare, [Deal.Rename])

@@ -122,3 +122,15 @@ func TestBlind(t *testing.T) {
 		}
 	}
 }
+
+// TestGroupTitles: a permission group's title is its documentation comment
+// in one line with a capital letter; a group without one has none.
+func TestGroupTitles(t *testing.T) {
+	s := schemaOf(t, filepath.Join("testdata", "grouptitles", "src"), "")
+	if g := s.PermissionGroup("DealsWrite"); g == nil || g.Title != "Читать и вести сделки: свойства и названия" {
+		t.Fatalf("DealsWrite: %+v", g)
+	}
+	if g := s.PermissionGroup("Bare"); g == nil || g.Title != "" {
+		t.Fatalf("Bare: %+v", g)
+	}
+}

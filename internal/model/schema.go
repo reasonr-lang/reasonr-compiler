@@ -95,6 +95,9 @@ type Schema struct {
 type PermissionGroup struct {
 	Name        string   `json:"name"` // "Drivers.DriverAdmin"
 	Permissions []string `json:"permissions"`
+	// Title is what the group gives, from its documentation comment: a role
+	// editor shows it; "" when the group has none.
+	Title string `json:"title,omitempty"`
 }
 
 // ScopeInfo is a scope: for a caller of actor type Actor, the engine runs

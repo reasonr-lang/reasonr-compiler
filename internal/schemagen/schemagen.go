@@ -9,7 +9,10 @@ import (
 	"github.com/tycheg/reasonr-compiler/internal/ir"
 	"slices"
 	"sort"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/model"
@@ -80,7 +83,7 @@ func Generate(p *module.Program, info *sema.Info) *model.Schema {
 		s.Permissions = nil
 	}
 	for _, pg := range info.PermissionGroups {
-		s.PermissionGroups = append(s.PermissionGroups, model.PermissionGroup{Name: pg.Name, Permissions: pg.Permissions})
+		s.PermissionGroups = append(s.PermissionGroups, model.PermissionGroup{Name: pg.Name, Permissions: pg.Permissions, Title: groupTitle(pg.Decl)})
 	}
 	// The external API contract (RFC §31.3.1): methods published by the
 	// api/contract.json patterns, deprecations, version snapshots.
@@ -607,4 +610,18 @@ func litText(x ast.Expr) string {
 		return "-" + litText(x.X)
 	}
 	return ""
+}
+
+// groupTitle is what a permission group gives: its documentation comment in
+// one line, the first letter capital (## Read deals — "Read deals").
+func groupTitle(d *ast.PermissionsDecl) string {
+	if d == nil {
+		return ""
+	}
+	t := strings.Join(strings.Fields(d.Doc.Text()), " ")
+	if t == "" {
+		return ""
+	}
+	r, n := utf8.DecodeRuneInString(t)
+	return string(unicode.ToUpper(r)) + t[n:]
 }
