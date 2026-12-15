@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | The author's request of 2026-12-12: automate deploying an environment and the whole delivery of a product on ReasonR (the build, the tests in different configurations, updating the software itself), how the dependencies are deployed and updated (PostgreSQL, MongoDB, S3, ClickHouse and the rest), and the backup strategy. On 2026-12-13 the author asked for three ways to deploy (Kubernetes with GitOps, an Ansible collection with Docker Compose, an Ansible collection with Linux services) for the product and every dependency, their combinations, and products hosted on GitLab as well as GitHub; the decisions of §11 taken the same day |
-| **Status** | Accepted 2026-12-13, in progress |
+| **Status** | Accepted 2026-12-13, done 2026-12-15 |
 | **Repositories** | `reasonr-deploy` (new: the description's schema, the chart, the Ansible collection, the CI pipelines), `reasonr-engine` (the engine's operations, the S3 files adapter), `reasonr-dist` (the artifact's second format), `reasonr-compiler` (the template), the pilot, `reasonr-docs` |
 
 ---
@@ -146,13 +146,13 @@ A configuration's dependencies start as service containers for the run, so a dev
 
 | Dependency | Holds | Managed | Kubernetes (operator) | Compose and Linux services | Updating |
 |---|---|---|---|---|---|
-| **PostgreSQL** | the state, projections, the event store, the outbox, the flags; Keycloak's database | RDS, Cloud SQL, Azure | CloudNativePG | the official image; the PGDG packages with Patroni (autobase), pgBackRest | minor: rolling; major: a new cluster fed by logical replication, a switch, the old cluster kept for the rollback |
+| **PostgreSQL** | the state, projections, the event store, the outbox, the flags; Keycloak's database | RDS, Cloud SQL, Azure | CloudNativePG | the official image; the PGDG packages with Patroni (autobase), Barman Cloud | minor: rolling; major: `pg_upgrade` into a new cluster as the environment's version moves, the old cluster kept for the rollback (autobase's own on Linux services) |
 | **MongoDB** | the same, for products on MongoDB | Atlas | Percona Operator for MongoDB | the official image; the vendor's packages as a replica set | rolling over the replica set; `featureCompatibilityVersion` raised one release later |
 | **S3** | uploaded files, the backups | S3, GCS, Azure Blob | the RustFS chart | RustFS: the image; the binary as a systemd unit | rolling; versioning, replication to another site, object lock on the backups' bucket |
 | **ClickHouse** | analytics, the wide event table (roadmap item 19): not authoritative, rebuilt from the event store | ClickHouse Cloud | the Altinity operator | the official image; the packages with ClickHouse Keeper | rolling over replicas; a rebuild from events if a migration breaks |
 | **Kafka** | the bus, a context's reactions across processes | MSK, Confluent | Strimzi | the official image; the Apache archive with KRaft | rolling; the topics' schema from the model's events |
 | **Keycloak** | people, the systems' service accounts, agents | — | the Keycloak operator | the official image; the Quarkus distribution as a systemd unit | the realm from the model (`reasonr-auth realm`) applied by a job; Keycloak's own updates rolling |
-| **Vault** | the KMS master key | cloud KMS | the Vault operator | the image; the binary with raft storage | rolling; the key never leaves it. The adapter is also tested on OpenBao, Vault's open fork (Vault is under the BSL) |
+| **Vault** | the KMS master key | cloud KMS | its chart on raft, kept initialised, unsealed and set up by a keeper | the image; the binary with raft storage | rolling; the key never leaves it. The adapter is also tested on OpenBao, Vault's open fork (Vault is under the BSL) |
 
 **On S3 on premises:** RustFS (Apache 2.0, generally available since September 2026) has the versioning, object lock and replication the backups need; Garage has neither versioning nor object lock (versioning is planned for 2027); MinIO's community edition is in maintenance mode. The adapter speaks plain S3, so a customer's own S3 serves as well.
 
@@ -196,7 +196,7 @@ A configuration's dependencies start as service containers for the run, so a dev
 
 | | Kubernetes | Compose and Linux services |
 |---|---|---|
-| PostgreSQL | Barman Cloud through CloudNativePG: WAL archiving and base backups to S3, point-in-time recovery | pgBackRest to S3 on systemd timers, point-in-time recovery |
+| PostgreSQL | Barman Cloud through CloudNativePG: WAL archiving and base backups to S3, point-in-time recovery | Barman Cloud to S3, the base backup on a systemd timer, point-in-time recovery: one format in every way (pgBackRest takes no plain-HTTP S3) |
 | MongoDB | Percona Backup for MongoDB with the oplog | the same, as a systemd service |
 | Vault | snapshots by a CronJob | snapshots by a timer |
 | S3 | versioning, replication to another site, object lock on the backups' bucket, so a stolen credential cannot delete them | the same |
@@ -230,6 +230,10 @@ Every roadmap item adds to the pilot. This one gives it:
 - **Operators and Patroni are skills a customer lacks.** The managed path stays first; the operated paths come with the runbooks the drills exercise.
 - **Ansible applies only when it runs.** The scheduled drift check makes a manual change visible; a drift is an incident.
 - **A restore that brings back forgotten people.** Rule 2 of §8, and the drill checks it with a subject forgotten after the backup.
+- **A Patroni cluster spans one distribution.** Its replicas are physical copies, which another distribution's collation (glibc) corrupts, and autobase's major update copies the data directory to the replicas at the same path: `reasonr-deploy check` refuses a cluster over distributions (C4 keeps Rocky for the other parts).
+- **Argo CD leaves EndpointSlices out** (its default resource exclusions): in C2 the parts on hosts keep their Services in the GitOps repository and their addresses beside it, applied after the playbook.
+- **C2's parts on hosts are not backed up yet.** The backups' role runs where the engine is a Linux service or in Compose, and the cluster's backups where the dependencies are in it; a combination's hosts need the role too.
+- **CloudNativePG drops its in-tree Barman Cloud in 1.32.** The backups move to the Barman Cloud Plugin, which needs cert-manager, before the operator is updated past 1.31.
 - **RustFS is young.** It is generally available only since September 2026; the backups' bucket is copied to a second site, and the adapter's conformance tests run on RustFS and on S3 itself.
 
 ## 11. Decisions
@@ -251,7 +255,7 @@ Taken by the author on 2026-12-13.
 | D11 | The distributions for Linux services | **Debian 13 and Rocky Linux 10**; Astra Linux and RED OS when a customer needs them |
 | D12 | What the pilot gains | **§9** |
 | G1 | GitLab | **Products on GitLab**: the template's CI, the pipeline components, GitOps, the pin bot, npm trusted publishing; the framework itself stays on GitHub |
-| G2 | Where GitLab is tested | **A local GitLab CE with a runner in Docker**, one reference combination at a time |
+| G2 | Where GitLab is tested | **A local GitLab CE with a runner in Docker**, one reference combination at a time (built: GitLab CE in a Lima virtual machine, a shell runner on the host, so its jobs reach kind) |
 
 ## 12. Stages
 
@@ -260,11 +264,11 @@ Taken by the author on 2026-12-13.
 | **P0. The description** (done 2026-12-13) | `reasonr-deploy`: the schema of `environment.yaml`, connections, `reasonr-deploy check` against the platform's manifest; the archive as the artifact's second format; readiness in the engine; the template's platform gets `deploy/` | `reasonr new` makes a `deploy/` that `reasonr-deploy check` passes; the pilot's `deploy/` is described |
 | **P1. Compose** (done 2026-12-13) | The collection's roles in the compose mode: the engine, PostgreSQL, Keycloak with the realm, Vault, RustFS; the drift check | The pilot's staging comes up on a Lima virtual machine from its description alone (C3) |
 | **P2. S3 files** (done 2026-12-13) | The engine's S3 files adapter, its conformance tests on RustFS | The pilot's drivers' documents are on RustFS |
-| **P3. The pipeline** | The GitHub workflows and the GitLab components: the pull request's checks with a preview environment, main's matrix, the signed artifact, the promotion by a merge request, the release published to the `Releases` context; `reasonr new --ci gitlab` | A pilot model change reaches staging with no step by hand, from GitHub and from a local GitLab |
-| **P4. Kubernetes** | The chart, Argo CD, the operators of §6 | The pilot's staging on kind through Argo CD (C1) |
-| **P5. Linux services** | The collection's roles in the systemd mode, Patroni through autobase, the HA dependencies | The pilot's staging on three Lima virtual machines, Debian and Rocky (C4); the engine on kind with them (C2) |
-| **P6. Dependencies' life cycle** | The support matrix in the framework's CI; `reasonrd migrate --plan`; the update runbooks as jobs and playbooks; the adapter on OpenBao | PostgreSQL's major update done on the pilot's staging by the runbook, in C3 and C4 |
-| **P7. Updating the framework** | The Renovate preset; the two compatibility checks of §5 | A ReasonR release reaches the pilot's staging through Renovate's merge requests |
-| **P8. Backups** | `reasonrd export`, `import` and `verify`; the backups of §8 in every way; `reasonr-deploy restore` keeping its three rules; the monthly drill | The first drill restores the pilot's staging within the RTO, with a forgotten rider staying forgotten, in C1, C3 and C4 |
+| **P3. The pipeline** (done 2026-12-14) | The GitHub workflows and the GitLab components: the pull request's checks with a preview environment, main's matrix, the signed artifact, the promotion by a merge request, the release published to the `Releases` context; `reasonr new --ci gitlab` | A pilot model change reaches staging with no step by hand, from GitHub and from a local GitLab (from the local GitLab 2026-12-14: a model's tag, its merge request to the platform with a preview, merged once green, staging-k8s serving the new query; GitHub's workflows the same scripts, run once the repositories are pushed) |
+| **P4. Kubernetes** (done 2026-12-14) | The chart, Argo CD, the operators of §6 | The pilot's staging on kind through Argo CD (C1) (2026-12-14: CloudNativePG, the Keycloak operator, Vault, RustFS, the engine by role; the secrets never in the GitOps repository) |
+| **P5. Linux services** (done 2026-12-15) | The collection's roles in the systemd mode, Patroni through autobase, the HA dependencies | The pilot's staging on three Lima virtual machines, Debian and Rocky (C4); the engine on kind with them (C2) (C4 2026-12-14: Patroni with a replica on the two Debian hosts and etcd on all three, Vault's raft on three, RustFS distributed, Keycloak on two, the engine's units from the archive on two; C2 2026-12-15: the engine and Keycloak on kind through Argo CD, PostgreSQL, Vault and RustFS on the same machines, a rider signed up through Keycloak with the phone encrypted by Vault) |
+| **P6. Dependencies' life cycle** (done 2026-12-14) | The support matrix in the framework's CI; `reasonrd migrate --plan`; the update runbooks as jobs and playbooks; the adapter on OpenBao | PostgreSQL's major update done on the pilot's staging by the runbook, in C3 and C4 (C3 2026-12-14: 18 to 19 in 34 s by the environment's version, the data and the KMS's keys intact; C4: the same by autobase's `pg_upgrade`, the whole apply 3 min 28 s; the matrix: PostgreSQL 17–19, Vault and OpenBao 2.7) |
+| **P7. Updating the framework** (done 2026-12-14) | The Renovate preset; the two compatibility checks of §5 | A ReasonR release reaches the pilot's staging through Renovate's merge requests (on the local GitLab 2026-12-14: one merge request moving every pin, merged once green, deployed; the old release's 681 tests pass on the schema the new one migrated) |
+| **P8. Backups** (done 2026-12-14) | `reasonrd export`, `import` and `verify`; the backups of §8 in every way; `reasonr-deploy restore` keeping its three rules; the monthly drill | The first drill restores the pilot's staging within the RTO, with a forgotten rider staying forgotten, in C1, C3 and C4 (C1: 1 min 27 s; C3: 12 s; C4: 11 s, the cluster beside recovered by Barman Cloud from the Patroni cluster's archive; Vault's snapshot restored and its KMS key read in each) |
 
 ClickHouse joins with roadmap item 19. P0–P3 come before the software factory's preview environments (plan 0038, F3), which reuse them.
