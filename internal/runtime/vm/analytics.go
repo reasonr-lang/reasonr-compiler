@@ -185,12 +185,18 @@ func (m *Machine) Rollups(ctx context.Context, a *model.Arena) ([]model.RollupSp
 		env := &rollupEnv{}
 		r := m.start(ctx, env, model.Caller{Kind: model.CallerMigration}, a, time.Now())
 		_, err := r.call(int32(i), nil, frame{})
+		if err == nil && env.spec == nil {
+			err = fmt.Errorf("no template")
+		}
+		if err == nil {
+			// The template's values outlive the run: into a, whose static
+			// part is the program's constants.
+			a.SetStatic(m.static)
+			copySpec(a, r.a, env.spec)
+		}
 		r.finish()
 		if err != nil {
 			return nil, fmt.Errorf("rollup %s: %w", name, err)
-		}
-		if env.spec == nil {
-			return nil, fmt.Errorf("rollup %s: no template", name)
 		}
 		out = append(out, model.RollupSpec{Name: name, Spec: env.spec, Names: rollupNames(m.schema, name)})
 	}
@@ -230,4 +236,32 @@ func (e *rollupEnv) NewID(context.Context, *model.Arena, model.TypeRef) (model.V
 func (e *rollupEnv) Aggregate(_ context.Context, a *model.Arena, s *model.AggSpec) (model.AggRows, error) {
 	e.spec = s
 	return model.AggRows{Groups: a.End(model.KindList, 0, a.Mark()), Next: model.None}, nil
+}
+
+// copySpec copies a template's values from arena src into a.
+func copySpec(a, src *model.Arena, s *model.AggSpec) {
+	seen := map[*model.AggExpr]bool{}
+	var walk func(e *model.AggExpr)
+	walk = func(e *model.AggExpr) {
+		if e == nil || seen[e] {
+			return
+		}
+		seen[e] = true
+		if e.Op == model.AggValue {
+			e.Value = a.Copy(src, e.Value)
+		}
+		for _, x := range e.Args {
+			walk(x)
+		}
+	}
+	walk(s.Where)
+	walk(s.Having)
+	for _, k := range s.Keys {
+		walk(k)
+	}
+	for i := range s.Aggs {
+		walk(s.Aggs[i].Arg)
+		walk(s.Aggs[i].If)
+	}
+	s.Cursor = model.None
 }
