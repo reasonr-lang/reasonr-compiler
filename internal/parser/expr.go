@@ -190,6 +190,12 @@ func (p *parser) parseOperand() ast.Expr {
 		return p.parseString()
 	case token.NEW:
 		return p.parseNewID()
+	case token.EVENT:
+		// event: an aggregate search's own column, the event's name (plan
+		// 0047); elsewhere sema finds no such name.
+		id := &ast.Ident{NamePos: p.tok.Pos, Name: "event"}
+		p.next()
+		return id
 	case token.ROLE:
 		if p.peek(1).Kind == token.LPAREN {
 			// to: role(dispatcher), a notification to a role (plan 0027)

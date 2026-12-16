@@ -68,6 +68,10 @@ func (b *body) key(x ast.Expr) string {
 		switch o.Kind {
 		case ObjLocal, ObjParam, ObjField, ObjFixture:
 			return keyOf(o)
+		case ObjAggColumn:
+			// A column of an aggregate search's rows, none where an event
+			// lacks it: at != none && at >= from (plan 0047).
+			return "agg:" + o.Name
 		}
 	case *ast.SelectorExpr:
 		if base := b.key(x.X); base != "" {

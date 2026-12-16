@@ -555,7 +555,7 @@ func (p *parser) parseCommand(doc *ast.CommentGroup, anns *annotations) *ast.Com
 	m.Name = p.parseIdent()
 	m.Params = p.parseParams()
 	if w := anns.take("was"); w != nil {
-		m.Was = p.annIdent(w, 0)
+		m.Was = p.annMethod(w)
 	}
 	if p.atWord("was") {
 		p.oldSyntax("was after the command", "@was(Old) above it")
@@ -585,7 +585,7 @@ func (p *parser) parseQuery(doc *ast.CommentGroup, anns *annotations) *ast.Query
 	m.Params = p.parseParams()
 	m.Result = p.parseType()
 	if w := anns.take("was"); w != nil {
-		m.Was = p.annIdent(w, 0)
+		m.Was = p.annMethod(w)
 	}
 	if p.atWord("was") {
 		p.oldSyntax("was after the query", "@was(Old) above it")

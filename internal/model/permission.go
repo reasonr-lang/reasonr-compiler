@@ -41,10 +41,7 @@ func (s *Schema) ValidScope(name string) bool {
 // roles saved before a rename keep it.
 func (s *Schema) Permits(held map[string]bool, t *TypeInfo, m *MethodInfo) bool {
 	want := t.Name + "." + m.Name
-	old := ""
-	if m.Was != "" {
-		old = t.Name + "." + m.Was
-	}
+	old := OldPermission(t, m)
 	if held[want] || old != "" && held[old] {
 		return true
 	}
@@ -54,6 +51,23 @@ func (s *Schema) Permits(held map[string]bool, t *TypeInfo, m *MethodInfo) bool 
 		}
 	}
 	return false
+}
+
+// OldPermission is the permission of method m's old name (was): the
+// method of type t renamed (Order.Close was Shut), or moved from another
+// type of its context (Reporting.RideLine.Days was RideDay.Days); "" when
+// none.
+func OldPermission(t *TypeInfo, m *MethodInfo) string {
+	switch {
+	case m.Was == "":
+		return ""
+	case strings.Contains(m.Was, "."):
+		if i := strings.LastIndexByte(t.Name, '.'); i >= 0 {
+			return t.Name[:i+1] + m.Was
+		}
+		return m.Was
+	}
+	return t.Name + "." + m.Was
 }
 
 // nativeTypes are the codecs of native modules' types (plan 0030): "H3.Cell" → a check of the canonical string.

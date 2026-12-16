@@ -43,12 +43,13 @@ import (
 // canonical JSON (RFC §31.3). The result maps file names to their texts.
 func TypeScript(u *model.UI) map[string]string {
 	files := map[string]*strings.Builder{}
+	vars := map[string]int{} // the type variables a primitive's props use
 	at := func(ctx string) (*strings.Builder, *tsGen) {
 		name := tsFile(ctx)
 		if files[name] == nil {
 			files[name] = &strings.Builder{}
 		}
-		return files[name], &tsGen{u: u, ctx: ctx}
+		return files[name], &tsGen{u: u, ctx: ctx, used: vars}
 	}
 	at("") // index.ts is always there
 	for _, t := range u.Types {
@@ -65,8 +66,8 @@ func TypeScript(u *model.UI) map[string]string {
 	idx.WriteString("\n/** The props of every primitive by its full name. */\nexport interface PrimitiveProps {\n")
 	for _, p := range u.Primitives {
 		args := ""
-		if len(p.Vars) > 0 {
-			args = "<" + strings.Repeat("any, ", len(p.Vars)-1) + "any>"
+		if n := vars[p.Name]; n > 0 {
+			args = "<" + strings.Repeat("any, ", n-1) + "any>"
 		}
 		key := p.Name
 		if strings.Contains(key, ".") {
@@ -139,6 +140,7 @@ type tsGen struct {
 	u    *model.UI
 	ctx  string          // the bounded context of the file
 	vars map[string]bool // type variables of the current primitive
+	used map[string]int  // by primitive, the number of type variables its props use
 }
 
 // localName is a name inside its bounded context's file: Trip for
@@ -179,11 +181,20 @@ func (g *tsGen) typ(b *strings.Builder, t model.UIType) {
 	b.WriteString("}\n")
 }
 
-func (g *tsGen) primitive(b *strings.Builder, p model.UIPrimitive) {
+func (g *tsGen) primitive(out *strings.Builder, p model.UIPrimitive) {
 	g.vars = map[string]bool{}
-	var vars []string
 	for _, v := range p.Vars {
 		g.vars[v.Name] = true
+	}
+	var body strings.Builder
+	g.props(&body, p)
+	// A type variable the props do not use is left out (a download of a
+	// stream takes no rows): TypeScript refuses an unused one.
+	var vars []string
+	for _, v := range p.Vars {
+		if !regexp.MustCompile(`\b` + regexp.QuoteMeta(v.Name) + `\b`).MatchString(body.String()) {
+			continue
+		}
 		// An enumeration's values are strings in JSON.
 		if v.Constraint == "enum" {
 			vars = append(vars, v.Name+" extends string")
@@ -191,11 +202,17 @@ func (g *tsGen) primitive(b *strings.Builder, p model.UIPrimitive) {
 			vars = append(vars, v.Name)
 		}
 	}
+	g.used[p.Name] = len(vars)
 	generic := ""
 	if len(vars) > 0 {
 		generic = "<" + strings.Join(vars, ", ") + ">"
 	}
-	fmt.Fprintf(b, "export interface %sProps%s {\n", localName(p.Name, p.Context), generic)
+	fmt.Fprintf(out, "export interface %sProps%s {\n", localName(p.Name, p.Context), generic)
+	out.WriteString(body.String())
+}
+
+// props are the lines of a primitive's props.
+func (g *tsGen) props(b *strings.Builder, p model.UIPrimitive) {
 	switch p.Binds {
 	case "query":
 		if strings.HasPrefix(p.BindType, "page<") || strings.Contains(p.BindType, "| page<") {

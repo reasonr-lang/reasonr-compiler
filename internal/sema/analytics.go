@@ -116,8 +116,13 @@ func (b *body) aggSearch(x *ast.SearchExpr) types.Type {
 		b.c.bag.Add(diag.E1705, rangeOf(x.Totals), diag.Message{Format: ".totals counts a search's records; an aggregate search counts with count()"})
 	}
 	if x.Where != nil {
-		b.check(x.Where, tBool)
+		// The rows the groups and the aggregates read passed the filter:
+		// its facts hold for them (at != none narrows at).
+		whenTrue, _ := b.cond(x.Where)
 		b.computable(x.Where)
+		savedFacts := b.facts
+		b.facts = savedFacts.with(whenTrue)
+		defer func() { b.facts = savedFacts }()
 	}
 	if x.Group != nil {
 		seen := map[string]bool{}

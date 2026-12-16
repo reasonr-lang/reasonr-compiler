@@ -315,7 +315,7 @@ export interface PivotTableProps<Row> {
   rr: RR;
 }
 
-export interface ExportButtonProps<Row> {
+export interface ExportButtonProps {
   download(format: string): Promise<void>;
   loading: boolean;
   errors?: QueryError[];
@@ -767,7 +767,7 @@ export interface PrimitiveProps {
   BarChart: BarChartProps<any>;
   Funnel: FunnelProps<any>;
   PivotTable: PivotTableProps<any>;
-  ExportButton: ExportButtonProps<any>;
+  ExportButton: ExportButtonProps;
   Text: TextProps<any>;
   Tag: TagProps<any>;
   DateTime: DateTimeProps;

@@ -203,17 +203,12 @@ func permissionKept(s *model.Schema, p string) bool {
 	if s.ValidPermission(p) {
 		return true
 	}
-	i := strings.LastIndexByte(p, '.')
-	if i < 0 {
-		return false
-	}
-	ti := s.Lookup(p[:i])
-	if ti == nil || ti.Name != p[:i] {
-		return false
-	}
-	for _, m := range ti.Methods {
-		if m.Was == p[i+1:] && s.ValidPermission(ti.Name+"."+m.Name) {
-			return true
+	for i := range s.Types {
+		ti := &s.Types[i]
+		for j := range ti.Methods {
+			if model.OldPermission(ti, &ti.Methods[j]) == p && s.ValidPermission(ti.Name+"."+ti.Methods[j].Name) {
+				return true
+			}
 		}
 	}
 	return false

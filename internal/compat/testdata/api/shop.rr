@@ -52,6 +52,14 @@ aggregate Desk  # want "E1108"
   command(Clerk) Shut()
     shut()
 
+  ## Moved from a type that is gone, with was: the old permission
+  ## Tally.Count still admits it.
+  @was(Tally.Count)
+  command(Clerk) Count()
+    counted()
+
   event opened()
 
   event shut()
+
+  event counted()

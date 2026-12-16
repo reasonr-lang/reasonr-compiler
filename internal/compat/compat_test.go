@@ -207,4 +207,10 @@ func TestAPI(t *testing.T) {
 	if unknown != 1 {
 		t.Errorf("E1107 (Order.Missing): %d", unknown)
 	}
+	// Tally is gone: its permission has no position, and Desk.Count keeps it.
+	for _, dg := range got {
+		if dg.Code() == diag.E1108.Code && strings.Contains(dg.Message(), "Tally.Count") {
+			t.Errorf("a moved command's old permission: %s", dg.Message())
+		}
+	}
 }
