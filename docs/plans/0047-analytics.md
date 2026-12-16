@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Basis** | [Roadmap](../roadmap.md), item 20. Reports over any period computed by the database, on the model of ClickHouse: the counters a model keeps by hand in its units of work give way to queries that group and aggregate |
-| **Status** | Draft 2026-12-16; the decisions of §11 are the author's to take |
-| **Repositories** | `reasonr-compiler` (the sources, `.group`, the aggregates, rollups, checks, IR and bytecode), `reasonr-engine` (the wide row, the analytics port, the memory reference, the conformance suite, the rebuild), `reasonr-postgres` (the PostgreSQL adapter), `reasonr-clickhouse` (new: the ClickHouse adapter), `reasonr-dist` (`reasonrd` with both), `reasonr-deploy` (ClickHouse in the three ways), `reasonr-web` and `reasonr-mobile` (charts and pivot tables), the other engine kind's private repository (its own plan), the pilot, `reasonr-docs` |
+| **Basis** | [Roadmap](../roadmap.md), item 20. Reports over any period computed by the database, on the model of ClickHouse: the counters a model keeps by hand in its units of work give way to queries that group and aggregate events |
+| **Status** | Draft 2026-12-16; the decisions of §12 taken by the author the same day, except D15 |
+| **Repositories** | `reasonr-compiler` (the sources, `.group`, the aggregates, rollups, streams, checks, IR and bytecode), `reasonr-engine` (the analytics port, the memory reference, the conformance suite, the rebuild, streaming answers, a tenant's stores), `reasonr-postgres` (the PostgreSQL adapter), `reasonr-clickhouse` (new: the ClickHouse adapter), `reasonr-dist` (`reasonrd` with both), `reasonr-deploy` (ClickHouse in the three ways, a tenant's own clusters), `reasonr-web` and `reasonr-mobile` (charts, pivot tables, export, the user's zone), the other engine kind's private repository (its own plan), the pilot, `reasonr-docs` |
 
 ---
 
@@ -14,7 +14,8 @@ Measured on the code of 0.7.7:
 
 - **A search does not group.** `[Type].where(…).sort(…).page(…)` or `.limit(…)` (≤ 100) reads records; `.totals(field)` counts by an enumeration's values, each count bounded by 1,000 (plan 0026). A sum over a period has to read every record into the query and add them up there, which the limit of 100 forbids.
 - **So models keep counters by hand.** The pilot's Reporting context keeps `RideDay` (rides by day and class) and `DriverDay` (a driver's day: 16 counters added up from a `Tally` in each fact's unit of work): one more entity written by every ride, a report fixed at the moment it was designed (a new cut means a new counter and its back-fill), a day taken in UTC (`at.date`), and no report over history older than the counter.
-- **The engine has nothing columnar.** PostgreSQL keeps an entity's state as `state jsonb` with columns only for index keys (RFC §31.2); the event store `ev_events` keeps the event's arguments as `jsonb`, without the entity's fields. RFC §31 names ClickHouse as the event store's other adapter, and plan 0003 lists it in the adapters' backlog (E6), but no adapter exists.
+- **The engine has nothing columnar.** The event store `ev_events` keeps an event's fields as `jsonb` (RFC §31.2). RFC §31 names ClickHouse as the event store's other adapter, and plan 0003 lists it in the adapters' backlog (E6), but no adapter exists.
+- **Every tenant shares one database** (a `tenant` column and RLS). Plan 0003 named a schema or a database per tenant as a later stage, and it was never built. So a large client cannot get its own cluster, and nothing could hand a tenant's analysts direct access to their own data.
 - **What products ask for** (the requirements of the products being moved to ReasonR, without the counters):
   - hours written off, by person, team, role and project, over any range of dates: tens of thousands of records per window;
   - active users by day, week and month, by role;
@@ -22,36 +23,41 @@ Measured on the code of 0.7.7:
   - the sales pipeline as it stood every Friday of a quarter, and its change explained by cause;
   - in the pilot: rides and earnings by day, class and zone, drivers' utilization, the booking funnel.
 
-## 2. The wide row
+## 2. The analytics row
 
-Every event, when its unit of work commits, gives one **wide row**:
+**Every event of every entity** (D10) gives one row:
 
 | Column | Content |
 |---|---|
-| `tenant`, `type`, `id` | the entity |
-| `at`, `position`, `seq` | the time of the unit of work, its position, the event's number in it |
+| `type`, `id` | the entity that raised it |
 | `event` | the event's name |
-| the entity's fields | the state **after** the event, a column per field |
-| the event's arguments | a column per argument, under the event's name |
+| `committedAt`, `position`, `seq` | the time of the unit of work, its position, the event's number in it |
+| the event's fields | a column per field |
 
-- **Sensitive fields and arguments never enter it** (RFC §20). `forget` has nothing to shred there; the row still holds the subject's id, which identifies no one once the key is gone.
+- **Only the event's fields** (D2). The entity's fields are not copied: a report reads what its events carry.
+- **Sensitive fields never enter it** (RFC §20). `forget` has nothing to shred there.
 - **Types.** Value objects are flattened into columns (`price.amount`, `price.currency`). Lists and sets become arrays, enumerations their names (low-cardinality), identifiers text, `decimal` a 128-bit decimal with 18 digits (the same exact sum everywhere). `timestamp` becomes microseconds in UTC, `date` a date. A `file` keeps its size and media type only, and maps are left out.
-- **Where it comes from.** The VM already holds the state after each event of the unit. The commit writes the non-sensitive part of it to the outbox with the event, and the analytics sink, an outbox consumer like the event store (RFC §31), appends it after commit. A query with `after` waits for its position, as asynchronous projections do (plan 0003, decision 4). So a caller sees its own command, and the test driver always passes `after`.
+- **Where it comes from.** The events are already in the outbox, so the unit of work pays nothing new. The analytics sink, an outbox consumer like the event store (RFC §31), appends the rows after commit. A query with `after` waits for its position, as asynchronous projections do (plan 0003, decision 4). So a caller sees its own command, and the test driver always passes `after`.
 - **Append-only.** A row is never changed: a renamed field (`@was`) reads both columns as one, a new field is a new column (empty in older rows), and a removed field keeps its column for history.
-- **A rebuild.** `reasonrd analytics rebuild [--tenant] [--type]` replays the event store through the events' bodies, entity by entity, and writes the rows again. This is how a type gets its history when analytics is switched on, and how the table is restored. The state an import brings without events (RFC §32) gives one row, `imported`, at the import's time. Archived history lines give their arguments, and their fields when the line carries them (§9).
+- **A rebuild.** `reasonrd analytics rebuild [--tenant] [--type]` copies the event store into the rows: its own events and its archived history alike. A migration from a legacy system creates events wherever it can (D14), so its history reaches the reports as events too.
+
+### What a model's events carry
+
+Analytics then depends on the events, and the guide, the cheat sheet and the agents' rules say so:
+- **An event carries the values a report needs at that moment**: the ride's class, zone and fare on `completed`, not only its id.
+- **A quantity that changes carries its change.** When a write-off of 5 hours is corrected to 3, `imported(hours: 5)` and then `changed(hours: 3, change: -2)` give the right total by `sum(change)`. `sum(hours)` over both events gives 8.
+- **A state at a moment is an event.** The pipeline on every Friday is a timer that raises a `snapshot` event of each open deal with its stage and amount.
 
 ## 3. The language
 
-A query of an entity reads three sources:
+A query of an entity reads the rows of its own events:
 
 | Source | The rows |
 |---|---|
-| `[Ride.completed]` | the wide rows of one event |
-| `[Ride.events]` | the wide rows of every event of the type; `event` names the event |
-| `[Ride]` with `.group` | the current state: the latest row of each entity |
-| `[Ride].asOf(t)` | the state at `t`: each entity's latest row at or before `t` |
+| `[Ride.completed]` | the rows of one event |
+| `[Ride.events]` | the rows of every event of the type; `event` names the event, and a field an event does not have is `none` |
 
-In `.where`, `.group` and `.select`, bare names are the entity's fields at that row's moment, as in a search. `event.<arg>` reads the event's argument (`event` is reserved, so it clashes with nothing), and `at`, `id` and `event` are the row's own columns.
+In `.where`, `.group` and `.select`, bare names are the event's fields. `id`, `event` and `committedAt` are the row's own columns, and an event field with one of these names is an error for an aggregate query.
 
 ```rr fragment
 value DayClassRow
@@ -63,20 +69,19 @@ value DayClassRow
 
 aggregate Ride
   ...
-  ## Completed rides and fares by day and class, in the tenant's zone
-  query(Staff) ByDay(from date, to date) list<DayClassRow>
-    let z = tenant.zone
+  ## Completed rides and fares by day and class, in the caller's zone
+  query(Staff) ByDay(from date, to date, z zone = callerZone, pageReq PageRequest) page<DayClassRow>
     return [Ride.completed]
-      .where(at >= from.at(time"00:00", z) && at < to.addDays(1).at(time"00:00", z))
-      .group(day: at.dateIn(z), classCode: classCode)
+      .where(committedAt >= from.at(time"00:00", z) && committedAt < to.addDays(1).at(time"00:00", z))
+      .group(day: committedAt.dateIn(z), classCode: classCode)
       .sort(day, classCode)
-      .limit(1000)
+      .page(pageReq)
       .select(DayClassRow(
         day: day,
         classCode: classCode,
         rides: count(),
-        fares: sum(event.amount),
-        late: count(if: event.minutesLate > 5),
+        fares: sum(amount),
+        late: count(if: minutesLate > 5),
       ))
 ```
 
@@ -87,139 +92,168 @@ aggregate Ride
   - `quantile(x, q)`;
   - each with `if: condition` (a conditional aggregate: a share is `count(if: …)` over `count()`).
 - **Time buckets** in a zone:
-  - `at.dateIn(z)`, `at.hourIn(z)` (they exist: plan 0028);
-  - `at.weekIn(z)`, the ISO week's Monday;
-  - `at.monthIn(z)`, the month's first day.
-
-  `tenant.zone` is the tenant's zone (§11, D7).
-- **`.having(cond)`** filters groups by their aggregates. `.sort` takes keys and aggregates (`desc(sum(event.amount))`), so a top N is `.sort(…).limit(n)`.
-- **What is bounded is the groups returned, not the rows read:** `.limit(n)` is required with `.group`, n ≤ 1,000. A query over a year by day returns 365 groups whatever it reads. What it reads is bounded by time: the store's limits of §6, and `tooHeavy` when a query passes them.
-- **What the database can compute.** Keys, conditions and aggregates' arguments are expressions the stores translate: fields, arguments, constants, arithmetic, comparisons, `&&`/`||`/`!`, `??`, `in`, enumeration values, the time buckets, `string(x)`. Anything else (a call to a query, a method of a value) is a compile error. The query may call other queries on the groups it returned, each at most once per group (a driver's name for each driver of a top 10).
-- **No joins.** What a report groups by must be a field of the entity at that moment, or an argument of its event. A fact of another context reaches the entity through an ACL reaction, as the pilot's `RideLine` does today. The wide row then keeps the value it had: a driver moved to another base keeps their past rides in the old base.
-- **Scopes and access** (RFC §19, plan 0029) apply to the rows before they are summed. A scope's filter compares the row's fields at that moment, so a caller who sees only their base sums only their base's rows. A scope over a sensitive field, which the wide row does not have, makes the type's aggregate queries an error for that actor.
+  - `t.dateIn(z)`, `t.hourIn(z)` (they exist: plan 0028);
+  - `t.weekIn(z)`, the ISO week's Monday;
+  - `t.monthIn(z)`, the month's first day.
+- **The zone is a parameter of the report** (D7). `callerZone` is the zone the caller's app sends: the browser's or the phone's. It is UTC for a caller that sends none, such as the API or MCP. It is the parameter's default, and the caller may pass another zone.
+- **`.having(cond)`** filters groups by their aggregates. `.sort` takes keys and aggregates (`desc(sum(amount))`), so a top N is `.sort(…).limit(n)` with n ≤ 100.
+- **What the database can compute.** Keys, conditions and aggregates' arguments are expressions the stores translate: fields, constants, arithmetic, comparisons, `&&`/`||`/`!`, `??`, `in`, enumeration values, the time buckets, `string(x)`. Anything else (a call to a query, a method of a value) is a compile error. The query may call other queries on the groups of its answer, each at most once per group (a driver's name for each driver of a top 10).
+- **No joins.** What a report groups by is a field of the event. A fact of another context reaches the event through an ACL reaction to a command of this context, which puts it into the event.
+- **Scopes and access** (RFC §19, plan 0029) filter the rows before they are summed, **by the entity's current fields** (D8). A driver who moved from the North base to the South last month counts, with all their past rides, in the South's reports. The analytics store keeps, per type with scopes, a small table of each entity's current values of the fields its scopes read, kept from the outbox like the rows. A query joins it by `id`. A scope over a sensitive field cannot be kept there, so it makes the type's aggregate queries an error for that actor.
 - **`@mcp`** works on aggregate queries as on any query, so the assistant's analyst (plan 0040) gets every report as a tool.
 
 ### Rollups
 
-A dashboard read often is served by a **rollup**: aggregates kept per group as the rows come, like ClickHouse's aggregating tables.
+A dashboard read often is served by a **rollup**: aggregates kept per group as the rows come, like ClickHouse's aggregating tables. They are the counters models keep by hand today, kept by the engine instead, rebuilt from the rows and checked against them.
 
 ```rr fragment
 ## Rides by day, class and zone, for the office's dashboard
 rollup RidesByDay from Ride.completed
-  group day at.dateIn(tenant.zone), classCode classCode, zone zone
+  group day committedAt.dateIn(zone"Europe/Berlin"), classCode classCode, zone zone
   rides count()
-  fares sum(event.amount)
+  fares sum(amount)
   riders countDistinct(rider)
 ```
 
-- A query reads it by name, `[RidesByDay].where(…).group(…).select(…)`: it can re-group on fewer keys, adding sums and counts, merging distinct counts and taking `avg` as a sum over a count.
+- **Read by name** (D9): `[RidesByDay].where(…).group(…).select(…)`. A query can re-group on fewer keys, adding sums and counts, merging distinct counts and taking `avg` as a sum over a count.
+- **A rollup's buckets have a fixed zone**: its groups are computed when the rows come, before any caller. A dashboard in other zones reads the rows.
 - `quantile` is not allowed in a rollup: exact quantiles do not merge.
-- The engine keeps a rollup in the same store and position as the table. `reasonrd analytics rebuild --rollup RidesByDay` builds it again from the table, and a check compares the rollup with the same query on the table.
+- The engine keeps a rollup in the tenant's analytics store at the same position as the rows. `reasonrd analytics rebuild --rollup RidesByDay` builds it again from the rows, and a check compares the rollup with the same query on the rows.
 
-## 4. The stores
+## 4. Answers: pages and streams
 
-One logical table; the layout is the store's:
+**An answer never holds more than 100 items** (D6). A large report is read in pages or as a stream, and no part keeps the whole report in memory:
+
+- **Pages.** An aggregate query returns `page<Row>` with `.page(pageReq)`, at most 100 groups. The cursor is the sort keys of the last group, and the next page computes the groups after it (`having (keys) > cursor`).
+- **Streams.** A query that returns `stream<Row>` answers with as many groups as the report has, sent in chunks: NDJSON over HTTP, and CSV or XLSX for a download. The engine reads the database's result as it comes:
+  - ClickHouse's blocks over its native protocol;
+  - PostgreSQL's rows by a cursor, a thousand at a time.
+
+  It holds a bounded buffer: 4 blocks by default (`analytics.streamBuffer`). When the client reads slowly, the engine stops reading the database until the buffer drains, and TCP carries the pressure back to the database. Memory stays the same however large the report is. A stream is for the API, a download, a BI tool and the assistant, while a screen shows pages.
+- **The databases spill instead of failing.** A large group or sort goes to disk: ClickHouse's `max_bytes_before_external_group_by` and `max_bytes_before_external_sort`, PostgreSQL's `work_mem` with its hash aggregation spilling. A query past `analytics.limits.time` (10 s for a page, 10 min for a stream by default) stops with `tooHeavy`, and the metrics count it per query.
+- **The test drivers** read a stream whole and check its rows like a list.
+
+## 5. The stores and the tenants
+
+**Every tenant's analytics is a database of its own** (D11): no table holds two tenants' rows, so a BI tool connected for one tenant cannot reach another's data. Each tenant's analytics database has:
+- a user of its own for the engine;
+- a read-only user for the tenant's BI, its secret in Vault (plan 0042).
+
+The BI user sees the tenant's whole analytics. The model's scopes apply only through the engine's queries, so the BI user is given to those who may see the tenant's whole history. Sensitive fields are not there at all.
 
 | | memory | PostgreSQL | ClickHouse |
 |---|---|---|---|
-| **For** | tests, the reference | small tenants, one database to run | large tenants |
-| **The table** | rows per tenant and type in time order | a table per type (PostgreSQL has at most 1,600 columns), partitioned by month, a BRIN index on `at`, a B-tree on `(tenant, at)` | **one wide table**, `MergeTree` ordered by `(tenant, type, at)`, partitioned by month, sparse columns for the fields of other types, LZ4/ZSTD by column |
-| **The current state** | the latest row in memory | a table of each entity's latest row, written with the row | `ReplacingMergeTree` by `(tenant, type, id)` with the position as its version, read with `FINAL` or `argMax` |
-| **Repeated delivery** (the outbox is at least once) | by position | `on conflict do nothing` by `(tenant, position, seq)`, the cursor and the rollups in the same transaction | blocks by position range with `insert_deduplication_token`, the cursor written after the block; a rollup from the engine's own blocks, not a materialized view (§10) |
+| **For** | tests, the reference | small tenants, one server to run | large tenants |
+| **A tenant's database** | a map per tenant | a database or a schema per tenant (D15) on the analytics server | a database per tenant |
+| **The rows** | in time order per type | a table per type (PostgreSQL has at most 1,600 columns), partitioned by month, a BRIN index on `committedAt` | **one wide table** (D1), `MergeTree` ordered by `(type, event, committedAt)`, partitioned by month, sparse columns for the fields of other events, LZ4/ZSTD by column |
+| **Repeated delivery** (the outbox is at least once) | by position | `on conflict do nothing` by `(position, seq)`, the cursor, the scope tables and the rollups in the same transaction | blocks by position range with `insert_deduplication_token`, the cursor written after the block; rollups from the engine's own blocks, not a materialized view (§11) |
 | **Rollups** | maps | tables updated by `insert … on conflict … do update set x = x + excluded.x` | `AggregatingMergeTree` with `-State` columns |
 
-- **The same query, the same result.** The compiler gives the engine an aggregation plan (`port.AggSpec`, as `FindSpec` is for a search): sources, conditions, keys, aggregates, `having`, sort and limit, scopes joined in. Each adapter translates it to its own SQL. `count`, `sum`, `countDistinct` (`uniqExact`) and `quantile` (`quantileExact`, PostgreSQL's `percentile_disc`) are exact everywhere, so memory, PostgreSQL and ClickHouse give equal results. The conformance suite (`port/porttest`) checks that on the same rows.
-- **Per tenant.** The store is chosen per tenant:
+- **The same query, the same result.** The compiler gives the engine an aggregation plan (`port.AggSpec`, as `FindSpec` is for a search): the source, conditions, keys, aggregates, `having`, sort, the page or the stream, the scopes. Each adapter translates it to its own SQL. `count`, `sum`, `countDistinct` (`uniqExact`) and `quantile` (`quantileExact`, PostgreSQL's `percentile_disc`) are exact everywhere (D5), so memory, PostgreSQL and ClickHouse give equal results. The conformance suite (`port/porttest`) checks that on the same rows.
+- **A tenant's placement.** `engine.yaml` names, per tenant, its main store and its analytics store; the defaults are shared servers. A large client gets clusters of its own, one for its main store and one for its analytics, so its load never touches the other tenants:
 
   ```yaml
   stores:
-    main: { type: postgres, dsn: "postgres://app@db/main" }
-    ch:   { type: clickhouse, dsn: "clickhouse://ch:9000/analytics" }
-  analytics:
-    default: main      # small tenants: the wide table in the main store's database
-    tenants: { acme: ch }
+    main:      { type: postgres, dsn: "postgres://app@db/main" }
+    analytics: { type: postgres, dsn: "postgres://app@an/analytics" }
+    acme-main: { type: postgres, dsn: "postgres://app@acme-db/main" }
+    acme-an:   { type: clickhouse, dsn: "clickhouse://acme-ch:9000" }
+  tenants:
+    default: { extension: base }
+    acme:    { extension: base, main: acme-main, analytics: acme-an }
+  analytics: analytics          # the tenants without their own
   ```
 
-  `reasonrd analytics move --tenant acme --to ch` rebuilds the tenant's rows in the new store from the event store, catches up to the head, switches, and then drops the old rows.
-- **The event store is required** when analytics is on: the table is rebuilt from it, so the backups of plan 0042 do not copy the wide table (D12).
+  - A main store of its own has the tenant's tables, timers, outbox, keys and sequences. The dispatcher keeps a cursor per main store, and migrations run on each.
+  - `reasonrd tenant move --tenant acme --main acme-main` copies the tenant by `export` and `import` (RFC §32), catches up the units of work committed meanwhile, then stops the tenant's commands for seconds while the last units are copied and the tenant is switched. The apps repeat those commands (plan 0046), and then the old rows are dropped.
+  - `reasonrd analytics move --tenant acme --to acme-an` rebuilds the tenant's analytics in the new store from the event store, catches up, switches, and drops the old database.
+- **The event store is required** when analytics is on: the rows are rebuilt from it, so the backups of plan 0042 do not copy the analytics databases (D12).
 
-## 5. The other engine kind
+## 6. The other engine kind
 
-Its plan, in its private repository: the wide rows come from its journal through the same port, and the queries run on the same adapters. This plan's language, conformance suite and proof are its criterion.
+Its plan, in its private repository: the rows come from its journal through the same port, and the queries run on the same adapters. This plan's language, conformance suite and proof are its criterion.
 
-## 6. Limits and load
+## 7. Load
 
-- **The rows read are not bounded by the language**, so the store bounds a query by time and memory: `analytics.limits` in `engine.yaml` (by default 10 s and 1 GiB per query, ClickHouse's `max_execution_time` and `max_memory_usage`, PostgreSQL's `statement_timeout` and `work_mem`). A query past a limit is `tooHeavy`, and the metrics count it per query.
-- **The cost of the row in the unit of work.** The outbox gets the non-sensitive state after each event. Its budget on the pilot's load (plan 0017): at most +10% on p99 of a command and on the outbox's size per unit. Above that, the outbox carries the fields an event changed, and the sink completes the row from the entity's latest row (§10).
+- **The unit of work pays nothing**: the sink reads the events the outbox already carries.
 - **Targets**, measured in the pilot's load:
-  - PostgreSQL, 10 million events in a tenant: a month by day and class in under 1 s, a year in under 3 s;
-  - ClickHouse, 1 billion events over all tenants: a year by day, class and zone of a tenant in under 1 s;
+  - PostgreSQL, 10 million events in a tenant: a page of a month by day and class in under 1 s, of a year in under 3 s;
+  - ClickHouse, 1 billion events in a tenant: a page of a year by day, class and zone in under 1 s; a stream of a million groups with the engine's memory flat;
   - a rollup's dashboard: under 100 ms in both.
 
-## 7. The interface
+## 8. The interface
 
-- **Charts.** `Chart<Row>` (a bar per row) gets `LineChart<Row>(x, series…)`, `BarChart<Row>(x, series…, stacked)` and `Funnel<Row>(stage, amount)`.
-- **`PivotTable<Row>(rows, columns, amount)`** with totals.
-- **`PeriodInput`**: a range of dates with presets (this week, last month, a quarter) in the tenant's zone.
-- All of it in the standard catalog, on the web and the phone, with each primitive's own test (the rule of every primitive).
-- **The test drivers** read a chart as its rows, as they read a list, so a report's test checks the numbers on the screen.
+- **Charts.** `Chart<Row>` (a bar per row) gets `LineChart<Row>(x, series…)`, `BarChart<Row>(x, series…, stacked)` and `Funnel<Row>(stage, amount)`. They read a `page<Row>` and fetch the pages of a period the screen shows (a year by day is four pages).
+- **`PivotTable<Row>(rows, columns, amount)`** with totals, paged by rows.
+- **`PeriodInput`**: a range of dates with presets (this week, last month, a quarter) in the user's zone.
+- **`ExportButton`** downloads a `stream<Row>` query as CSV or XLSX.
+- **The user's zone.** The web runtime sends the browser's zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`) and the phone the device's, in a header on every call, and the engine gives it to queries as `callerZone`.
+- All of it in the standard catalog, on the web and the phone, with each primitive's own test (the rule of every primitive). The test drivers read a chart as its rows, as they read a list, so a report's test checks the numbers on the screen.
 
-## 8. Stages
+## 9. Stages
 
 | Stage | Content | Done when |
 |---|---|---|
-| **A0** | This plan's decisions; RFC section "Analytics" drafted; the syntax accepted by `reasonr check` behind a flag | the author's decisions in §11 |
-| **A1** | The wide row: the VM's state after each event in the outbox (non-sensitive), the analytics port (`Append`, `Aggregate`, `Latest`), the memory store as the reference, the conformance suite, `reasonrd analytics rebuild` from the event store with the `imported` rows | the suite on memory; the pilot's event store rebuilt into rows that match its entities' state |
-| **A2** | The language: the four sources, `.group`, the aggregates with `if:`, `.having`, sorting by aggregates, `.limit` ≤ 1,000, the time buckets, `tenant.zone`; the checks and their diagnostics with explanations; IR, bytecode, `port.AggSpec`; `--driver memory` | the pilot's reports written as queries pass on memory |
-| **A3** | PostgreSQL: the tables per type, partitions by month, the latest rows, the translation of `AggSpec`, the positions and `after`, new columns on a model's release without blocking (plan 0046) | the suite and the pilot's tests through the API on PostgreSQL; the targets of §6 for PostgreSQL |
-| **A4** | ClickHouse: the `reasonr-clickhouse` module, the wide table and the latest rows, deduplication by block tokens, `ADD COLUMN` on a model's release, per-tenant stores and `analytics move`; `reasonrd` includes it | the suite and the pilot's tests on ClickHouse; the targets of §6 for ClickHouse |
-| **A5** | Rollups: the declaration, keeping them in memory, PostgreSQL and ClickHouse, re-grouping, the rebuild and the check against the table | the pilot's dashboard on a rollup, equal to the same query on the table |
-| **A6** | Access: scopes and permissions before the sums; aggregate queries as MCP tools | a scoped report's test on all three stores; the assistant answers "rides by class last week" by the report |
-| **A7** | The interface: charts, the pivot table, `PeriodInput` on the web and the phone; the drivers read them | the pilot's report screens tested through the UI |
-| **A8** | Delivery (plan 0042): ClickHouse in Compose (one node, or two replicas with Keeper on three), Kubernetes (the operator), Linux services; its updates without downtime (plan 0046's rule); its metrics; restore = rebuild | C1–C4 run with ClickHouse; a restore drill rebuilds the table |
-| **A9** | The pilot (§9) | §9 done |
-| **A10** | Documentation: RFC section, the guide's chapter, the cheat sheet, the agents' rules, a lesson; the counters' pattern marked as superseded | the docs' checks pass with released tools |
+| **A0** | RFC section "Analytics" drafted; the syntax accepted by `reasonr check` behind a flag | the author reviews the section |
+| **A1** | The row: the analytics port (`Append`, `Aggregate`, `Stream`), the sink from the outbox, the memory store as the reference, the conformance suite, `reasonrd analytics rebuild` from the event store and its archived history | the suite on memory; the pilot's event store rebuilt into rows |
+| **A2** | The language: the two sources, `.group`, the aggregates with `if:`, `.having`, sorting by aggregates, pages by keys, `stream<Row>`, the time buckets, `callerZone`; the checks and their diagnostics with explanations; IR, bytecode, `port.AggSpec`; `--driver memory` | the pilot's reports written as queries pass on memory |
+| **A3** | PostgreSQL: a database or schema per tenant (D15), the tables per type, partitions by month, the translation of `AggSpec`, cursors for streams, the positions and `after`, new columns on a model's release without blocking (plan 0046) | the suite and the pilot's tests through the API on PostgreSQL; the targets of §7 for PostgreSQL |
+| **A4** | ClickHouse: the `reasonr-clickhouse` module, a database per tenant, the wide table, deduplication by block tokens, `ADD COLUMN` on a model's release, streams over the native protocol; `reasonrd` includes it | the suite and the pilot's tests on ClickHouse; the targets of §7 for ClickHouse |
+| **A5** | Streams end to end: the bounded buffer and its back-pressure, NDJSON, CSV and XLSX, the databases' spills, the limits, `tooHeavy` | a stream of a million groups to a slow client with the engine's memory flat; a group by `id` over a billion rows spills, not fails |
+| **A6** | Access: scopes by the current fields (the scope tables) and permissions before the sums; the BI users; aggregate queries as MCP tools | a scoped report's test on all three stores; a BI tool connected for one tenant sees none of another's; the assistant answers "rides by class last week" by the report |
+| **A7** | Rollups: the declaration, keeping them in memory, PostgreSQL and ClickHouse, re-grouping, the rebuild and the check against the rows | the pilot's dashboard on a rollup, equal to the same query on the rows |
+| **A8** | A tenant's placement: the main store and the analytics store per tenant, a dispatcher cursor and migrations per main store, `reasonrd tenant move`, `reasonrd analytics move` | a tenant moved to its own main and analytics clusters under the pilot's load, with no failed action (plan 0046's check) |
+| **A9** | The interface: charts, the pivot table, `PeriodInput`, `ExportButton`, the user's zone from the browser and the phone; the drivers read them | the pilot's report screens tested through the UI |
+| **A10** | Delivery (plan 0042): ClickHouse in Compose (one node, or two replicas with Keeper on three), Kubernetes (the operator), Linux services; a tenant's own clusters; ClickHouse's updates without downtime (plan 0046's rule); its metrics; restore = rebuild | C1–C4 run with ClickHouse; a restore drill rebuilds the analytics |
+| **A11** | The pilot (§10) | §10 done |
+| **A12** | Documentation: RFC section, the guide's chapter (with §2's rules for events), the cheat sheet, the agents' rules, a lesson; the counters' pattern marked as superseded | the docs' checks pass with released tools |
 
-## 9. The pilot
+## 10. The pilot
 
-- **The Reporting context drops its counters.** `RideDay`, `DriverDay`, the driver's month and base counters and `Tally` go away. `RideLine` and the driver's facts stay as sources, and the reports become queries over the whole history:
-  - rides and earnings by day, class and zone, in the tenant's zone (today the day is UTC);
+- **The events carry what the reports need.** `completed` gets the ride's class, zone and fare, the driver's shift events their minutes, and so on by §2's rules.
+- **The Reporting context drops its counters.** `RideDay`, `DriverDay`, the driver's month and base counters and `Tally` go away. The reports become queries over the whole history:
+  - rides and earnings by day, class and zone, in the user's zone (today the day is UTC);
   - drivers' utilization: minutes on a ride over minutes on duty, by driver and by base;
   - the booking funnel by day: booked, assigned, picked up, completed, cancelled, from `[Ride.events]` with `countDistinct(id)` per stage;
-  - the driver's week in the app, read from a rollup.
-- **The history:** the pilot's event store is rebuilt into the wide rows, so the new reports show the past the counters never had.
-- **A tenant on each store:** the pilot's large demo tenant on ClickHouse, the others on PostgreSQL, the same tests green on both, and one tenant moved between them under load.
-- **The load:** a generated history of 10 million rides for the targets of §6, in the pilot's staging (C1 on kind with the ClickHouse operator, C3 in Compose).
-- **The import's history:** the import format's archived history lines get optional `fields`, the entity's state at that line, written by the mapper when the legacy system knows it. Then `.asOf` and the funnel cover the time before the import too.
+  - the office's dashboard on a rollup;
+  - a year of rides exported as XLSX by a stream.
+- **The history:** the pilot's event store is rebuilt into rows. The events older than the new fields lack them, and the reports show those fields as `none` for that time.
+- **Tenants on their own stores:** the pilot's large demo tenant on its own main cluster and its own ClickHouse, the others sharing PostgreSQL, the same tests green on both, and one tenant moved to its own clusters under load.
+- **The load:** a generated history of 10 million rides for the targets of §7, in the pilot's staging (C1 on kind with the ClickHouse operator, C3 in Compose).
 
-## 10. Risks
+## 11. Risks
 
-- **The outbox grows.** Every event carries its entity's non-sensitive state. On types with many fields and frequent events this may break §6's budget. Then the outbox carries the changed fields only, and the sink completes the row from the latest row. That is a read per row in ClickHouse, so it would be batched per block.
+- **A report needs a field its events never had.** Adding the field reaches only the events after the release. The guide's rules for events (§2) and the agents' rules are what prevent it, and the rebuild cannot invent the past.
+- **Sums of a changing quantity.** A model that puts only the new value on its correcting event sums wrong without any error (§2). The guide and the agents' rules say an event carries its change. The compiler warns when an aggregate query sums a field over `[T.events]` where more than one event of the record carries it.
+- **Pages recompute.** Each page of an aggregate query runs the aggregation again from the cursor on. A report read through all its pages costs its pages' count in scans, and a stream reads it once.
 - **Exactly once into ClickHouse.** ClickHouse has no transactions. Block tokens deduplicate a repeated block only while it is the same block within the deduplication window, so the sink must cut blocks by position the same way on a retry. A materialized view would count a deduplicated block twice in a rollup, so the engine feeds rollups from its own blocks.
-- **Exact `countDistinct` and quantiles cost memory** on large groups. The limits of §6 stop them, and approximate variants (`uniq`, `quantileTDigest`) may come later, marked as approximate, with results that differ between stores.
-- **A wide row is the state at that moment.** A report by a field that changes (the driver's base) gives history, not today's view. The guide says so, and `[Type]` (the current state) is there for today's view.
+- **Many tenants, many databases.** Thousands of ClickHouse databases each with their tables multiply parts and merges, and thousands of PostgreSQL databases multiply connections. The shared servers may need a schema per tenant (D15), a connection pooler, and a limit of tenants per ClickHouse server, measured in A10.
+- **Scopes by current fields lag.** The scope tables follow the outbox, so a driver moved to another base reaches the reports' scopes milliseconds after the move, as asynchronous projections do.
+- **Exact `countDistinct` and quantiles cost memory** on large groups. The databases spill them to disk (§4), and approximate variants (`uniq`, `quantileTDigest`) may come later, marked as approximate.
 - **Rebuilds take time** on large tenants (a billion rows). They run in the background behind a cursor and resume where they stopped, while the tenant keeps the previous rows until the switch.
-- **Archived history without fields** gives `.asOf` nothing before the import. §9's `fields` fill it only where the legacy system had the state.
 
-## 11. Decisions to take
+## 12. Decisions
 
-| # | Question | Proposal | The alternative |
-|---|---|---|---|
-| D1 | The physical layout | **One wide table in ClickHouse, a table per type in PostgreSQL**; one logical table in the language | A table per type everywhere: simpler migrations, but no query over several types in ClickHouse |
-| D2 | What a row holds | **The entity's non-sensitive fields after the event and the event's non-sensitive arguments** (`event.<arg>`) | The fields only (the roadmap's wording): sums of what an event adds (a fare, a tip) would need a field for each |
-| D3 | The sources | **Events (`[T.e]`, `[T.events]`), the current state (`[T]` with `.group`) and the state at a moment (`.asOf`)** | Events only: the pipeline on each Friday and a breakdown of today's records would stay counters |
-| D4 | Where the current state is aggregated | **In the analytics store** (asynchronous, `after` for one's own command): heavy reads never load the main store | In the main store, on `state jsonb`: no lag, but a scan of jsonb on the transactional database |
-| D5 | Exactness | **Exact everywhere** (`uniqExact`, `quantileExact`): equal results on every store, testable on memory | Approximate in ClickHouse: faster and smaller, but its results would differ from PostgreSQL's and from the tests |
-| D6 | The groups returned | **`.limit(n)` required, n ≤ 1,000** | No limit: an accidental group by id returns millions of rows to the caller |
-| D7 | The time zone of buckets | **A tenant setting `zone` (UTC by default), `tenant.zone` in the language**; the buckets take a zone explicitly | Only an explicit zone parameter: every report asks the caller |
-| D8 | Scopes on events | **The row's fields at that moment** | The entity's current fields: a join per row, and history rewritten by today's access |
-| D9 | Rollups | **Declared and read by name**; the compiler checks they merge | Matched automatically, like ClickHouse's projections: invisible, but hard to predict and to test |
-| D10 | Which types get rows | **Every type with events**: ad-hoc reports and the assistant's analyst need no release | Only the types an aggregate query or rollup reads: a smaller outbox, but a new report needs a rebuild |
-| D11 | Stores per tenant | **PostgreSQL by default, ClickHouse per tenant** in `engine.yaml`, `analytics move` between them | One store per deployment |
-| D12 | Backups | **The table is not backed up; a restore rebuilds it** from the event store | Back it up too (`clickhouse-backup`): a faster restore, a second backup to drill |
-| D13 | MongoDB | **Not an analytics store**: a MongoDB deployment keeps its analytics in PostgreSQL or ClickHouse | Aggregation pipelines over a wide collection |
-| D14 | The import's history | **Optional `fields` on archived history lines** (§9) | No state before the import |
+Taken by the author on 2026-12-16, except D15.
 
-## 12. Progress
+| # | Question | Decision |
+|---|---|---|
+| D1 | The physical layout | **One wide table per tenant in ClickHouse, a table per type in PostgreSQL**; one logical table in the language |
+| D2 | What a row holds | **The event's fields only**, not the entity's: the model's events carry what its reports need (§2) |
+| D3 | The sources | **Events only**: `[T.e]` and `[T.events]`. No current state and no state at a moment: a state at a moment is a snapshot event (§2) |
+| D4 | Where a report reads | **The analytics store only**: an aggregate query never reads the main store |
+| D5 | Exactness | **Exact everywhere** (`uniqExact`, `quantileExact`): equal results on every store, testable on memory |
+| D6 | The size of an answer | **At most 100 items, always**; a larger report in pages or as a stream with a bounded buffer, so nothing runs out of memory (§4) |
+| D7 | The time zone of buckets | **A parameter of each report**, by default the zone of the caller's browser or phone (`callerZone`) |
+| D8 | Scopes on events | **By the entity's current fields** (§3) |
+| D9 | Rollups | **Declared and read by name** |
+| D10 | Which events get rows | **Every event of every entity** |
+| D11 | Stores per tenant | **A tenant's analytics is always a database of its own**, so a tenant's BI never reaches another's data; **a tenant may have its own main cluster and its own analytics cluster**; PostgreSQL or ClickHouse per tenant, moved by `reasonrd analytics move` |
+| D12 | Backups | **The analytics is not backed up; a restore rebuilds it** from the event store |
+| D13 | MongoDB | **Not an analytics store**: a MongoDB deployment keeps its analytics in PostgreSQL or ClickHouse |
+| D14 | A legacy system's history | **Nothing special**: a migration creates events wherever it can, and they reach the analytics as any events |
+| D15 | PostgreSQL's separation of tenants | *Open.* **A schema per tenant on the shared analytics server**, with its own users (one connection pool for all tenants), and a database of its own for a tenant on its own cluster. The alternative is a database per tenant everywhere: stricter, but a pool per tenant |
+
+## 13. Progress
 
 No stage started.
