@@ -40,7 +40,7 @@ func Compute(a *model.Arena, s *model.Schema, spec *model.AggSpec, ra *model.Are
 	if ti == nil {
 		return model.AggRows{}, fmt.Errorf("agg: no type %d", spec.Type)
 	}
-	c := &computer{a: a, ra: ra, ti: ti, groups: map[string]*group{}}
+	c := &computer{a: a, ra: ra, s: s, ti: ti, groups: map[string]*group{}}
 	c.columns(spec)
 	if spec.Totals {
 		c.group(nil)
@@ -177,10 +177,11 @@ type state struct {
 
 type computer struct {
 	a, ra  *model.Arena
+	s      *model.Schema
 	ti     *model.TypeInfo
 	row    *Row
-	cur    *group // the group .having reads
-	cols   map[string][]int
+	cur    *group             // the group .having reads
+	cols   map[string][][]int // by column, by event: the parameter's number, then a value object's fields; nil — the event has none
 	groups map[string]*group
 	order  []*group
 	nagg   int
@@ -189,19 +190,19 @@ type computer struct {
 // columns maps the columns the spec reads to each event's parameter.
 func (c *computer) columns(spec *model.AggSpec) {
 	c.nagg = len(spec.Aggs)
-	c.cols = map[string][]int{}
+	c.cols = map[string][][]int{}
 	var walk func(e *model.AggExpr)
 	walk = func(e *model.AggExpr) {
 		if e == nil {
 			return
 		}
 		if e.Op == model.AggColumn && c.cols[e.Column] == nil {
-			idx := make([]int, len(c.ti.Methods))
+			path := strings.Split(e.Column, ".")
+			idx := make([][]int, len(c.ti.Methods))
 			for i := range c.ti.Methods {
-				idx[i] = -1
 				for j, p := range c.ti.Methods[i].Params {
-					if p.Name == e.Column {
-						idx[i] = j
+					if p.Name == path[0] {
+						idx[i] = c.fieldPath(j, p.Type, path[1:])
 					}
 				}
 			}
@@ -244,10 +245,42 @@ func (c *computer) column(name string) model.Value {
 		return model.Timestamp(c.row.At)
 	}
 	idx := c.cols[name]
-	if idx == nil || int(c.row.Event) >= len(idx) || idx[c.row.Event] < 0 || idx[c.row.Event] >= len(c.row.Args) {
+	if idx == nil || int(c.row.Event) >= len(idx) || idx[c.row.Event] == nil || idx[c.row.Event][0] >= len(c.row.Args) {
 		return model.None
 	}
-	return c.a.Copy(c.ra, c.row.Args[idx[c.row.Event]])
+	path := idx[c.row.Event]
+	v := c.row.Args[path[0]]
+
+	for _, f := range path[1:] {
+		if v.Kind != model.KindRecord || f >= int(v.Ref.Len) {
+			return model.None // an optional value object that is none
+		}
+		v = c.ra.Elems(v)[f]
+	}
+	return c.a.Copy(c.ra, v)
+}
+
+// fieldPath is the parameter's number, then the field numbers of a value
+// object's path; nil when a name is not there.
+func (c *computer) fieldPath(param int, t model.Type, names []string) []int {
+	out := []int{param}
+	for _, n := range names {
+		vt := c.s.Type(t.Ref)
+		if t.Kind != model.KindRecord || vt == nil {
+			return nil
+		}
+		found := false
+		for k, f := range vt.Fields {
+			if f.Name == n {
+				out, t, found = append(out, k), f.Type, true
+				break
+			}
+		}
+		if !found {
+			return nil
+		}
+	}
+	return out
 }
 
 // add counts a row in an aggregate of its group.

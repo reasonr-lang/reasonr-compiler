@@ -2,6 +2,7 @@ package lower
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/ir"
@@ -159,6 +160,9 @@ func (f *fn) aggNode(spec *ir.AggSpec, s *sema.AggSearch, x ast.Expr) int {
 	}
 	if f.aggFree(x) {
 		return add(ir.AggNode{Op: "value", Value: f.expr(x)})
+	}
+	if path := sema.ColumnPath(f.l.info, x); strings.Contains(path, ".") {
+		return add(ir.AggNode{Op: "column", Column: path})
 	}
 	switch e := x.(type) {
 	case *ast.Ident:

@@ -499,6 +499,32 @@ func (b *body) isRowFree(x ast.Expr) bool {
 	return free
 }
 
+// columnPath is the column of a value object's field read over a row
+// (price.amount); "" when x is not one.
+func columnPath(info *Info, x ast.Expr) string {
+	switch e := x.(type) {
+	case *ast.Ident:
+		if o := info.Uses[e]; o != nil && o.Kind == ObjAggColumn {
+			return e.Name
+		}
+	case *ast.SelectorExpr:
+		if e.Safe {
+			return ""
+		}
+		if _, ok := types.Unwrap(info.Types[e.X]).(*types.Value); !ok {
+			return ""
+		}
+		if base := columnPath(info, e.X); base != "" {
+			return base + "." + e.Sel.Name
+		}
+	}
+	return ""
+}
+
+// ColumnPath is the column a row's expression reads (price.amount), "" for
+// another expression.
+func ColumnPath(info *Info, x ast.Expr) string { return columnPath(info, x) }
+
 // computable checks that an expression over a row is one the stores
 // compute (§3 of plan 0047): columns, values of the query, constants,
 // arithmetic, comparisons, &&, ||, !, ??, in, enumeration values, the time
@@ -534,6 +560,11 @@ func (b *body) computable(x ast.Expr) {
 	case *ast.IsNoneExpr:
 		b.computable(e.X)
 		return
+	case *ast.SelectorExpr:
+		// A value object's field: price.amount, a column of its own.
+		if columnPath(b.c.info, e) != "" {
+			return
+		}
 	case *ast.CallExpr:
 		if sel, ok := e.Fun.(*ast.SelectorExpr); ok {
 			switch sel.Sel.Name {

@@ -114,3 +114,26 @@ func TestCallerZone(t *testing.T) {
 		t.Errorf("Berlin: %s", got)
 	}
 }
+
+// TestAggregateValueField: a value object's field is a column of its own.
+func TestAggregateValueField(t *testing.T) {
+	f := load(t, "testdata/analytics", "")
+	env := &aggEnv{memEnv: f.env, s: f.s, ra: model.NewArena()}
+	pay := f.typ("Payment")
+	ev := f.s.Type(pay).Method("paid").Ref
+	money := func(amount, currency string) model.Value {
+		return env.ra.Record(f.typ("Money"), model.Decimal(dec.MustParse(amount)), env.ra.String(currency)).Value()
+	}
+	for i, m := range []model.Value{money("10.00", "EUR"), money("5.00", "USD"), money("2.50", "EUR")} {
+		env.rows = append(env.rows, agg.Row{Event: ev, ID: f.id("Payment", byte(i+1)), At: f.now, Position: int64(i + 1), Args: []model.Value{m}})
+	}
+	ti, mi := f.s.Method("Payment", "InEuro")
+	out, err := f.m.Query(context.Background(), model.QueryCall{Type: ti.Ref, Query: mi.Ref, Args: env.a.Record(0), Arena: env.a,
+		Caller: f.caller(role("admin")), Now: f.now}, env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := f.show(out), `Paid(payments: 2, total: 12.5)`; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}

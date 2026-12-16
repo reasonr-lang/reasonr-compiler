@@ -37,3 +37,29 @@ aggregate Ride
 
   query(admin) All() Totals
     return [Ride.completed].select(Totals(rides: count(), fares: sum(amount)))
+
+value Money
+  amount decimal
+  currency string
+
+value Paid
+  payments int
+  total decimal
+
+aggregate Payment
+  id uuid
+  paidTotal decimal
+
+  query(admin) Total(payment Payment.Id) Paid
+    return Paid(payments: 0, total: [payment]?.paidTotal ?? 0.0)
+
+  command(admin) Pay(price Money)
+    paid(price: price)
+
+  event paid(price Money)
+    paidTotal = paidTotal + price.amount
+
+  query(admin) InEuro() Paid
+    return [Payment.paid]
+      .where(price.currency == "EUR")
+      .select(Paid(payments: count(), total: sum(price.amount)))
