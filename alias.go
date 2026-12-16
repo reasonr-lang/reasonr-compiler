@@ -819,3 +819,6 @@ func ParseDec(s string) (Dec, error) { return dec.Parse(s) }
 
 // Date returns a date value.
 func Date(year int, month time.Month, day int) Value { return model.Date(year, month, day) }
+
+// AggFuncByName returns the aggregate of a name.
+func AggFuncByName(name string) (AggFunc, bool) { return model.AggFuncByName(name) }
