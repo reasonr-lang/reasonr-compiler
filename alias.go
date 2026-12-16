@@ -794,3 +794,6 @@ var ErrAggLimit = agg.ErrLimit
 
 // ParseDec parses a decimal number's digits.
 func ParseDec(s string) (Dec, error) { return dec.Parse(s) }
+
+// Date returns a date value.
+func Date(year int, month time.Month, day int) Value { return model.Date(year, month, day) }
