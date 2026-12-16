@@ -791,3 +791,6 @@ func AggregateRows(a *Arena, s *Schema, spec *AggSpec, ra *Arena, rows func(yiel
 
 // ErrAggLimit: an aggregate search's answer past its limits.
 var ErrAggLimit = agg.ErrLimit
+
+// ParseDec parses a decimal number's digits.
+func ParseDec(s string) (Dec, error) { return dec.Parse(s) }
