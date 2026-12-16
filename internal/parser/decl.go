@@ -53,6 +53,10 @@ func (p *parser) parseDecl() ast.Decl {
 	if p.atWord("scope") && p.peek(1).Kind == token.IDENT {
 		return p.parseScope(doc, anns)
 	}
+	if p.atWord("rollup") && p.peek(1).Kind == token.IDENT {
+		anns.done()
+		return p.parseRollup(doc)
+	}
 	var configurable source.Pos
 	if p.at(token.ACTOR) {
 		if a := anns.take("configurable"); a != nil {
@@ -815,6 +819,60 @@ func (p *parser) parseScope(doc *ast.CommentGroup, anns *annotations) *ast.Scope
 	d.Target = p.parseIdent()
 	p.expectNewline()
 	d.Body = p.parseBlock(headerRange(d.Scope, d.Target), whatScope)
+	return d
+}
+
+// parseRollup parses a rollup (plan 0047): rollup Name from Type.event, then
+// its group line and a line per measure.
+func (p *parser) parseRollup(doc *ast.CommentGroup) ast.Decl {
+	d := &ast.RollupDecl{Doc: doc, Rollup: p.tok.Pos}
+	p.next()
+	d.Name = p.parseIdent()
+	if !p.atWord("from") {
+		p.errorExpected(quote("from"))
+		p.skipToNewline()
+		return &ast.BadDecl{From: d.Rollup, To: p.prevEnd}
+	}
+	p.next()
+	d.Type = p.parseIdent()
+	p.expect(token.DOT)
+	d.Event = p.parseIdent()
+	p.expectNewline()
+	if !p.at(token.INDENT) {
+		p.errorExpected("the rollup's group and measures")
+		d.EndPos = p.prevEnd
+		return d
+	}
+	p.next()
+	p.blockLoop(func() {
+		switch {
+		case p.atWord("group") && p.peek(1).Kind == token.IDENT && p.peek(2).Kind != token.LPAREN:
+			d.GroupPos = p.tok.Pos
+			p.next()
+			for p.at(token.IDENT) {
+				a := &ast.Arg{Name: p.parseIdent()}
+				a.Colon = a.Name.End()
+				a.Value = p.parseExpr()
+				d.Keys = append(d.Keys, a)
+				if !p.at(token.COMMA) {
+					break
+				}
+				p.next()
+			}
+		case p.at(token.IDENT):
+			a := &ast.Arg{Name: p.parseIdent()}
+			a.Colon = a.Name.End()
+			a.Value = p.parseExpr()
+			d.Measures = append(d.Measures, a)
+		default:
+			p.errorExpected("group or a measure: name aggregate(…)")
+			p.syncLine()
+			return
+		}
+		p.expectNewline()
+	})
+	d.EndPos = p.prevEnd
+	p.expectDedent()
 	return d
 }
 

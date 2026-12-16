@@ -452,6 +452,7 @@ func (e *encoder) agg(s *AggSpec) {
 	e.int(int64(s.Page))
 	e.int(int64(s.Limit))
 	e.bool(s.Totals)
+	e.str(s.Rollup)
 	e.bool(s.Stream)
 	if s.Stream {
 		e.str(s.Row)
@@ -496,6 +497,7 @@ func (d *decoder) agg() *AggSpec {
 	s.Page = Operand(d.int32())
 	s.Limit = Operand(d.int32())
 	s.Totals = d.bool()
+	s.Rollup = d.str()
 	if s.Stream = d.bool(); s.Stream {
 		s.Row = d.str()
 		n = d.count()

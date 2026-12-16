@@ -206,6 +206,9 @@ type AggSpec struct {
 	Page   Operand // NoOperand when absent
 	Limit  Operand // NoOperand when absent
 	Totals bool    // no .group: one value, the totals
+	// Rollup is the rollup a search reads ([RidesByDay]); "" for a type's
+	// events.
+	Rollup string
 	// Stream: the groups go to the call's sink as items of value type Row,
 	// each field from the group's key or aggregate Shape[i] (-1: its
 	// default) (plan 0047, A5).

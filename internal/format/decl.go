@@ -66,6 +66,23 @@ func (p *printer) decl(d ast.Decl) doc {
 		return p.typeDecl("native ", d.Name, d.Members)
 	case *ast.TraitDecl:
 		return p.traitsDecl(text("trait "), d.Name, d.Params, d.Traits, d.Members)
+	case *ast.RollupDecl:
+		head := cat(text("rollup "), p.ident(d.Name), text(" from "+d.Type.Name+"."+d.Event.Name))
+		var body concat
+		if len(d.Keys) > 0 {
+			var keys concat
+			for i, k := range d.Keys {
+				if i > 0 {
+					keys = append(keys, text(", "))
+				}
+				keys = append(keys, text(k.Name.Name+" "), p.expr(k.Value))
+			}
+			body = append(body, hardline, text("group "), keys)
+		}
+		for _, m := range d.Measures {
+			body = append(body, hardline, text(m.Name.Name+" "), p.expr(m.Value))
+		}
+		return cat(head, indent(body))
 	case *ast.ScopeDecl:
 		var anns doc
 		if d.Default {

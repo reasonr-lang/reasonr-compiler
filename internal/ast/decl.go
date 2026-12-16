@@ -195,6 +195,29 @@ type ScopeDecl struct {
 	Body    *Block
 }
 
+// RollupDecl declares a rollup (plan 0047): aggregates kept per group of
+// a type's events as the rows come, read by name.
+//
+//	rollup RidesByDay from Ride.completed
+//	  group day committedAt.dateIn(zone"Europe/Berlin"), classCode classCode
+//	  rides count()
+//	  fares sum(amount)
+type RollupDecl struct {
+	Doc      *CommentGroup
+	Rollup   source.Pos
+	Name     *Ident
+	Type     *Ident
+	Event    *Ident // the event, or events
+	GroupPos source.Pos
+	Keys     []*Arg // name and expression over a row
+	Measures []*Arg // name and aggregate
+	EndPos   source.Pos
+}
+
+func (d *RollupDecl) Pos() source.Pos { return d.Rollup }
+func (d *RollupDecl) End() source.Pos { return d.EndPos }
+func (*RollupDecl) declNode()         {}
+
 // AnnotationDecl declares a semantic annotation of a module or a context
 // (plan 0026): annotation near(radius duration?). It is used as @near in
 // its bounded context and as @Context.near elsewhere.

@@ -37,11 +37,15 @@ var ErrLimit = errors.New("agg: limit")
 // Compute runs spec over rows (each in arena ra) into arena a: the groups,
 // sorted and paged as the spec says.
 func Compute(a *model.Arena, s *model.Schema, spec *model.AggSpec, ra *model.Arena, rows func(yield func(*Row) bool)) (model.AggRows, error) {
+	return compute(a, s, spec, ra, rows, false, nil)
+}
+
+func compute(a *model.Arena, s *model.Schema, spec *model.AggSpec, ra *model.Arena, rows func(yield func(*Row) bool), sets bool, named map[string]int) (model.AggRows, error) {
 	ti := s.Type(spec.Type)
 	if ti == nil {
 		return model.AggRows{}, fmt.Errorf("agg: no type %d", spec.Type)
 	}
-	c := &computer{a: a, ra: ra, s: s, ti: ti, groups: map[string]*group{}}
+	c := &computer{a: a, ra: ra, s: s, ti: ti, groups: map[string]*group{}, sets: sets, named: named}
 	c.columns(spec)
 	if spec.Totals {
 		c.group(nil)
@@ -51,10 +55,10 @@ func Compute(a *model.Arena, s *model.Schema, spec *model.AggSpec, ra *model.Are
 		if r.Type != spec.Type {
 			return true
 		}
-		if spec.Event != model.AllEvents && r.Event != spec.Event {
+		if named == nil && spec.Event != model.AllEvents && r.Event != spec.Event {
 			return true
 		}
-		if spec.Event == model.AllEvents && (int(r.Event) >= len(ti.Methods) || ti.Methods[r.Event].Kind != model.MethodEvent) {
+		if named == nil && spec.Event == model.AllEvents && (int(r.Event) >= len(ti.Methods) || ti.Methods[r.Event].Kind != model.MethodEvent) {
 			return true
 		}
 		c.row = r
@@ -180,6 +184,11 @@ type state struct {
 }
 
 type computer struct {
+	// sets: countDistinct keeps its values, a list (a rollup's groups); a
+	// list it counts is counted by its values (a rollup read).
+	sets bool
+	// named are a rollup's columns by name, over its groups' values.
+	named  map[string]int
 	a, ra  *model.Arena
 	s      *model.Schema
 	ti     *model.TypeInfo
@@ -247,6 +256,13 @@ func (c *computer) column(name string) model.Value {
 		return c.a.String(c.ti.Methods[c.row.Event].Name)
 	case "committedAt":
 		return model.Timestamp(c.row.At)
+	}
+	if c.named != nil {
+		i, ok := c.named[name]
+		if !ok || i >= len(c.row.Args) {
+			return model.None
+		}
+		return c.a.Copy(c.ra, c.row.Args[i])
 	}
 	idx := c.cols[name]
 	if idx == nil || int(c.row.Event) >= len(idx) || idx[c.row.Event] == nil || idx[c.row.Event][0] >= len(c.row.Args) {
@@ -332,8 +348,21 @@ func (c *computer) add(g *group, i int, f *model.AggFn) error {
 	case model.AggCountDistinct:
 		if st.distinct == nil {
 			st.distinct = map[string]bool{}
+			st.all = st.all[:0]
 		}
-		st.distinct[keyString(c.a, []model.Value{v})] = true
+		vals := []model.Value{v}
+		if v.Kind == model.KindList && c.named != nil {
+			vals = c.a.Elems(v) // a rollup's distinct values
+		}
+		for _, x := range vals {
+			k := keyString(c.a, []model.Value{x})
+			if !st.distinct[k] {
+				st.distinct[k] = true
+				if c.sets {
+					st.all = append(st.all, x)
+				}
+			}
+		}
 	case model.AggQuantile:
 		st.all = append(st.all, v)
 	}
@@ -348,6 +377,9 @@ func (c *computer) result(g *group, i int, f *model.AggFn) model.Value {
 	case model.AggCount:
 		return model.Int(st.n)
 	case model.AggCountDistinct:
+		if c.sets {
+			return c.a.List(st.all...)
+		}
 		return model.Int(int64(len(st.distinct)))
 	case model.AggSum:
 		return sumValue(kind, st)
@@ -714,4 +746,36 @@ func keyString(a *model.Arena, keys []model.Value) string {
 		}
 	}
 	return string(b)
+}
+
+// ComputeRollup reads a rollup (A7): its groups computed over the rows —
+// a distinct count's values kept — then outer over them, the groups' keys
+// and measures its columns by name. A store keeps the groups as the rows
+// come; the reference makes them anew each time.
+func ComputeRollup(a *model.Arena, s *model.Schema, r *model.RollupSpec, outer *model.AggSpec, ra *model.Arena, rows func(yield func(*Row) bool)) (model.AggRows, error) {
+	inner := *r.Spec
+	inner.Stream, inner.Page, inner.Limit, inner.Totals = true, false, 0, false
+	ga := model.NewArena()
+	ga.SetStatic(a.Static())
+	groups, err := compute(ga, s, &inner, ra, rows, true, nil)
+	if err != nil {
+		return model.AggRows{}, err
+	}
+	named := map[string]int{}
+	for i, n := range r.Names {
+		named[n] = i
+	}
+	var grs []Row
+	for _, g := range ga.Elems(groups.Groups) {
+		grs = append(grs, Row{Type: outer.Type, Args: ga.Elems(g)})
+	}
+	o := *outer
+	o.Event = model.AllEvents
+	return compute(a, s, &o, ga, func(yield func(*Row) bool) {
+		for i := range grs {
+			if !yield(&grs[i]) {
+				return
+			}
+		}
+	}, false, named)
 }

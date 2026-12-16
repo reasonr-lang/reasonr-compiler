@@ -69,3 +69,26 @@ aggregate Payment
     return [Payment.paid]
       .where(price.currency == "EUR")
       .select(Paid(payments: count(), total: sum(price.amount)))
+
+value ClassRow
+  classCode Class
+  rides int
+  fares decimal
+  late int?
+
+## Rides by Berlin's day and class, for the office's dashboard
+rollup RidesByDay from Ride.completed
+  group day committedAt.dateIn(zone"Europe/Berlin"), classCode classCode
+  rides count()
+  fares sum(amount)
+  late max(minutesLate)
+
+aggregate Dashboard
+  id uuid
+
+  query(admin) ByClass(pageReq PageRequest) page<ClassRow>
+    return [RidesByDay]
+      .group(classCode: classCode)
+      .sort(classCode)
+      .page(pageReq)
+      .select(ClassRow(classCode: classCode, rides: sum(rides), fares: sum(fares), late: max(late)))

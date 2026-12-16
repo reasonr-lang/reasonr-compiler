@@ -64,3 +64,14 @@ aggregate Clash
 
   query(admin) Count() Bad
     return [Clash.happened].select(Bad(n: count()))  # want "E1707"
+
+rollup ByClass from Ride.completed
+  group c classCode
+  rides count()
+  avgFare avg(amount)  # want "E1705"
+
+aggregate Board
+  id uuid
+
+  query(admin) Wrong() Bad
+    return [ByClass].select(Bad(n: sum(c)))  # want "E1705"

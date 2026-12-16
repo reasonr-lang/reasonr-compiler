@@ -1,7 +1,9 @@
 package vm
 
 import (
+	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/tycheg/reasonr-compiler/internal/model"
@@ -44,7 +46,8 @@ func (r *run) aggregate(f *bytecode.Func, s *bytecode.Site, regs []model.Value) 
 		nodes[i] = e
 		return e
 	}
-	spec := &model.AggSpec{Type: t.Type, Event: t.Event, Where: node(t.Where), Having: node(t.Having), Sort: t.Sort, Totals: t.Totals, Cursor: model.None, KeyTypes: t.KeyTypes}
+	spec := &model.AggSpec{Type: t.Type, Event: t.Event, Where: node(t.Where), Having: node(t.Having), Sort: t.Sort, Totals: t.Totals, Cursor: model.None, KeyTypes: t.KeyTypes,
+		Rollup: t.Rollup}
 	for _, k := range t.Keys {
 		spec.Keys = append(spec.Keys, node(k))
 	}
@@ -166,4 +169,65 @@ func (r *run) aggregateStream(t *bytecode.Agg, spec *model.AggSpec) (model.Value
 		return model.None, fmt.Errorf("Env.AggregateStream: %w", err)
 	}
 	return r.a.End(model.KindList, 0, m), nil
+}
+
+// Rollups builds the templates of the program's rollups (A7): each
+// rollup:<Name> function runs against an env that keeps the search it
+// asks for, the keys' and measures' row-free values computed in arena a.
+func (m *Machine) Rollups(ctx context.Context, a *model.Arena) ([]model.RollupSpec, error) {
+	var out []model.RollupSpec
+	for i := range m.prog.Funcs {
+		f := &m.prog.Funcs[i]
+		name, ok := strings.CutPrefix(f.Name, "rollup:")
+		if !ok {
+			continue
+		}
+		env := &rollupEnv{}
+		r := m.start(ctx, env, model.Caller{Kind: model.CallerMigration}, a, time.Now())
+		_, err := r.call(int32(i), nil, frame{})
+		r.finish()
+		if err != nil {
+			return nil, fmt.Errorf("rollup %s: %w", name, err)
+		}
+		if env.spec == nil {
+			return nil, fmt.Errorf("rollup %s: no template", name)
+		}
+		out = append(out, model.RollupSpec{Name: name, Spec: env.spec, Names: rollupNames(m.schema, name)})
+	}
+	return out, nil
+}
+
+func rollupNames(s *model.Schema, name string) []string {
+	for _, r := range s.Rollups {
+		if r.Name == name {
+			names := append([]string(nil), r.Keys...)
+			for _, ms := range r.Measures {
+				names = append(names, ms.Name)
+			}
+			return names
+		}
+	}
+	return nil
+}
+
+// rollupEnv keeps the search a rollup's function asks for.
+type rollupEnv struct {
+	spec *model.AggSpec
+}
+
+func (e *rollupEnv) Load(context.Context, *model.Arena, model.TypeRef, model.Value) (model.Record, uint64, bool, error) {
+	return model.Record{}, 0, false, fmt.Errorf("%w: a rollup reads no record", ErrUnsupported)
+}
+
+func (e *rollupEnv) Find(context.Context, *model.Arena, *model.FindSpec) (model.Rows, error) {
+	return model.Rows{}, fmt.Errorf("%w: a rollup searches no record", ErrUnsupported)
+}
+
+func (e *rollupEnv) NewID(context.Context, *model.Arena, model.TypeRef) (model.Value, error) {
+	return model.None, fmt.Errorf("%w: a rollup issues no identifier", ErrUnsupported)
+}
+
+func (e *rollupEnv) Aggregate(_ context.Context, a *model.Arena, s *model.AggSpec) (model.AggRows, error) {
+	e.spec = s
+	return model.AggRows{Groups: a.End(model.KindList, 0, a.Mark()), Next: model.None}, nil
 }

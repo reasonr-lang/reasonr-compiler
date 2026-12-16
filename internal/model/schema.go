@@ -77,6 +77,8 @@ type Schema struct {
 	Migrations []string `json:"migrations,omitempty"`
 	// Scopes restrict what an actor's calls see and change (plan 0029).
 	Scopes []ScopeInfo `json:"scopes,omitempty"`
+	// Rollups are the rollups (plan 0047, A7).
+	Rollups []RollupInfo `json:"rollups,omitempty"`
 	// Natives are the native functions the model declares ("Geo.cell",
 	// plan 0030): the engine checks at start that each is linked.
 	Natives []string `json:"natives,omitempty"`
@@ -104,6 +106,25 @@ type PermissionGroup struct {
 // query Query of Type; its result is a value whose field 0 is the mode
 // (ScopeNothing, ScopeAll, ScopeFilter) and whose next fields are the
 // constants of Conds. Default scopes join with &&; the others are granted.
+// RollupInfo is a rollup (plan 0047, A7): its source type, its keys' and
+// measures' names and types, the measures' aggregates.
+type RollupInfo struct {
+	Name     string          `json:"name"`
+	Type     TypeRef         `json:"type"`
+	Keys     []string        `json:"keys"`
+	KeyTypes []Type          `json:"keyTypes"`
+	Measures []RollupMeasure `json:"measures"`
+}
+
+// RollupMeasure is a rollup's measure.
+type RollupMeasure struct {
+	Name   string `json:"name"`
+	Func   string `json:"func"` // count, sum, min, max, countDistinct
+	Result Type   `json:"result"`
+	// Kind is the kind of the aggregate's argument; none for count.
+	Kind Kind `json:"kind,omitempty"`
+}
+
 type ScopeInfo struct {
 	Name    string      `json:"name"`
 	Type    TypeRef     `json:"type"`

@@ -2,6 +2,7 @@ package vm
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -14,12 +15,32 @@ import (
 // aggEnv is the memory env with analytics rows (plan 0047).
 type aggEnv struct {
 	*memEnv
+	m    *Machine
 	s    *model.Schema
 	ra   *model.Arena
 	rows []agg.Row
 }
 
-func (e *aggEnv) Aggregate(_ context.Context, a *model.Arena, s *model.AggSpec) (model.AggRows, error) {
+func (e *aggEnv) Aggregate(ctx context.Context, a *model.Arena, s *model.AggSpec) (model.AggRows, error) {
+	rows := func(yield func(*agg.Row) bool) {
+		for i := range e.rows {
+			if !yield(&e.rows[i]) {
+				return
+			}
+		}
+	}
+	if s.Rollup != "" {
+		rs, err := e.m.Rollups(ctx, model.NewArena())
+		if err != nil {
+			return model.AggRows{}, err
+		}
+		for i := range rs {
+			if rs[i].Name == s.Rollup {
+				return agg.ComputeRollup(a, e.s, &rs[i], s, e.ra, rows)
+			}
+		}
+		return model.AggRows{}, fmt.Errorf("no rollup %s", s.Rollup)
+	}
 	return agg.Compute(a, e.s, s, e.ra, func(yield func(*agg.Row) bool) {
 		for i := range e.rows {
 			if !yield(&e.rows[i]) {
@@ -34,7 +55,7 @@ func (e *aggEnv) Aggregate(_ context.Context, a *model.Arena, s *model.AggSpec) 
 // over all rows.
 func TestAggregate(t *testing.T) {
 	f := load(t, "testdata/analytics", "")
-	env := &aggEnv{memEnv: f.env, s: f.s, ra: model.NewArena()}
+	env := &aggEnv{memEnv: f.env, m: f.m, s: f.s, ra: model.NewArena()}
 	ride := f.typ("Ride")
 	ev := f.s.Type(ride).Method("completed").Ref
 	add := func(at string, class string, amount string, late int64) {
@@ -90,7 +111,7 @@ func TestAggregate(t *testing.T) {
 // of the caller's app, UTC without one.
 func TestCallerZone(t *testing.T) {
 	f := load(t, "testdata/analytics", "")
-	env := &aggEnv{memEnv: f.env, s: f.s, ra: model.NewArena()}
+	env := &aggEnv{memEnv: f.env, m: f.m, s: f.s, ra: model.NewArena()}
 	ride := f.typ("Ride")
 	ev := f.s.Type(ride).Method("completed").Ref
 	ts, _ := time.Parse(time.RFC3339, "2026-10-01T23:30:00Z")
@@ -119,7 +140,7 @@ func TestCallerZone(t *testing.T) {
 // TestAggregateValueField: a value object's field is a column of its own.
 func TestAggregateValueField(t *testing.T) {
 	f := load(t, "testdata/analytics", "")
-	env := &aggEnv{memEnv: f.env, s: f.s, ra: model.NewArena()}
+	env := &aggEnv{memEnv: f.env, m: f.m, s: f.s, ra: model.NewArena()}
 	pay := f.typ("Payment")
 	ev := f.s.Type(pay).Method("paid").Ref
 	ride := pay
@@ -144,7 +165,7 @@ func TestAggregateValueField(t *testing.T) {
 // group; without a sink they are the result.
 func TestAggregateStream(t *testing.T) {
 	f := load(t, "testdata/analytics", "")
-	env := &aggEnv{memEnv: f.env, s: f.s, ra: model.NewArena()}
+	env := &aggEnv{memEnv: f.env, m: f.m, s: f.s, ra: model.NewArena()}
 	ride := f.typ("Ride")
 	ev := f.s.Type(ride).Method("completed").Ref
 	for i := range 150 {
@@ -174,5 +195,39 @@ func TestAggregateStream(t *testing.T) {
 	}
 	if got := out.Arena.Len(out.Result); got != 150 {
 		t.Errorf("collected %d items", got)
+	}
+}
+
+// TestRollup: a rollup's template comes from the program, and a read of it
+// re-groups its groups — counts and sums added, maximums the greatest.
+func TestRollup(t *testing.T) {
+	f := load(t, "testdata/analytics", "")
+	env := &aggEnv{memEnv: f.env, m: f.m, s: f.s, ra: model.NewArena()}
+	rs, err := f.m.Rollups(context.Background(), model.NewArena())
+	if err != nil || len(rs) != 1 || rs[0].Name != "RidesByDay" || len(rs[0].Spec.Keys) != 2 || len(rs[0].Spec.Aggs) != 3 {
+		t.Fatalf("rollups %+v %v", rs, err)
+	}
+	if got := strings.Join(rs[0].Names, ","); got != "day,classCode,rides,fares,late" {
+		t.Errorf("names %s", got)
+	}
+	ride := f.typ("Ride")
+	ev := f.s.Type(ride).Method("completed").Ref
+	add := func(at, class, amount string, late int64) {
+		ts, _ := time.Parse(time.RFC3339, at)
+		env.rows = append(env.rows, agg.Row{Type: ride, Event: ev, ID: f.id("Ride", byte(len(env.rows)+1)), At: ts, Position: int64(len(env.rows) + 1),
+			Args: []model.Value{f.enum("Class", class), model.Decimal(dec.MustParse(amount)), model.Int(late)}})
+	}
+	add("2026-10-01T10:00:00Z", "economy", "10.00", 0)
+	add("2026-10-02T10:00:00Z", "economy", "20.00", 9)
+	add("2026-10-02T11:00:00Z", "comfort", "30.00", 3)
+	ti, mi := f.s.Method("Dashboard", "ByClass")
+	pr := env.a.End(model.KindPageRequest, 0, func() int { m := env.a.Mark(); env.a.Push(model.Int(10)); env.a.Push(model.None); return m }())
+	out, err := f.m.Query(context.Background(), model.QueryCall{Type: ti.Ref, Query: mi.Ref, Args: env.a.Record(0, pr), Arena: env.a,
+		Caller: f.caller(role("admin")), Now: f.now}, env)
+	if err != nil || len(out.Errors) > 0 {
+		t.Fatal(err, out)
+	}
+	if got, want := f.show(out), `[[ClassRow(classCode: economy, rides: 2, fares: 30, late: 9), ClassRow(classCode: comfort, rides: 1, fares: 30, late: 3)], none]`; got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
 	}
 }

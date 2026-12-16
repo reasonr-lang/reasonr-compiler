@@ -791,6 +791,19 @@ func AggregateRows(a *Arena, s *Schema, spec *AggSpec, ra *Arena, rows func(yiel
 	return agg.Compute(a, s, spec, ra, rows)
 }
 
+// AggregateRollup reads a rollup in memory (plan 0047, A7): its groups
+// computed over the rows, then outer over them.
+func AggregateRollup(a *Arena, s *Schema, r *RollupSpec, outer *AggSpec, ra *Arena, rows func(yield func(*AggRow) bool)) (AggRows, error) {
+	return agg.ComputeRollup(a, s, r, outer, ra, rows)
+}
+
+// RollupSpec is a rollup of a program and Rolluper an interpreter that has
+// them (plan 0047, A7).
+type (
+	RollupSpec = model.RollupSpec
+	Rolluper   = model.Rolluper
+)
+
 // ErrAggLimit: an aggregate search's answer past its limits.
 var ErrAggLimit = agg.ErrLimit
 

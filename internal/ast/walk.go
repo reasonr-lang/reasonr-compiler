@@ -332,6 +332,17 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Params)
 		walkIdent(v, n.Target)
 		walkBlock(v, n.Body)
+	case *RollupDecl:
+		walkDoc(v, n.Doc)
+		walkIdent(v, n.Name)
+		walkIdent(v, n.Type)
+		walkIdent(v, n.Event)
+		for _, a := range n.Keys {
+			Walk(v, a)
+		}
+		for _, a := range n.Measures {
+			Walk(v, a)
+		}
 	case *CourseDecl:
 		walkDoc(v, n.Doc)
 		walkExpr(v, n.Name)

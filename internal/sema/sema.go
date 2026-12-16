@@ -43,6 +43,8 @@ type Info struct {
 	// CallerZone are the query parameters whose default is callerZone, the
 	// zone of the caller's app (plan 0047).
 	CallerZone map[*types.Var]bool
+	// Rollups are the rollups by full name (plan 0047).
+	Rollups map[string]*Rollup
 	// RoleNames are the role names.
 	RoleNames map[*ast.RoleDecl]string
 	// Features are the feature flags by full name ("Ordering.tips"; "tips"
@@ -201,6 +203,7 @@ func Check(p *module.Program) (*Info, []*diag.Diagnostic) {
 	c.textIndexes()
 	c.permissions()
 	c.checkGroups()
+	c.checkRollups(p.Decls)
 	c.checkBodies(p.Decls)
 	c.checkUI()
 	c.checkFeatureTests()

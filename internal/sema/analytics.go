@@ -28,6 +28,9 @@ type AggSearch struct {
 	Aggs    []*AggCall
 	// Totals: no .group, the search is one value — the totals.
 	Totals bool
+	// Rollup is the rollup a search reads ([RidesByDay]); nil for a type's
+	// events.
+	Rollup *Rollup
 	// Stream: the query answers stream<Row> (A5); Row is the select's
 	// value type and Shape, for each of its fields, the group's key
 	// (its number) or aggregate (the keys' count plus its number), -1 —
@@ -43,6 +46,9 @@ type AggColumn struct {
 	Type types.Type
 	// Own: the row's own column (id, event, committedAt), not an event's field.
 	Own bool
+	// Measure is a rollup's measure's aggregate (count, sum…); "" for a key
+	// or an event's field.
+	Measure string
 }
 
 // AggKey is a group key: its name and expression over a row.
@@ -190,6 +196,11 @@ func (b *body) skipAgg(x *ast.SearchExpr) {
 
 // aggSource resolves [Type.event] or [Type.events] and the row's columns.
 func (b *body) aggSource(x *ast.SearchExpr) *AggSearch {
+	if x.Event == nil {
+		if r := b.c.rollup(x.Type.Name); r != nil {
+			return b.rollupSource(x, r)
+		}
+	}
 	d := b.c.lookup(x.Type, x.Type.Name)
 	if d == nil {
 		b.c.unknownType(x.Type, x.Type.Name)
@@ -369,6 +380,12 @@ func (b *body) aggregate(x *ast.CallExpr, fun *ast.Ident) types.Type {
 	}
 	b.agg.s.Aggs = append(b.agg.s.Aggs, a)
 	b.c.info.AggCalls[x] = a
+	if !types.IsInvalid(a.Type) {
+		b.rollupAggregate(a)
+	}
+	if b.agg.s.Rollup != nil && (a.Fn == "sum" || a.Fn == "countDistinct") {
+		a.Type = types.Unwrap(a.Type) // over a rollup's measure: never none
+	}
 	return a.Type
 }
 

@@ -149,6 +149,9 @@ type AggSpec struct {
 	Limit  int   // without Page; 0 with Totals
 	// Stream: every group, read in chunks (stream<T>); no limit of 100.
 	Stream bool
+	// Rollup is the rollup the search reads by name (A7): its columns are
+	// the rollup's keys and measures; "" — the type's events.
+	Rollup string
 	// Scope is the caller's scopes on the type (plan 0029): only the rows of
 	// entities whose current fields pass them count; nil — no restriction.
 	// The engine sets it, not the program.
@@ -182,4 +185,19 @@ type AnalyticsEnv interface {
 // memory stays the same however many groups there are.
 type StreamEnv interface {
 	AggregateStream(ctx context.Context, a *Arena, s *AggSpec, fn func(ga *Arena, group Value) error) error
+}
+
+// RollupSpec is a rollup of a program (A7): its keys and its measures'
+// aggregates over the source's rows, the engine keeping their groups as
+// the rows come; Names are the keys' then the measures' names.
+type RollupSpec struct {
+	Name  string
+	Spec  *AggSpec
+	Names []string
+}
+
+// Rolluper is an interpreter whose program has rollups: Rollups builds
+// their templates in arena a.
+type Rolluper interface {
+	Rollups(ctx context.Context, a *Arena) ([]RollupSpec, error)
 }

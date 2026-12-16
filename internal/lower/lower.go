@@ -48,6 +48,7 @@ func Program(p *module.Program, info *sema.Info, checks *check.Result) *ir.Progr
 			l.test(d, fixtures)
 		}
 	}
+	l.rollups()
 	l.uiFuncs()
 	return l.out
 }

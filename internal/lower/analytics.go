@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"sort"
 	"strconv"
 	"strings"
 
@@ -41,6 +42,9 @@ func (f *fn) aggSearch(x *ast.SearchExpr) ir.Operand {
 	spec := &ir.AggSpec{Type: s.Decl.Name, Where: -1, Having: -1, Page: ir.NoOperand, Limit: ir.NoOperand, Totals: s.Totals}
 	if s.Event != nil {
 		spec.Event = s.Event.Name
+	}
+	if s.Rollup != nil {
+		spec.Rollup = s.Rollup.Name
 	}
 	if x.Where != nil {
 		spec.Where = f.aggNode(spec, s, x.Where)
@@ -249,4 +253,44 @@ func (f *fn) retype(v ir.Operand, t *ir.Type) ir.Operand {
 		return v
 	}
 	return f.value(t, ir.Instr{Op: ir.OpMove, Args: []ir.Operand{v}})
+}
+
+// rollups lowers each rollup (A7) to a function rollup:<Name> that holds
+// its template: the source's keys and the measures' aggregates. The engine
+// reads the template from the program and keeps the groups as the rows
+// come; nothing calls the function.
+func (l *lowerer) rollups() {
+	names := make([]string, 0, len(l.info.Rollups))
+	for name, r := range l.info.Rollups {
+		if r.Search != nil {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		r := l.info.Rollups[name]
+		s := r.Search
+		f := l.newFn(ir.FuncMigration, "rollup:"+name, nil, nil)
+		spec := &ir.AggSpec{Type: s.Decl.Name, Where: -1, Having: -1, Page: ir.NoOperand, Limit: ir.NoOperand}
+		if s.Event != nil {
+			spec.Event = s.Event.Name
+		}
+		for _, k := range s.Keys {
+			spec.Keys = append(spec.Keys, f.aggNode(spec, s, k.Expr))
+			spec.KeyTypes = append(spec.KeyTypes, irType(k.Type))
+		}
+		for _, a := range s.Aggs {
+			fn := ir.AggFn{Func: a.Fn, Arg: -1, If: -1, Q: ir.NoOperand, Result: irType(a.Type)}
+			if a.Arg != nil {
+				fn.Arg = f.aggNode(spec, s, a.Arg)
+				fn.Type = irType(types.Unwrap(f.typeOf(a.Arg)))
+			}
+			if a.If != nil {
+				fn.If = f.aggNode(spec, s, a.If)
+			}
+			spec.Aggs = append(spec.Aggs, fn)
+		}
+		f.value(&ir.Type{Kind: ir.TList, Elem: groupRow}, ir.Instr{Op: ir.OpAgg, Agg: spec})
+		l.finish(f)
+	}
 }

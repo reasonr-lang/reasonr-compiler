@@ -64,6 +64,7 @@ func Generate(p *module.Program, info *sema.Info) *model.Schema {
 	}
 	sort.Strings(s.Migrations)
 	s.Scopes = g.scopes(s)
+	s.Rollups = g.rollups(s)
 	for _, d := range p.Decls {
 		if n, ok := d.(*ast.NativeDecl); ok {
 			for _, m := range n.Members {
@@ -630,4 +631,41 @@ func groupTitle(d *ast.PermissionsDecl) string {
 	}
 	r, n := utf8.DecodeRuneInString(t)
 	return string(unicode.ToUpper(r)) + t[n:]
+}
+
+// rollups are the rollups (plan 0047, A7), by name.
+func (g *gen) rollups(s *model.Schema) []model.RollupInfo {
+	names := make([]string, 0, len(g.info.Rollups))
+	for name, r := range g.info.Rollups {
+		if r.Search != nil {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	var out []model.RollupInfo
+	for _, name := range names {
+		r := g.info.Rollups[name]
+		ti := s.Lookup(r.Search.Decl.Name)
+		if ti == nil {
+			continue
+		}
+		info := model.RollupInfo{Name: name, Type: ti.Ref}
+		for _, k := range r.Search.Keys {
+			info.Keys = append(info.Keys, k.Name)
+			info.KeyTypes = append(info.KeyTypes, g.typ(k.Type))
+		}
+		for i, m := range r.Decl.Measures {
+			if i >= len(r.Search.Aggs) {
+				break
+			}
+			a := r.Search.Aggs[i]
+			ms := model.RollupMeasure{Name: m.Name.Name, Func: a.Fn, Result: g.typ(a.Type)}
+			if a.Arg != nil {
+				ms.Kind = g.typ(types.Unwrap(g.info.Types[a.Arg])).Kind
+			}
+			info.Measures = append(info.Measures, ms)
+		}
+		out = append(out, info)
+	}
+	return out
 }

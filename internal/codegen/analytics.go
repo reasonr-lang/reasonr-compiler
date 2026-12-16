@@ -26,7 +26,7 @@ func (fg *fgen) agg(spec *ir.AggSpec) (uint32, error) {
 	}
 	ti := g.schema.Type(t)
 	out := bytecode.Agg{Type: t, Event: model.AllEvents, Where: int32(spec.Where), Having: int32(spec.Having),
-		Page: fg.reg(spec.Page), Limit: fg.reg(spec.Limit), Totals: spec.Totals}
+		Page: fg.reg(spec.Page), Limit: fg.reg(spec.Limit), Totals: spec.Totals, Rollup: spec.Rollup}
 	if spec.Event != "" {
 		m := ti.Method(spec.Event)
 		if m == nil {
