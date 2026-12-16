@@ -762,6 +762,7 @@ type (
 	AggSortKey   = model.AggSortKey
 	AggRows      = model.AggRows
 	AnalyticsEnv = model.AnalyticsEnv
+	AggScope     = model.AggScope
 	StreamEnv    = model.StreamEnv
 	// AggRow is an analytics row: an event of an entity.
 	AggRow = agg.Row

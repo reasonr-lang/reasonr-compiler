@@ -149,6 +149,19 @@ type AggSpec struct {
 	Limit  int   // without Page; 0 with Totals
 	// Stream: every group, read in chunks (stream<T>); no limit of 100.
 	Stream bool
+	// Scope is the caller's scopes on the type (plan 0029): only the rows of
+	// entities whose current fields pass them count; nil — no restriction.
+	// The engine sets it, not the program.
+	Scope *AggScope
+}
+
+// AggScope is the caller's scopes on a search's type: Conds joined with &&,
+// then one of Any's groups (the granted scopes the caller holds, ||); Deny —
+// no row. The values are in the search's arena.
+type AggScope struct {
+	Deny  bool
+	Conds []Cond
+	Any   [][]Cond
 }
 
 // AggRows are an aggregate search's groups: each a record of its keys,
