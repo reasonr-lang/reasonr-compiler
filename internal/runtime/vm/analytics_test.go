@@ -39,7 +39,7 @@ func TestAggregate(t *testing.T) {
 	ev := f.s.Type(ride).Method("completed").Ref
 	add := func(at string, class string, amount string, late int64) {
 		ts, _ := time.Parse(time.RFC3339, at)
-		env.rows = append(env.rows, agg.Row{Event: ev, ID: f.id("Ride", byte(len(env.rows)+1)), At: ts, Position: int64(len(env.rows) + 1),
+		env.rows = append(env.rows, agg.Row{Type: ride, Event: ev, ID: f.id("Ride", byte(len(env.rows)+1)), At: ts, Position: int64(len(env.rows) + 1),
 			Args: []model.Value{f.enum("Class", class), model.Decimal(dec.MustParse(amount)), model.Int(late)}})
 	}
 	// Berlin: 23:30Z on the 1st is the 2nd there.
@@ -91,9 +91,10 @@ func TestAggregate(t *testing.T) {
 func TestCallerZone(t *testing.T) {
 	f := load(t, "testdata/analytics", "")
 	env := &aggEnv{memEnv: f.env, s: f.s, ra: model.NewArena()}
-	ev := f.s.Type(f.typ("Ride")).Method("completed").Ref
+	ride := f.typ("Ride")
+	ev := f.s.Type(ride).Method("completed").Ref
 	ts, _ := time.Parse(time.RFC3339, "2026-10-01T23:30:00Z")
-	env.rows = append(env.rows, agg.Row{Event: ev, ID: f.id("Ride", 1), At: ts, Position: 1,
+	env.rows = append(env.rows, agg.Row{Type: ride, Event: ev, ID: f.id("Ride", 1), At: ts, Position: 1,
 		Args: []model.Value{f.enum("Class", "economy"), model.Decimal(dec.MustParse("1.00")), model.Int(0)}})
 	ti, mi := f.s.Method("Ride", "ByDay")
 	day := func(zone string) string {
@@ -121,11 +122,12 @@ func TestAggregateValueField(t *testing.T) {
 	env := &aggEnv{memEnv: f.env, s: f.s, ra: model.NewArena()}
 	pay := f.typ("Payment")
 	ev := f.s.Type(pay).Method("paid").Ref
+	ride := pay
 	money := func(amount, currency string) model.Value {
 		return env.ra.Record(f.typ("Money"), model.Decimal(dec.MustParse(amount)), env.ra.String(currency)).Value()
 	}
 	for i, m := range []model.Value{money("10.00", "EUR"), money("5.00", "USD"), money("2.50", "EUR")} {
-		env.rows = append(env.rows, agg.Row{Event: ev, ID: f.id("Payment", byte(i+1)), At: f.now, Position: int64(i + 1), Args: []model.Value{m}})
+		env.rows = append(env.rows, agg.Row{Type: ride, Event: ev, ID: f.id("Payment", byte(i+1)), At: f.now, Position: int64(i + 1), Args: []model.Value{m}})
 	}
 	ti, mi := f.s.Method("Payment", "InEuro")
 	out, err := f.m.Query(context.Background(), model.QueryCall{Type: ti.Ref, Query: mi.Ref, Args: env.a.Record(0), Arena: env.a,
@@ -143,9 +145,10 @@ func TestAggregateValueField(t *testing.T) {
 func TestAggregateStream(t *testing.T) {
 	f := load(t, "testdata/analytics", "")
 	env := &aggEnv{memEnv: f.env, s: f.s, ra: model.NewArena()}
-	ev := f.s.Type(f.typ("Ride")).Method("completed").Ref
+	ride := f.typ("Ride")
+	ev := f.s.Type(ride).Method("completed").Ref
 	for i := range 150 {
-		env.rows = append(env.rows, agg.Row{Event: ev, ID: f.id("Ride", byte(i)), At: f.now.AddDate(0, 0, -i), Position: int64(i + 1),
+		env.rows = append(env.rows, agg.Row{Type: ride, Event: ev, ID: f.id("Ride", byte(i)), At: f.now.AddDate(0, 0, -i), Position: int64(i + 1),
 			Args: []model.Value{f.enum("Class", "economy"), model.Decimal(dec.MustParse("2.00")), model.Int(0)}})
 	}
 	ti, mi := f.s.Method("Ride", "Export")

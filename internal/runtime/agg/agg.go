@@ -22,6 +22,7 @@ import (
 // Row is an analytics row: an event of an entity in the arena of its
 // store.
 type Row struct {
+	Type     model.TypeRef // the entity's type: a store may keep several types' rows together
 	Event    model.MethodRef
 	ID       model.Value
 	At       time.Time // the time of the unit of work
@@ -47,6 +48,9 @@ func Compute(a *model.Arena, s *model.Schema, spec *model.AggSpec, ra *model.Are
 	}
 	var err error
 	rows(func(r *Row) bool {
+		if r.Type != spec.Type {
+			return true
+		}
 		if spec.Event != model.AllEvents && r.Event != spec.Event {
 			return true
 		}
