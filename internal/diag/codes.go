@@ -424,6 +424,9 @@ var (
 	E0907 = errorSpec("E0907",
 		"@personal is @sensitive",
 		"@personal is now @sensitive: the same encryption with the subject's key, for any sensitive data (personal data, tokens, secrets)")
+	E0908 = errorSpec("E0908",
+		"sensitive data in an error",
+		"error %s receives sensitive data (%s) in %q: an error goes back to the caller as it is, so say what is wrong without the value")
 )
 
 // E10xx — module and extensions.

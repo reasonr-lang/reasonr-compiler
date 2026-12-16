@@ -28,16 +28,10 @@ aggregate Order
   command(admin) Dispatch()
     Geo.locate(where: address, comment: note)
 
-  command(admin) Check()
-    if note != none
-      badNote(both: (address ?? "") + note)
-
   event placed(who Customer.Id, @sensitive(customer) addr string?, @sensitive text string?)
     customer = who
     address = addr
     note = text
-
-  error badNote(both string)
 
 external Sms
   request send(@sensitive to string)

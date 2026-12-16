@@ -8,14 +8,14 @@ import (
 	"github.com/tycheg/reasonr-compiler/internal/model"
 )
 
-// TestArgSubjects: the personal data subjects of the arguments of requests,
-// notifications and errors are computed by paths from self
-// (RFC §20).
+// TestArgSubjects: the personal data subjects of the arguments of requests
+// and notifications are computed by paths from self (RFC §20); errors carry
+// no sensitive data (E0908).
 func TestArgSubjects(t *testing.T) {
 	f := load(t, "testdata/pii", "")
 	a := f.env.a
 	str := func(s string) model.Value { return a.String(s) }
-	c1, o1, o2 := f.id("Customer", 1), f.id("Order", 1), f.id("Order", 2)
+	c1, o1 := f.id("Customer", 1), f.id("Order", 1)
 	subjects := func(ss []model.ArgSubject, params []model.FieldInfo) string {
 		var out []string
 		for _, s := range ss {
@@ -46,27 +46,6 @@ func TestArgSubjects(t *testing.T) {
 	w = out.Work
 	if got := subjects(w.Requests[0].Subjects, method(w.Requests[0].System, w.Requests[0].Request)); got != "comment=Order:1 where=Customer:1" {
 		t.Errorf("Dispatch request: %s", got)
-	}
-	out.Release()
-
-	ti := f.s.Type(f.typ("Order"))
-	out, err = f.exec("Order", o1, "Check", role("admin"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(out.Errors) != 1 || subjects(out.Errors[0].Subjects, ti.Method("badNote").Params) != "both=Customer:1 both=Order:1" {
-		t.Errorf("error: %+v", out.Errors)
-	}
-	out.Release()
-
-	// A none subject (an order without a customer) is skipped.
-	f.put("Order", o2, map[string]model.Value{"note": str("x")})
-	out, err = f.exec("Order", o2, "Check", role("admin"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := subjects(out.Errors[0].Subjects, ti.Method("badNote").Params); got != "both=Order:2" {
-		t.Errorf("without a customer: %s", got)
 	}
 	out.Release()
 }

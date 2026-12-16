@@ -14,6 +14,17 @@ actor Customer
   command remember(val string)
     return
 
+  command(self) Check(@sensitive phoneNumber string, @sensitive phones list<string>)
+    if !phoneNumber.startsWith("+")
+      badPhone(phone: phoneNumber)  # want "E0908"
+    for p in phones
+      let v = p.trim()
+      if v == ""
+        badPhone(phone: v)  # want "E0908"
+    stored(phoneNumber: phoneNumber)
+
+  error badPhone(phone string)
+
   command(self) Later(@sensitive phoneNumber string)
     let timer = schedule(at: now + 1h, run: remember(val: phoneNumber))  # want "E0903"
     scheduled(timer: timer)

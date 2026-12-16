@@ -17,7 +17,7 @@ import (
 var PII = &Analyzer{
 	Name:  "pii",
 	Doc:   "personal data goes only into personal places of the same subject",
-	Codes: []diag.Code{"E0901", "E0902", "E0903", "E0904", "E0906", "W1020", "W1021"},
+	Codes: []diag.Code{"E0901", "E0902", "E0903", "E0904", "E0906", "E0908", "W1020", "W1021"},
 	Run:   runPII,
 }
 
@@ -28,9 +28,8 @@ type PIIMap struct {
 	Flows   []Flow        // where personal values go
 	Forgets []Forget      // where subjects are forgotten
 	// Sites are the personal data subjects in the arguments of external
-	// requests, notifications and errors of commands and reactions (RFC §20.2,
-	// rule 7): the engine encrypts these arguments with them
-	// in the outbox and in responses by key.
+	// requests and notifications of commands and reactions (RFC §20.2,
+	// rule 7): the engine encrypts these arguments with them in the outbox.
 	Sites map[*ast.CallExpr][]SiteSubject
 }
 
@@ -61,7 +60,6 @@ const (
 	FlowUpsert                       // a projection field
 	FlowNotification                 // a notification argument
 	FlowResult                       // a query result
-	FlowError                        // an error argument
 )
 
 // Flow is a personal data flow: in member Member of type In, a value with
@@ -346,14 +344,14 @@ func (p *piiPass) call(x *ast.CallExpr, inCommand bool, cmd *ast.CommandDecl) {
 		}
 		return
 	case c.Kind == sema.CallMethod && c.Method.Kind == types.Error:
-		// Errors are not sinks either, but they go into the response by retry key.
+		// An error goes back to the caller as it is: in the answer, on the
+		// screen, in the log; sensitive data never goes there (E0908).
 		if x.Args == nil {
 			return
 		}
 		for _, a := range x.Args.Args {
 			if l := p.label(a.Value); a.Name != nil && len(l) > 0 {
-				p.flow(l, FlowError, target+"."+c.Method.Name, a.Name.Name, a.Value)
-				p.site(x, a.Name.Name, l)
+				p.Report(diag.E0908, rangeOf(a.Value), target+"."+c.Method.Name, l.String(), a.Name.Name)
 			}
 		}
 		return
