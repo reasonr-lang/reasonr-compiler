@@ -154,6 +154,9 @@ func (m *Model) Test() bool { return m.test }
 // Schema is the storage and API schema of the model (RFC §30.5).
 func (m *Model) Schema() *Schema { return m.bc.Schema }
 
+// Rollups builds the templates of the model's rollups (plan 0047, A7).
+func (m *Model) Rollups(ctx context.Context, a *Arena) ([]RollupSpec, error) { return m.mach.Rollups(ctx, a) }
+
 // Execute runs a command and returns its unit of work (RFC §30.2).
 func (m *Model) Execute(ctx context.Context, call CommandCall, env Env) (*Outcome, error) {
 	return m.mach.Execute(ctx, call, env)
