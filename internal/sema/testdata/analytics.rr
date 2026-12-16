@@ -43,6 +43,12 @@ aggregate Ride
   query(admin) Arity() Bad
     return [Ride.completed].select(Bad(n: count(amount)))  # want "E1705"
 
+  query(admin) StreamPaged(pageReq PageRequest) stream<Bad>
+    return [Ride.completed].group(c: classCode).page(pageReq).select(Bad(n: count()))  # want "E1706"
+
+  query(admin) StreamComputed() stream<Bad>
+    return [Ride.completed].group(c: classCode).select(Bad(n: count() + 1))  # want "E1706"
+
   query(admin) Unbounded() list<Bad>
     return [Ride.completed].group(c: classCode).select(Bad(n: count()))  # want "E1706"
 

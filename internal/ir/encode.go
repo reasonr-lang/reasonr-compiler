@@ -452,6 +452,14 @@ func (e *encoder) agg(s *AggSpec) {
 	e.int(int64(s.Page))
 	e.int(int64(s.Limit))
 	e.bool(s.Totals)
+	e.bool(s.Stream)
+	if s.Stream {
+		e.str(s.Row)
+		e.uint(uint64(len(s.Shape)))
+		for _, x := range s.Shape {
+			e.int(int64(x))
+		}
+	}
 }
 
 func (d *decoder) agg() *AggSpec {
@@ -488,5 +496,12 @@ func (d *decoder) agg() *AggSpec {
 	s.Page = Operand(d.int32())
 	s.Limit = Operand(d.int32())
 	s.Totals = d.bool()
+	if s.Stream = d.bool(); s.Stream {
+		s.Row = d.str()
+		n = d.count()
+		for i := 0; i < n; i++ {
+			s.Shape = append(s.Shape, int(d.int32()))
+		}
+	}
 	return s
 }

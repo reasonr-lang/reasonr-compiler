@@ -29,6 +29,11 @@ type Agg struct {
 	Page   uint32 // the PageRequest register or NoReg
 	Limit  uint32 // the limit register or NoReg
 	Totals bool
+	// Stream: the groups go to the call's sink as records of type Row, field
+	// i from the group's value Shape[i] (-1: the field's default).
+	Stream bool
+	Row    model.TypeRef
+	Shape  []int32
 }
 
 // AggNode is an expression node.
@@ -91,6 +96,14 @@ func (w *writer) aggs(list []Agg) {
 		w.uint(uint64(a.Page))
 		w.uint(uint64(a.Limit))
 		w.bool(a.Totals)
+		w.bool(a.Stream)
+		if a.Stream {
+			w.uint(uint64(a.Row))
+			w.uint(uint64(len(a.Shape)))
+			for _, x := range a.Shape {
+				w.int(int64(x))
+			}
+		}
 	}
 }
 
@@ -120,6 +133,12 @@ func (r *reader) aggs() []Agg {
 		a.Page = r.u32()
 		a.Limit = r.u32()
 		a.Totals = r.bool()
+		if a.Stream = r.bool(); a.Stream {
+			a.Row = model.TypeRef(r.u32())
+			for range r.count(1) {
+				a.Shape = append(a.Shape, r.i32())
+			}
+		}
 		out = append(out, a)
 	}
 	return out

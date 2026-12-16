@@ -72,6 +72,9 @@ type (
 	Map struct{ Key, Elem Type }
 	// Page — page<T>.
 	Page struct{ Elem Type }
+	// Stream — stream<T>: a query's answer of as many items as an
+	// aggregate search has groups, sent in chunks (plan 0047).
+	Stream struct{ Elem Type }
 	// Enum is an enum.
 	Enum struct{ Decl *Decl }
 	// Value is a value object.
@@ -118,6 +121,7 @@ func (*List) typ()     {}
 func (*Set) typ()      {}
 func (*Map) typ()      {}
 func (*Page) typ()     {}
+func (*Stream) typ()   {}
 func (*Enum) typ()     {}
 func (*Value) typ()    {}
 func (*ID) typ()       {}
@@ -139,6 +143,7 @@ func (t *List) String() string     { return "list<" + t.Elem.String() + ">" }
 func (t *Set) String() string      { return "set<" + t.Elem.String() + ">" }
 func (t *Map) String() string      { return "map<" + t.Key.String() + ", " + t.Elem.String() + ">" }
 func (t *Page) String() string     { return "page<" + t.Elem.String() + ">" }
+func (t *Stream) String() string   { return "stream<" + t.Elem.String() + ">" }
 func (t *Enum) String() string     { return t.Decl.Name }
 func (t *Value) String() string    { return t.Decl.Name }
 func (t *ID) String() string       { return t.Owner.Name + ".Id" }

@@ -558,6 +558,9 @@ type MethodInfo struct {
 	Access []Access    `json:"access,omitempty"` // any of the conditions; none for private methods
 	Params []FieldInfo `json:"params,omitempty"`
 	Result *Type       `json:"result,omitempty"` // query, rule, value method
+	// Stream: the query answers stream<Result> (plan 0047), its items sent
+	// in chunks to the call's sink as the store reads the groups.
+	Stream bool `json:"stream,omitempty"`
 	// TimeoutParam is the number of the timeout parameter (Timer.Id) of a
 	// request from 1: its timer is the delivery deadline (RFC §18); 0 means
 	// the request has no deadline.

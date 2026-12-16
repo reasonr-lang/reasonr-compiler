@@ -23,6 +23,9 @@ func identical(a, b types.Type) bool {
 	case *types.Page:
 		b, ok := b.(*types.Page)
 		return ok && identical(a.Elem, b.Elem)
+	case *types.Stream:
+		b, ok := b.(*types.Stream)
+		return ok && identical(a.Elem, b.Elem)
 	case *types.Enum:
 		b, ok := b.(*types.Enum)
 		return ok && a.Decl == b.Decl

@@ -71,6 +71,9 @@ func (r *run) aggregate(f *bytecode.Func, s *bytecode.Site, regs []model.Value) 
 			return model.None, fmt.Errorf("%w: limit %d", ErrLimit, spec.Limit)
 		}
 	}
+	if t.Stream {
+		return r.aggregateStream(t, spec)
+	}
 	rows, err := ae.Aggregate(r.ctx, r.a, spec)
 	if err != nil {
 		return model.None, fmt.Errorf("Env.Aggregate: %w", err)
@@ -115,4 +118,52 @@ func (r *run) callerZone() model.Value {
 		return r.a.String(z)
 	}
 	return r.a.String("UTC")
+}
+
+// aggregateStream runs a stream's search (plan 0047): each group becomes an
+// item of the template's Row, sent to the call's sink in the chunk's arena;
+// without a sink (a test step) the items are the result, a list.
+func (r *run) aggregateStream(t *bytecode.Agg, spec *model.AggSpec) (model.Value, error) {
+	spec.Stream = true
+	collect := r.stream == nil
+	m := r.a.Mark()
+	item := func(ga *model.Arena, g model.Value) model.Value {
+		elems := ga.Elems(g)
+		im := ga.Mark()
+		for _, si := range t.Shape {
+			if si < 0 || int(si) >= len(elems) {
+				ga.Push(model.None)
+				continue
+			}
+			ga.Push(elems[si])
+		}
+		return ga.End(model.KindRecord, t.Row, im)
+	}
+	emit := func(ga *model.Arena, g model.Value) error {
+		it := item(ga, g)
+		if collect {
+			r.a.Push(r.a.Copy(ga, it))
+			return nil
+		}
+		return r.stream(ga, it)
+	}
+	var err error
+	if se, ok := r.env.(model.StreamEnv); ok {
+		err = se.AggregateStream(r.ctx, r.a, spec, emit)
+	} else {
+		var rows model.AggRows
+		rows, err = r.env.(model.AnalyticsEnv).Aggregate(r.ctx, r.a, spec)
+		if err == nil && rows.Groups.Kind == model.KindList {
+			for _, g := range r.a.Elems(rows.Groups) {
+				if err = emit(r.a, g); err != nil {
+					break
+				}
+			}
+		}
+	}
+	if err != nil {
+		r.a.Drop(m)
+		return model.None, fmt.Errorf("Env.AggregateStream: %w", err)
+	}
+	return r.a.End(model.KindList, 0, m), nil
 }

@@ -25,6 +25,7 @@ type run struct {
 	self    model.Value // the id of the root command's entity (self access)
 	now     model.Value
 	errors  []model.BusinessError
+	stream  func(a *model.Arena, item model.Value) error // a stream query's sink (plan 0047); nil — the items are its result
 	stack   []model.Value
 	args    []model.Value // the arguments of a nested call
 	params  []model.Value // the arguments of the call from outside

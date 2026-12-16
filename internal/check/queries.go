@@ -111,6 +111,8 @@ func checkResult(pass *Pass, q *ast.QueryDecl, t types.Type) {
 		inner = r.Elem
 	case *types.List:
 		inner = r.Elem
+	case *types.Stream:
+		inner = r.Elem
 	}
 	if _, ok := inner.(*types.Value); ok {
 		return

@@ -349,6 +349,9 @@ func irType(t types.Type) *ir.Type {
 		return &ir.Type{Kind: ir.TMap, Key: irType(t.Key), Elem: irType(t.Elem)}
 	case *types.Page:
 		return &ir.Type{Kind: ir.TPage, Elem: irType(t.Elem)}
+	case *types.Stream:
+		// The stream's items go to the call's sink; the query returns none of them.
+		return &ir.Type{Kind: ir.TList, Elem: irType(t.Elem)}
 	case *types.Enum:
 		return &ir.Type{Kind: ir.TEnum, Name: t.Decl.Name}
 	case *types.Value:

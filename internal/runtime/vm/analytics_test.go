@@ -137,3 +137,39 @@ func TestAggregateValueField(t *testing.T) {
 		t.Errorf("got %s, want %s", got, want)
 	}
 }
+
+// TestAggregateStream: a stream's items go to the call's sink, one per
+// group; without a sink they are the result.
+func TestAggregateStream(t *testing.T) {
+	f := load(t, "testdata/analytics", "")
+	env := &aggEnv{memEnv: f.env, s: f.s, ra: model.NewArena()}
+	ev := f.s.Type(f.typ("Ride")).Method("completed").Ref
+	for i := range 150 {
+		env.rows = append(env.rows, agg.Row{Event: ev, ID: f.id("Ride", byte(i)), At: f.now.AddDate(0, 0, -i), Position: int64(i + 1),
+			Args: []model.Value{f.enum("Class", "economy"), model.Decimal(dec.MustParse("2.00")), model.Int(0)}})
+	}
+	ti, mi := f.s.Method("Ride", "Export")
+	var n int
+	out, err := f.m.Query(context.Background(), model.QueryCall{Type: ti.Ref, Query: mi.Ref, Args: env.a.Record(0), Arena: env.a,
+		Caller: f.caller(role("admin")), Now: f.now, Stream: func(a *model.Arena, item model.Value) error {
+			n++
+			if got := a.Elems(item)[2].Int(); got != 1 {
+				t.Errorf("rides %d", got)
+			}
+			return nil
+		}}, env)
+	if err != nil || len(out.Errors) > 0 {
+		t.Fatal(err, out)
+	}
+	if n != 150 {
+		t.Errorf("%d items, want 150 — more than a page's 100", n)
+	}
+	out, err = f.m.Query(context.Background(), model.QueryCall{Type: ti.Ref, Query: mi.Ref, Args: env.a.Record(0), Arena: env.a,
+		Caller: f.caller(role("admin")), Now: f.now}, env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := out.Arena.Len(out.Result); got != 150 {
+		t.Errorf("collected %d items", got)
+	}
+}

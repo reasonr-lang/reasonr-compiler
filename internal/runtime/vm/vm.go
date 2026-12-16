@@ -278,6 +278,7 @@ func (m *Machine) query(ctx context.Context, call model.QueryCall, env model.Env
 	}
 	r := m.start(ctx, env, call.Caller, call.Arena, call.Now)
 	defer r.finish()
+	r.stream = call.Stream
 	mi := &m.schema.Type(call.Type).Methods[call.Query]
 	result := model.None
 	if !r.allowed(mi, model.None) {

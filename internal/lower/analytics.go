@@ -85,6 +85,11 @@ func (f *fn) aggSearch(x *ast.SearchExpr) ir.Operand {
 	if x.Limit != nil {
 		spec.Limit = f.expr(x.Limit)
 	}
+	if s.Stream {
+		// The items go to the call's sink as the store reads the groups.
+		spec.Stream, spec.Row, spec.Shape = true, s.Row.Name, s.Shape
+		return f.value(irType(f.typeOf(x)), ir.Instr{Op: ir.OpAgg, Agg: spec})
+	}
 	found := &ir.Type{Kind: ir.TList, Elem: groupRow}
 	if x.Page != nil {
 		found = &ir.Type{Kind: ir.TPage, Elem: groupRow}

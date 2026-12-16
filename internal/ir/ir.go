@@ -206,6 +206,12 @@ type AggSpec struct {
 	Page   Operand // NoOperand when absent
 	Limit  Operand // NoOperand when absent
 	Totals bool    // no .group: one value, the totals
+	// Stream: the groups go to the call's sink as items of value type Row,
+	// each field from the group's key or aggregate Shape[i] (-1: its
+	// default) (plan 0047, A5).
+	Stream bool
+	Row    string
+	Shape  []int
 }
 
 // AggNode is an expression node: Op is model.AggOp's name ("column", "+",

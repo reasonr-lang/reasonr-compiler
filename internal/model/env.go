@@ -103,6 +103,10 @@ type QueryCall struct {
 	Arena  *Arena
 	Caller Caller
 	Now    time.Time
+	// Stream gets the items of a query that answers stream<T> (plan 0047)
+	// as the store reads the groups, each in arena a, valid until it
+	// returns; nil — the items are the query's result, a list.
+	Stream func(a *Arena, item Value) error
 }
 
 // Env is the interpreter's access to data; every engine implements it (RFC

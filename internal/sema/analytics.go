@@ -28,6 +28,13 @@ type AggSearch struct {
 	Aggs    []*AggCall
 	// Totals: no .group, the search is one value — the totals.
 	Totals bool
+	// Stream: the query answers stream<Row> (A5); Row is the select's
+	// value type and Shape, for each of its fields, the group's key
+	// (its number) or aggregate (the keys' count plus its number), -1 —
+	// the field's default.
+	Stream bool
+	Row    *types.Decl
+	Shape  []int
 }
 
 // AggColumn is a column of an aggregate search's rows.
@@ -140,11 +147,14 @@ func (b *body) aggSearch(x *ast.SearchExpr) types.Type {
 	if x.Limit != nil {
 		b.check(x.Limit, tInt)
 	}
+	_, s.Stream = b.result.(*types.Stream)
 	switch {
 	case s.Totals && (x.Page != nil || x.Limit != nil || len(x.Sort) > 0 || x.Having != nil):
 		b.c.bag.Add(diag.E1706, rangeOf(x), diag.Message{Format: "without .group an aggregate search is one value, the totals: .having, .sort, .page and .limit need .group"})
-	case !s.Totals && x.Page == nil && x.Limit == nil:
-		b.c.bag.Add(diag.E1706, rangeOf(x), diag.Message{Format: "a grouped report is read in pages: .page(pageReq), or .limit(n) for a top of at most 100 groups"})
+	case s.Stream && (s.Totals || x.Page != nil || x.Limit != nil):
+		b.c.bag.Add(diag.E1706, rangeOf(x), diag.Message{Format: "a stream answers every group of a grouped report: .group without .page and .limit"})
+	case !s.Totals && !s.Stream && x.Page == nil && x.Limit == nil:
+		b.c.bag.Add(diag.E1706, rangeOf(x), diag.Message{Format: "a grouped report is read in pages: .page(pageReq), .limit(n) for a top of at most 100 groups, or as a stream: the query returns stream<Row>"})
 	}
 	if x.Select == nil {
 		b.c.bag.Add(diag.E1706, rangeOf(x), diag.Message{Format: "an aggregate search builds its value with .select: .select(Row(day: day, rides: count()))"})
@@ -153,6 +163,10 @@ func (b *body) aggSearch(x *ast.SearchExpr) types.Type {
 	elem := b.expr(x.Select, nil)
 	if types.IsInvalid(elem) {
 		return invalid
+	}
+	if s.Stream {
+		b.streamShape(s, x.Select)
+		return &types.Stream{Elem: elem}
 	}
 	switch {
 	case s.Totals:
@@ -584,4 +598,56 @@ func (b *body) computable(x ast.Expr) {
 		}
 	}
 	b.c.bag.Add(diag.E1702, rangeOf(x), b.c.quote(x), diag.Message{Format: "over a row the stores compute columns, values of the query, arithmetic, comparisons, &&, ||, !, ??, in, the time buckets (dateIn, hourIn, weekIn, monthIn) and string(x)"})
+}
+
+// streamShape checks a stream's select: a value object built of the
+// group's keys and aggregates alone, as the engine builds each item while
+// it reads the groups (no query runs per item).
+func (b *body) streamShape(s *AggSearch, x ast.Expr) {
+	bad := func(n ast.Node) {
+		b.c.bag.Add(diag.E1706, rangeOf(n), diag.Message{Format: "a stream's item is a value built of the group's keys and aggregates: Row(day: day, rides: count())"})
+	}
+	call, ok := x.(*ast.CallExpr)
+	c := b.c.info.Calls[call]
+	if !ok || c == nil || c.Kind != CallConstruct || c.Decl.Kind != types.ValueDecl {
+		bad(x)
+		return
+	}
+	s.Row = c.Decl
+	s.Shape = make([]int, len(c.Decl.Fields))
+	for i := range s.Shape {
+		s.Shape[i] = -1
+	}
+	for _, a := range call.Args.Args {
+		if a.Name == nil {
+			bad(a.Value)
+			continue
+		}
+		fi := -1
+		for i, f := range c.Decl.Fields {
+			if f.Name == a.Name.Name {
+				fi = i
+			}
+		}
+		if fi < 0 {
+			continue
+		}
+		switch v := a.Value.(type) {
+		case *ast.Ident:
+			if o := b.c.info.Uses[v]; o != nil && o.Kind == ObjAggKey {
+				for _, k := range s.Keys {
+					if k.Name == v.Name {
+						s.Shape[fi] = k.Index
+					}
+				}
+				continue
+			}
+		case *ast.CallExpr:
+			if ag := b.c.info.AggCalls[v]; ag != nil {
+				s.Shape[fi] = len(s.Keys) + ag.Index
+				continue
+			}
+		}
+		bad(a.Value)
+	}
 }

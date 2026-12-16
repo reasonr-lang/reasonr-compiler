@@ -147,6 +147,8 @@ type AggSpec struct {
 	Size   int
 	Cursor Value // a page's cursor: string or None
 	Limit  int   // without Page; 0 with Totals
+	// Stream: every group, read in chunks (stream<T>); no limit of 100.
+	Stream bool
 }
 
 // AggRows are an aggregate search's groups: each a record of its keys,
@@ -160,4 +162,11 @@ type AggRows struct {
 // without it fails such a query with "not available here".
 type AnalyticsEnv interface {
 	Aggregate(ctx context.Context, a *Arena, s *AggSpec) (AggRows, error)
+}
+
+// StreamEnv is an AnalyticsEnv that reads a stream's groups in chunks:
+// fn gets each group in an arena of the chunk, valid until it returns, so
+// memory stays the same however many groups there are.
+type StreamEnv interface {
+	AggregateStream(ctx context.Context, a *Arena, s *AggSpec, fn func(ga *Arena, group Value) error) error
 }

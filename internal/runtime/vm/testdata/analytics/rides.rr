@@ -35,6 +35,12 @@ aggregate Ride
       .page(pageReq)
       .select(DayClassRow(day: day, classCode: classCode, rides: count(), fares: sum(amount), late: count(if: minutesLate > 5), avgFare: avg(amount)))
 
+  ## Every day and class, for a download
+  query(admin) Export() stream<DayClassRow>
+    return [Ride.completed]
+      .group(day: committedAt.dateIn(zone"UTC"), classCode: classCode)
+      .select(DayClassRow(day: day, classCode: classCode, rides: count(), fares: sum(amount), late: count(if: minutesLate > 5), avgFare: avg(amount)))
+
   query(admin) All() Totals
     return [Ride.completed].select(Totals(rides: count(), fares: sum(amount)))
 

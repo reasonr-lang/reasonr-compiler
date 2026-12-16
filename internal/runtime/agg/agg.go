@@ -136,7 +136,7 @@ func Compute(a *model.Arena, s *model.Schema, spec *model.AggSpec, ra *model.Are
 		size = min(size, spec.Size)
 	case spec.Limit > 0:
 		size = min(size, spec.Limit)
-	case !spec.Totals && size > 100:
+	case !spec.Totals && !spec.Stream && size > 100:
 		return model.AggRows{}, fmt.Errorf("%w: %d groups, at most 100 in an answer", ErrLimit, size)
 	}
 	next := model.None

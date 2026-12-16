@@ -78,6 +78,15 @@ func (fg *fgen) agg(spec *ir.AggSpec) (uint32, error) {
 	for _, k := range spec.Sort {
 		out.Sort = append(out.Sort, model.AggSortKey{Agg: k.Agg, Index: k.Index, Desc: k.Desc})
 	}
+	if spec.Stream {
+		out.Stream = true
+		if out.Row, err = g.typeRef(spec.Row); err != nil {
+			return 0, err
+		}
+		for _, x := range spec.Shape {
+			out.Shape = append(out.Shape, int32(x))
+		}
+	}
 	fg.out.Aggs = append(fg.out.Aggs, out)
 	return uint32(len(fg.out.Aggs) - 1), nil
 }

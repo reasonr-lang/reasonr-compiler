@@ -10,7 +10,7 @@ import (
 )
 
 // generics are the built-in generic types and the number of their arguments.
-var generics = map[string]int{"list": 1, "set": 1, "page": 1, "map": 2}
+var generics = map[string]int{"list": 1, "set": 1, "page": 1, "stream": 1, "map": 2}
 
 var (
 	noteNotType    = "%q is declared here, but it is %s, not a value type"
@@ -85,6 +85,8 @@ func (c *checker) resolve(t ast.TypeExpr) types.Type {
 			return &types.Set{Elem: args[0]}
 		case "page":
 			return &types.Page{Elem: args[0]}
+		case "stream":
+			return &types.Stream{Elem: args[0]}
 		}
 		return &types.Map{Key: args[0], Elem: args[1]}
 	case *ast.NamedType:

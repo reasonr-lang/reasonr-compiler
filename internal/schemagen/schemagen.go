@@ -294,6 +294,10 @@ func (g *gen) typ(t types.Type) model.Type {
 		return g.container(model.KindSet, t.Elem)
 	case *types.Page:
 		return g.container(model.KindPage, t.Elem)
+	case *types.Stream:
+		// A stream's items go one by one: the method is marked Stream, its
+		// result the item's type (plan 0047).
+		return g.typ(t.Elem)
 	case *types.Map:
 		out := g.container(model.KindMap, t.Elem)
 		key := g.typ(t.Key)
@@ -457,6 +461,7 @@ func (g *gen) methods(d *types.Decl) []model.MethodInfo {
 		if _, void := m.Result.(*types.Void); !void && m.Result != nil {
 			r := g.typ(m.Result)
 			mi.Result = &r
+			_, mi.Stream = m.Result.(*types.Stream)
 		}
 		mi.Title = sema.Title(m)
 		switch n := m.Node.(type) {
