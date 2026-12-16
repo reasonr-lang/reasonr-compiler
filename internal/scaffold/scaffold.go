@@ -25,7 +25,7 @@ var files embed.FS
 // framework is tagged at each release, the engine's contract and the
 // adapters included, so one version pins them all.
 const (
-	Version     = "v0.7.7"
+	Version     = "v0.7.8"
 	GoVersion   = "1.27.4"
 	NodeVersion = "26.13.1"
 )
