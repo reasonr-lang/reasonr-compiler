@@ -779,3 +779,12 @@ func ComputeRollup(a *model.Arena, s *model.Schema, r *model.RollupSpec, outer *
 		}
 	}, false, named)
 }
+
+// RollupGroups are a rollup's groups over rows: its keys, then its
+// measures, a distinct count's values as a list (A7) — what a store adds
+// to the groups it keeps.
+func RollupGroups(a *model.Arena, s *model.Schema, r *model.RollupSpec, ra *model.Arena, rows func(yield func(*Row) bool)) (model.AggRows, error) {
+	inner := *r.Spec
+	inner.Stream, inner.Page, inner.Limit, inner.Totals = true, false, 0, false
+	return compute(a, s, &inner, ra, rows, true, nil)
+}

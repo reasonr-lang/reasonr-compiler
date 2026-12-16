@@ -797,6 +797,13 @@ func AggregateRollup(a *Arena, s *Schema, r *RollupSpec, outer *AggSpec, ra *Are
 	return agg.ComputeRollup(a, s, r, outer, ra, rows)
 }
 
+// AggregateRollupGroups are a rollup's groups over rows: its keys, then its
+// measures, a distinct count's values as a list — what a store adds to the
+// groups it keeps (plan 0047, A7).
+func AggregateRollupGroups(a *Arena, s *Schema, r *RollupSpec, ra *Arena, rows func(yield func(*AggRow) bool)) (AggRows, error) {
+	return agg.RollupGroups(a, s, r, ra, rows)
+}
+
 // RollupSpec is a rollup of a program and Rolluper an interpreter that has
 // them (plan 0047, A7).
 type (
