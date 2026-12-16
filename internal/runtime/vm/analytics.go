@@ -108,3 +108,11 @@ func WeekIn(t time.Time) model.Value {
 
 // MonthIn is the first day of the month of an instant in its zone.
 func MonthIn(t time.Time) model.Value { return model.Date(t.Year(), t.Month(), 1) }
+
+// callerZone is the zone the caller's app sends; UTC when it sends none.
+func (r *run) callerZone() model.Value {
+	if z := r.caller.Zone; z != "" {
+		return r.a.String(z)
+	}
+	return r.a.String("UTC")
+}

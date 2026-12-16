@@ -131,6 +131,9 @@ func (r *run) arguments(key methodKey, params []model.FieldInfo, args model.Reco
 		if v.Kind == model.KindNone && i < len(defaults) {
 			v = defaults[i] // the default value or none
 		}
+		if v.Kind == model.KindNone && p.CallerZone {
+			v = r.callerZone() // the zone of the caller's app (plan 0047)
+		}
 		path, rule, err := r.validate(v, &p.Type)
 		if err != nil {
 			return nil, false, err

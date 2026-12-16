@@ -40,6 +40,9 @@ type Info struct {
 	// aggregates.
 	AggSearches map[*ast.SearchExpr]*AggSearch
 	AggCalls    map[*ast.CallExpr]*AggCall
+	// CallerZone are the query parameters whose default is callerZone, the
+	// zone of the caller's app (plan 0047).
+	CallerZone map[*types.Var]bool
 	// RoleNames are the role names.
 	RoleNames map[*ast.RoleDecl]string
 	// Features are the feature flags by full name ("Ordering.tips"; "tips"
@@ -163,6 +166,7 @@ func Check(p *module.Program) (*Info, []*diag.Diagnostic) {
 		Access:       map[*ast.Ident]Access{},
 		Owner:        map[ast.Member]*types.Decl{},
 		Defaults:     map[*types.Var]constant.Value{},
+		CallerZone:   map[*types.Var]bool{},
 		Impls:        map[*ast.RequestDecl]*types.Method{},
 		TypeRefs:     map[ast.Expr]*types.Decl{},
 		Names:        map[ast.Expr]string{},

@@ -2,6 +2,7 @@ package vm
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -62,14 +63,14 @@ func TestAggregate(t *testing.T) {
 		}
 		return f.show(out)
 	}
-	got := q(from, to, z, pr(model.None))
+	got := q(from, to, pr(model.None), z)
 	// By day, then by the fares going down: Berlin's day of 23:30Z on the 1st
 	// is the 2nd, so the 2nd's economy has two rides, one late.
 	want := `[[DayClassRow(day: 2026-10-01, classCode: economy, rides: 1, fares: 10, late: 0, avgFare: 10), DayClassRow(day: 2026-10-02, classCode: comfort, rides: 1, fares: 30, late: 0, avgFare: 30)], o:2]`
 	if got != want {
 		t.Errorf("page 1:\n got %s\nwant %s", got, want)
 	}
-	got = q(from, to, z, pr(env.a.String("o:2")))
+	got = q(from, to, pr(env.a.String("o:2")), z)
 	want = `[[DayClassRow(day: 2026-10-02, classCode: economy, rides: 2, fares: 25.5, late: 2, avgFare: 12.75)], none]`
 	if got != want {
 		t.Errorf("page 2:\n got %s\nwant %s", got, want)
@@ -82,5 +83,34 @@ func TestAggregate(t *testing.T) {
 	}
 	if got, want := f.show(out), `Totals(rides: 5, fares: 66.5)`; got != want {
 		t.Errorf("totals: got %s, want %s", got, want)
+	}
+}
+
+// TestCallerZone: a parameter whose default is callerZone takes the zone
+// of the caller's app, UTC without one.
+func TestCallerZone(t *testing.T) {
+	f := load(t, "testdata/analytics", "")
+	env := &aggEnv{memEnv: f.env, s: f.s, ra: model.NewArena()}
+	ev := f.s.Type(f.typ("Ride")).Method("completed").Ref
+	ts, _ := time.Parse(time.RFC3339, "2026-10-01T23:30:00Z")
+	env.rows = append(env.rows, agg.Row{Event: ev, ID: f.id("Ride", 1), At: ts, Position: 1,
+		Args: []model.Value{f.enum("Class", "economy"), model.Decimal(dec.MustParse("1.00")), model.Int(0)}})
+	ti, mi := f.s.Method("Ride", "ByDay")
+	day := func(zone string) string {
+		c := f.caller(role("admin"))
+		c.Zone = zone
+		pr := env.a.End(model.KindPageRequest, 0, func() int { m := env.a.Mark(); env.a.Push(model.Int(5)); env.a.Push(model.None); return m }())
+		out, err := f.m.Query(context.Background(), model.QueryCall{Type: ti.Ref, Query: mi.Ref,
+			Args: env.a.Record(0, model.Date(2026, 9, 30), model.Date(2026, 10, 3), pr), Arena: env.a, Caller: c, Now: f.now}, env)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f.show(out)
+	}
+	if got := day(""); !strings.Contains(got, "day: 2026-10-01") {
+		t.Errorf("UTC: %s", got)
+	}
+	if got := day("Europe/Berlin"); !strings.Contains(got, "day: 2026-10-02") {
+		t.Errorf("Berlin: %s", got)
 	}
 }

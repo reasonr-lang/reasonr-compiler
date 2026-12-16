@@ -27,7 +27,7 @@ aggregate Ride
     status = "completed"
 
   ## Completed rides and fares by day and class
-  query(admin) ByDay(from date, to date, z zone, pageReq PageRequest) page<DayClassRow>
+  query(admin) ByDay(from date, to date, pageReq PageRequest, z zone = callerZone) page<DayClassRow>
     return [Ride.completed]
       .where(committedAt >= from.at(time"00:00", z) && committedAt < to.addDays(1).at(time"00:00", z))
       .group(day: committedAt.dateIn(z), classCode: classCode)

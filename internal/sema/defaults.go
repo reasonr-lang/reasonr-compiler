@@ -38,6 +38,14 @@ func (c *checker) checkDefaults(td *types.Decl) {
 	for _, m := range td.Methods {
 		for _, p := range m.Params {
 			if prm, ok := p.Node.(*ast.Param); ok && prm.Default != nil {
+				if id, ok := prm.Default.(*ast.Ident); ok && id.Name == "callerZone" && m.Kind == types.Query {
+					// The zone of the caller's app (plan 0047): its value comes with the call.
+					if !isBasic(types.Unwrap(p.Type), types.Zone) {
+						c.bag.Add(diag.E0202, rangeOf(id), p.Type.String(), "zone")
+					}
+					c.info.CallerZone[p] = true
+					continue
+				}
 				c.constDefault(prm.Default, p.Type)
 				if v, ok := constant.Eval(prm.Default, &constEnv{c: c}); ok {
 					c.info.Defaults[p] = v

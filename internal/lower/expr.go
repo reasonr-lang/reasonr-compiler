@@ -131,6 +131,8 @@ func (f *fn) ident(id *ast.Ident) ir.Operand {
 			return f.value(ir.Basic(ir.TBool), ir.Instr{Op: ir.OpHasErrors})
 		case "after":
 			return f.value(irType(o.Type), ir.Instr{Op: ir.OpAfter})
+		case "callerZone":
+			return f.value(irType(o.Type), ir.Instr{Op: ir.OpIntrinsic, Sym: "callerZone"})
 		}
 	}
 	panic("lower: the name is not lowered: " + id.Name)

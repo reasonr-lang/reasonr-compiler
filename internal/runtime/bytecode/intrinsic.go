@@ -63,7 +63,7 @@ func buildIntrinsics() []string {
 	// Analytics (plan 0047): the week's and the month's buckets, an aggregate
 	// search by its template (Site.Method), a group's key or aggregate
 	// (Site.Method).
-	out = append(out, "ts.weekIn", "ts.monthIn", "agg", "agg.get")
+	out = append(out, "ts.weekIn", "ts.monthIn", "agg", "agg.get", "callerZone")
 	for i, name := range out {
 		intrinsicIndex[name] = int32(i)
 	}
@@ -114,6 +114,7 @@ func buildSigs() []Sig {
 		"ts.weekIn":   {Args: []model.Kind{ts, model.KindString}}, "ts.monthIn": {Args: []model.Kind{ts, model.KindString}},
 		"agg":         {Args: []model.Kind{}},
 		"agg.get":     {Args: []model.Kind{model.KindRecord}},
+		"callerZone":  {Args: []model.Kind{}},
 		"file":        {Args: []model.Kind{model.KindString, model.KindString, model.KindBigint}},
 		"pageRequest": {Args: []model.Kind{model.KindInt, any}}, // the size and the cursor or none
 		"file.id":     {Args: []model.Kind{model.KindString}}, "file.name": {Args: []model.Kind{model.KindString}},

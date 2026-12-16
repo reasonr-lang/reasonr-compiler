@@ -344,6 +344,7 @@ func (g *gen) param(owner *types.Decl, i int, p *types.Var) model.FieldInfo {
 	if v, ok := g.info.Defaults[p]; ok {
 		out.Default = g.literal(v, p.Type)
 	}
+	out.CallerZone = g.info.CallerZone[p]
 	if n, ok := p.Node.(*ast.Param); ok && n.Was != nil {
 		out.WasName = n.Was.Name
 	}

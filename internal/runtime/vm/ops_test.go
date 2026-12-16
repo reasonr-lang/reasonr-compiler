@@ -342,8 +342,8 @@ func TestIntrinsics(t *testing.T) {
 		if name == "history" {
 			continue // run.history; the engine's history tests
 		}
-		if name == "agg" || name == "agg.get" {
-			continue // run.aggregate, run.aggGet; TestAggregate
+		if name == "agg" || name == "agg.get" || name == "callerZone" {
+			continue // run.aggregate, run.aggGet, run.callerZone; TestAggregate
 		}
 		if !tested[name] {
 			t.Errorf("built-in function %s is not checked", name)

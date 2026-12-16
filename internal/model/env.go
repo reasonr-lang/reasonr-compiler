@@ -38,6 +38,9 @@ type Caller struct {
 	// Features are the feature flags on for the caller: the engine computes
 	// them once per unit of work (RFC §23.4).
 	Features Features
+	// Zone is the time zone the caller's app sends (its browser's, its
+	// phone's): callerZone in the model (plan 0047); "" — UTC.
+	Zone string
 }
 
 // MaxFeatures is how many feature flags fit into a caller's set.

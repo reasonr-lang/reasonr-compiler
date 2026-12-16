@@ -215,6 +215,10 @@ func (b *body) builtin(id *ast.Ident) *Object {
 	case "caller":
 		t = &types.Caller{}
 		allowed = b.kind == ctxCommand || b.kind == ctxQuery
+	case "callerZone":
+		// The zone of the caller's app: its browser's or its phone's (plan 0047).
+		t = tZone
+		allowed = b.kind == ctxCommand || b.kind == ctxQuery
 	case "stats", "baseline":
 		if !b.perf {
 			return nil

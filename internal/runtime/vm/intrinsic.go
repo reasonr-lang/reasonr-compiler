@@ -226,6 +226,7 @@ func init() {
 	// the call site (plan 0047).
 	fns["agg"] = func(*run, []model.Value) (model.Value, error) { return model.None, ErrInternal }
 	fns["agg.get"] = func(*run, []model.Value) (model.Value, error) { return model.None, ErrInternal }
+	fns["callerZone"] = func(r *run, _ []model.Value) (model.Value, error) { return r.callerZone(), nil }
 	builtins = make([]builtin, len(bytecode.Intrinsics))
 	for i, name := range bytecode.Intrinsics {
 		f, ok := fns[name]

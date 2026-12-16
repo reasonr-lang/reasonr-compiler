@@ -458,6 +458,9 @@ type FieldInfo struct {
 	Default   *Literal  `json:"default,omitempty"`   // nil: no default value
 	Personal  *Personal `json:"personal,omitempty"`  // nil: a regular field
 	WasName   string    `json:"was,omitempty"`       // for renames
+	// CallerZone: the parameter's default is callerZone, the zone of the
+	// caller's app (plan 0047).
+	CallerZone bool `json:"callerZone,omitempty"`
 	MCP       string    `json:"mcp,omitempty"`       // a parameter's @mcp("…"): its description for an agent
 	Extension string    `json:"extension,omitempty"` // "" for a base field, otherwise an extension field
 	// Inner is an aggregate field with the records of the inner entity of
