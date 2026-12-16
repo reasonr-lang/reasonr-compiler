@@ -85,3 +85,21 @@ projection RiderCard
   id Rider.Id
   rider Rider.Id?                     # want "W1001"
   @sensitive(rider) riderName string?  # want "W1001"
+
+value Contact
+  customer Customer.Id?
+  @sensitive(customer) phone string?
+
+value Loose
+  @sensitive phone string?
+
+aggregate Courier
+  id uuid
+
+  command(admin) Call(contact Contact, loose Loose)
+    Phone.dial(number: contact.phone)  # want "W1021"
+    Phone.dial(number: loose.phone)  # want "W1021" "E0909"
+    Phone.dial(number: Contact(customer: none, phone: "+1").phone)  # want "E0909"
+
+external Phone
+  request dial(@sensitive number string?)

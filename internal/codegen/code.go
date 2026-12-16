@@ -580,11 +580,15 @@ func (fg *fgen) subjects(s bytecode.Site, ss []ir.Subject) ([]bytecode.SiteSubje
 		if err != nil {
 			return nil, err
 		}
+		if x.ID != ir.NoOperand {
+			out[i] = bytecode.SiteSubject{Arg: int32(arg), Type: t, Reg: fg.reg(x.ID)}
+			continue
+		}
 		path, err := fg.g.path(owner, x.Path)
 		if err != nil {
 			return nil, fmt.Errorf("subject %s of argument %s: %w", x.Type, x.Arg, err)
 		}
-		out[i] = bytecode.SiteSubject{Arg: int32(arg), Type: t, Path: path}
+		out[i] = bytecode.SiteSubject{Arg: int32(arg), Type: t, Path: path, Reg: bytecode.NoReg}
 	}
 	return out, nil
 }

@@ -180,17 +180,21 @@ func (f *Func) Format(in Instr) string {
 			fmt.Fprintf(&b, " %s", ops(in.Args))
 		}
 	}
-	b.WriteString(formatSubjects(in.Subjects))
+	b.WriteString(f.formatSubjects(in.Subjects))
 	return b.String()
 }
 
 // formatSubjects prints argument subjects: " subjects(phone: Customer self.customer)".
-func formatSubjects(ss []Subject) string {
+func (f *Func) formatSubjects(ss []Subject) string {
 	if len(ss) == 0 {
 		return ""
 	}
 	items := make([]string, len(ss))
 	for i, s := range ss {
+		if s.ID != NoOperand {
+			items[i] = s.Arg + ": " + s.Type + " " + f.Operand(s.ID)
+			continue
+		}
 		items[i] = s.Arg + ": " + s.Type + " " + strings.Join(append([]string{"self"}, s.Path...), ".")
 	}
 	return " subjects(" + strings.Join(items, ", ") + ")"

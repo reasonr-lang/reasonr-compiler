@@ -89,6 +89,11 @@ func eachOperand(in *Instr, fn func(o *Operand)) {
 	for i := range in.Args {
 		fn(&in.Args[i])
 	}
+	for i := range in.Subjects {
+		if in.Subjects[i].ID != NoOperand {
+			fn(&in.Subjects[i].ID)
+		}
+	}
 	if s := in.Find; s != nil {
 		for i := range s.Where {
 			fn(&s.Where[i].Value)

@@ -427,6 +427,9 @@ var (
 	E0908 = errorSpec("E0908",
 		"sensitive data in an error",
 		"error %s receives sensitive data (%s) in %q: an error goes back to the caller as it is, so say what is wrong without the value")
+	E0909 = errorSpec("E0909",
+		"sensitive data without its subject",
+		"%q receives sensitive data of %s, and the call cannot find whose key encrypts it: let the value hold the subject's id, mark the field @sensitive(<that field>) and read it through a let")
 )
 
 // E10xx — module and extensions.

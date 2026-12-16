@@ -310,7 +310,7 @@ func (r *run) notify(s *bytecode.Site, regs []model.Value, fr *frame) error {
 		return err
 	}
 	r.notifications = append(r.notifications, model.Notification{
-		Owner: s.Type, Name: s.Method, Args: r.argsRecord(s.Args[1:], regs), To: to, Subjects: r.argSubjects(s, fr),
+		Owner: s.Type, Name: s.Method, Args: r.argsRecord(s.Args[1:], regs), To: to, Subjects: r.argSubjects(s, fr, regs),
 	})
 	return nil
 }
@@ -344,11 +344,16 @@ func (r *run) schedule(fr *frame, s *bytecode.Site, regs []model.Value) (model.V
 	if err != nil {
 		return model.None, fmt.Errorf("Env.NewID: %w", err)
 	}
-	r.timers = append(r.timers, model.TimerOp{
+	params := r.m.schema.Type(fr.ent.t).Methods[s.Method].Params
+	op := model.TimerOp{
 		Kind: model.TimerSchedule, ID: id, At: regs[s.Args[0]].Timestamp(),
 		Entity: fr.ent.t, EntityID: fr.ent.id, Command: s.Method, Args: r.argsRecord(s.Args[1:], regs),
-		Subjects: r.paramSubjects(fr, r.m.schema.Type(fr.ent.t).Methods[s.Method].Params),
-	})
+		Subjects: r.paramSubjects(fr, params),
+	}
+	if err := r.subjected(params, op.Args, op.Subjects); err != nil {
+		return model.None, err
+	}
+	r.timers = append(r.timers, op)
 	return id, nil
 }
 
@@ -359,10 +364,34 @@ func (r *run) request(s *bytecode.Site, regs []model.Value, fr *frame) error {
 	if err := limit(len(r.notifications)+len(r.requests), r.m.limits.Messages, "notifications and external requests"); err != nil {
 		return err
 	}
-	r.requests = append(r.requests, model.ExternalRequest{
+	rq := model.ExternalRequest{
 		System: s.Type, Request: s.Method, Args: r.argsRecord(s.Args, regs), Key: r.requestKey(),
-		Subjects: r.argSubjects(s, fr),
-	})
+		Subjects: r.argSubjects(s, fr, regs),
+	}
+	if err := r.subjected(r.m.schema.Type(s.Type).Methods[s.Method].Params, rq.Args, rq.Subjects); err != nil {
+		return err
+	}
+	r.requests = append(r.requests, rq)
+	return nil
+}
+
+// subjected checks that every sensitive argument with a value has a
+// subject: the store encrypts it in the outbox with the subject's key, and
+// a value without one cannot be stored (ErrNoSubject), in every store.
+func (r *run) subjected(params []model.FieldInfo, args model.Record, subjects []model.ArgSubject) error {
+	vals := r.a.Elems(args.Value())
+	for i := range params {
+		if params[i].Personal == nil || i >= len(vals) || vals[i].Kind == model.KindNone {
+			continue
+		}
+		found := false
+		for _, s := range subjects {
+			found = found || s.Arg == i
+		}
+		if !found {
+			return fmt.Errorf("%w: %s", ErrNoSubject, params[i].Name)
+		}
+	}
 	return nil
 }
 
@@ -405,15 +434,22 @@ func (r *run) requestKey() model.Value {
 }
 
 // argSubjects computes the personal data subjects of arguments by the paths
-// from self (RFC §20). A subject with id none is
-// skipped: the argument holds no data of it.
-func (r *run) argSubjects(s *bytecode.Site, fr *frame) []model.ArgSubject {
+// from self or from the registers that hold them (a value from a query,
+// RFC §20). A subject with id none is skipped: the argument holds no data
+// of it.
+func (r *run) argSubjects(s *bytecode.Site, fr *frame, regs []model.Value) []model.ArgSubject {
 	if len(s.Subjects) == 0 || fr.ent == nil {
 		return nil
 	}
 	var out []model.ArgSubject
 	for _, ss := range s.Subjects {
-		if id := r.subjectAt(fr, ss.Path); id.Kind == model.KindID {
+		var id model.Value
+		if ss.Reg != bytecode.NoReg {
+			id = regs[ss.Reg]
+		} else {
+			id = r.subjectAt(fr, ss.Path)
+		}
+		if id.Kind == model.KindID {
 			out = append(out, model.ArgSubject{Arg: int(ss.Arg), Subject: model.Subject{Type: ss.Type, ID: id}})
 		}
 	}

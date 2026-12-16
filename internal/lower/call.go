@@ -225,9 +225,46 @@ func (f *fn) subjects(x *ast.CallExpr) []ir.Subject {
 	}
 	out := make([]ir.Subject, len(ss))
 	for i, s := range ss {
-		out[i] = ir.Subject{Arg: s.Arg, Type: s.Subject.Name, Path: s.Path}
+		out[i] = ir.Subject{Arg: s.Arg, Type: s.Subject.Name, Path: s.Path, ID: ir.NoOperand}
+		if s.Of != nil {
+			out[i].Path, out[i].ID = nil, f.subjectID(s.Of, s.Path)
+		}
 	}
 	return out
+}
+
+// subjectID reads the subject's id from the fields of the value or record
+// of at path: who.member for who.email of @sensitive(member) email.
+func (f *fn) subjectID(of ast.Expr, path []string) ir.Operand {
+	v := f.unnarrowed(of)
+	t := f.typeOf(of)
+	_, optional := t.(*types.Optional)
+	for _, name := range path {
+		recv := types.Unwrap(t)
+		elem := irPropType(recv, name, nil)
+		op := ir.OpValGet
+		var next types.Type
+		switch r := recv.(type) {
+		case *types.Record:
+			op = ir.OpRecGet
+			if name == "id" {
+				next = r.Owner.ID
+			} else {
+				next = r.Owner.Field(name).Type
+			}
+		case *types.Value:
+			next = r.Decl.Field(name).Type
+		}
+		if _, ok := next.(*types.Optional); ok {
+			optional = true
+		}
+		if optional {
+			elem = ir.Optional(elem)
+		}
+		v = f.value(elem, ir.Instr{Op: op, Sym: name, Args: []ir.Operand{v}})
+		t = next
+	}
+	return v
 }
 
 // defaultOf is the value of an omitted argument: "= value" or none.

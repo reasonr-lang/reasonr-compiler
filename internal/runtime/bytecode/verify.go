@@ -307,6 +307,17 @@ func (v *verifier) site(op Op, s *Site) error {
 			return err
 		}
 	}
+	for _, ss := range s.Subjects {
+		if ss.Reg == NoReg {
+			continue
+		}
+		if _, err := v.regType(ss.Reg); err != nil {
+			return err
+		}
+		if len(ss.Path) > 0 {
+			return fmt.Errorf("a subject both in register %d and at a path", ss.Reg)
+		}
+	}
 	fixed := FixedArgs(op)
 	if len(s.Args) < fixed {
 		return fmt.Errorf("%d arguments, at least %d needed", len(s.Args), fixed)

@@ -164,6 +164,10 @@ type Subject struct {
 	Arg  string
 	Type string
 	Path []string
+	// ID is the subject's id read from a value or a record (a query's
+	// answer: who.member) when Path does not lead from self; NoOperand
+	// otherwise.
+	ID Operand
 }
 
 // FindSpec is an index search template (RFC §30.4): the structure is known

@@ -1,6 +1,7 @@
 package vm
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -48,4 +49,33 @@ func TestArgSubjects(t *testing.T) {
 		t.Errorf("Dispatch request: %s", got)
 	}
 	out.Release()
+
+	// after.phone is the field of self: its subject is self.
+	f.put("Customer", c1, map[string]model.Value{"phone": str("+1")})
+	out, err = f.exec("Customer", c1, "Change", f.actor("Customer", c1), str("+2"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w = out.Work
+	if got := subjects(w.Requests[0].Subjects, method(w.Requests[0].System, w.Requests[0].Request)); got != "to=Customer:1" {
+		t.Errorf("after: %s", got)
+	}
+	out.Release()
+
+	// A value from elsewhere names its subject: contact.customer.
+	contact := f.value(f.env.a, "Contact", map[string]model.Value{"customer": c1, "phone": str("+3")})
+	out, err = f.exec("Courier", f.id("Courier", 1), "Call", role("admin"), contact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w = out.Work
+	if got := subjects(w.Requests[0].Subjects, method(w.Requests[0].System, w.Requests[0].Request)); got != "to=Customer:1" {
+		t.Errorf("a value's subject: %s", got)
+	}
+	out.Release()
+
+	// A sensitive argument without a subject fails in every store alike.
+	if _, err := f.exec("Customer", c1, "Ping", role("admin"), str("+4")); !errors.Is(err, ErrNoSubject) {
+		t.Errorf("without a subject: %v", err)
+	}
 }

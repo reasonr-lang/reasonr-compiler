@@ -107,6 +107,11 @@ func (v *verifier) reads(in Instr) []uint32 {
 					out = append(out, a)
 				}
 			}
+			for _, ss := range v.f.Sites[vals[i]].Subjects {
+				if ss.Reg != NoReg {
+					out = append(out, ss.Reg)
+				}
+			}
 		case RoleFind:
 			fd := &v.f.Finds[vals[i]]
 			for _, c := range fd.Where {

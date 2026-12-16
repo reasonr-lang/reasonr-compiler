@@ -313,7 +313,7 @@ scope EmployeeDrivers(me Employee) Driver
 ```
 
 - **Configurable roles**: `@configurable actor Employee(std.HasRoles<Role, admin>)` with `aggregate Role(std.Role<admin>)` (commands `Define`, `Grant`, `Revoke`, `GrantScope`, `RevokeScope`; `AssignRoles` on the actor); `permissions(DriverDesk, [Driver.Suspend, Driver.Reinstate])` names a group.
-- **Sensitive data** (§20): `@sensitive` on the field and on every parameter it comes through, optional types, `forget(id)`; never in an error's argument (E0908).
+- **Sensitive data** (§20): `@sensitive` on the field and on every parameter it comes through, optional types, `forget(id)`; never in an error's argument (E0908); a query's answer value holds its subject's id, `@sensitive(member) email` (E0909).
 
 ## 6. Bounded contexts and ACLs
 
