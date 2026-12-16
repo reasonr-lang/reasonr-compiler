@@ -207,7 +207,7 @@ Taken by the author on 2026-12-15.
 
   Checked:
   - in process: two moves under eight writers, one broken off and resumed, every command, ACL delivery and timer counted once;
-  - three dragonboat nodes, `memory` and `memory+db`: the move about 30 ms, no failed command, the replicas alike;
+  - a cluster of three nodes, `memory` and `memory+db`: the move about 30 ms, no failed command, the replicas alike;
   - on the pilot in C3's Compose: Riders moved under the probe in about 140 ms, 1,799 actions, no failed one, none repeated, p99 23 ms, the slowest 104 ms.
 
   Found on the way:
