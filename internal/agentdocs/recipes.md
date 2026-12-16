@@ -482,7 +482,39 @@ aggregate ClinicDay
     visits = visits + 1
 ```
 
-Limits: stays conflict-free only while the command reads and checks nothing.
+Limits: stays conflict-free only while the command reads and checks nothing. A number kept only for a report is an aggregate search over the events instead (next recipe).
+
+## Sums by day
+
+```rr
+role doctor
+
+value DayRow
+  day date
+  visits int
+  paid decimal
+
+aggregate Appointment
+  id uuid
+  visits int
+
+  command(doctor) Visit(price decimal)
+    visited(price: price)
+
+  event visited(price decimal)
+    visits = visits + 1
+
+  ## Visits and what they paid, by day in the doctor's zone
+  @mcp("Visits and what they paid, by day in the doctor's zone")
+  query(doctor) Days(pageReq PageRequest, z zone = callerZone) page<DayRow>
+    return [Appointment.visited]
+      .group(day: committedAt.dateIn(z))
+      .sort(desc(day))
+      .page(pageReq)
+      .select(DayRow(day: day, visits: count(), paid: sum(price)))
+```
+
+Limits: the columns are the events' fields, `id`, `event` and `committedAt`; a page, `limit ≤ 100` or a `stream<DayRow>` query; an event cannot gain a field for the past, so it carries what reports will need.
 
 ## Who may call
 
