@@ -36,6 +36,10 @@ type Info struct {
 	TextMatches map[*ast.CallExpr]*types.Index
 	// Sorts are the searches whose order a parameter chooses (plan 0026).
 	Sorts map[*ast.SearchExpr]*SortChoice
+	// AggSearches are the aggregate searches (plan 0047) and AggCalls their
+	// aggregates.
+	AggSearches map[*ast.SearchExpr]*AggSearch
+	AggCalls    map[*ast.CallExpr]*AggCall
 	// RoleNames are the role names.
 	RoleNames map[*ast.RoleDecl]string
 	// Features are the feature flags by full name ("Ordering.tips"; "tips"

@@ -114,6 +114,8 @@ func (f *fn) ident(id *ast.Ident) ir.Operand {
 		return f.value(t, ir.Instr{Op: ir.OpField, Sym: id.Name})
 	case sema.ObjEnumValue:
 		return f.konst(ir.Const{Type: &ir.Type{Kind: ir.TEnum, Name: o.Enum.Name}, Text: o.Name})
+	case sema.ObjAggKey:
+		return f.aggKey(id)
 	case sema.ObjFeature:
 		return f.value(ir.Basic(ir.TBool), ir.Instr{Op: ir.OpFeature, Sym: o.Name})
 	case sema.ObjBuiltin:

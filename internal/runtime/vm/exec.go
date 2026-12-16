@@ -219,6 +219,10 @@ func (r *run) exec(f *bytecode.Func, code []instr, base int, fr *frame) (model.V
 			s := &f.Sites[in.B]
 			if s.Func == historyFunc {
 				regs[in.A], err = r.history(f.Owner, s, regs)
+			} else if s.Func == aggFunc {
+				regs[in.A], err = r.aggregate(f, s, regs)
+			} else if s.Func == aggGetFunc {
+				regs[in.A], err = r.aggGet(s, regs)
 			} else if s.Func == bytecode.NoFunc {
 				regs[in.A], err = r.native(s, regs)
 			} else {

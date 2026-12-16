@@ -237,6 +237,9 @@ func (b *body) unknown(id *ast.Ident) {
 			cands = append(cands, f.Name)
 		}
 	}
+	if b.agg != nil {
+		cands = append(cands, b.aggNames()...)
+	}
 	if s := closest(id.Name, cands); s != "" {
 		d.Hint(hintDidYouMean, s)
 	}
@@ -254,6 +257,9 @@ func (b *body) isTypeRef(id *ast.Ident) *types.Decl {
 // fieldNamed reports whether the name names a field of the record or of its own type.
 func (b *body) fieldNamed(name string) bool {
 	if b.record != nil && recordField(b.record, name) != nil {
+		return true
+	}
+	if b.agg != nil && b.agg.s.Columns[name] != nil {
 		return true
 	}
 	return b.fieldsVisible() && b.owner.Field(name) != nil
@@ -598,6 +604,9 @@ func (b *body) mapLit(x *ast.MapLit, want types.Type) types.Type {
 
 // search is [Type] with sections; in where, sort and select bare names are record fields.
 func (b *body) search(x *ast.SearchExpr) types.Type {
+	if x.Agg {
+		return b.aggSearch(x)
+	}
 	if b.kind != ctxQuery {
 		b.c.bag.Add(diag.E0303, rangeOf(x), ctxNames[b.kind], textSearchOnly)
 	}

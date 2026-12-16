@@ -16,6 +16,8 @@ const (
 	ObjBuiltin                  // id, now, today, after, hasErrors, me, caller
 	ObjEnumValue                // an enum value
 	ObjFeature                  // a system feature flag: Name is the full name
+	ObjAggColumn                // a column of an aggregate search's row (plan 0047)
+	ObjAggKey                   // a group key of an aggregate search (plan 0047)
 )
 
 // Object is what a name refers to.

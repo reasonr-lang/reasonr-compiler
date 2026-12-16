@@ -1,0 +1,110 @@
+package vm
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
+)
+
+// The built-ins of an aggregate search (plan 0047).
+var aggFunc, aggGetFunc = bytecode.AggFuncs()
+
+// aggregate runs an aggregate search by its template: the expressions'
+// values come from registers, the store computes the groups. The result
+// is a list of groups (records of the keys, then the aggregates) or a page
+// of them; the totals are a list of one group.
+func (r *run) aggregate(f *bytecode.Func, s *bytecode.Site, regs []model.Value) (model.Value, error) {
+	ae, ok := r.env.(model.AnalyticsEnv)
+	if !ok {
+		return model.None, fmt.Errorf("%w: an aggregate search", ErrUnsupported)
+	}
+	if int(s.Method) >= len(f.Aggs) {
+		return model.None, fmt.Errorf("%w: aggregate search template %d", ErrInternal, s.Method)
+	}
+	t := &f.Aggs[s.Method]
+	nodes := make([]*model.AggExpr, len(t.Nodes))
+	var node func(i int32) *model.AggExpr
+	node = func(i int32) *model.AggExpr {
+		if i < 0 {
+			return nil
+		}
+		if nodes[i] != nil {
+			return nodes[i]
+		}
+		n := &t.Nodes[i]
+		e := &model.AggExpr{Op: n.Op, Column: n.Column, Index: int(n.Index)}
+		if n.Op == model.AggValue {
+			e.Value = regs[n.Reg]
+		}
+		for _, a := range n.Args {
+			e.Args = append(e.Args, node(a))
+		}
+		nodes[i] = e
+		return e
+	}
+	spec := &model.AggSpec{Type: t.Type, Event: t.Event, Where: node(t.Where), Having: node(t.Having), Sort: t.Sort, Totals: t.Totals, Cursor: model.None}
+	for _, k := range t.Keys {
+		spec.Keys = append(spec.Keys, node(k))
+	}
+	for _, a := range t.Aggs {
+		fn := model.AggFn{Func: a.Func, Arg: node(a.Arg), If: node(a.If), Kind: a.Kind}
+		if a.Q != bytecode.NoReg {
+			fn.Q = regs[a.Q].Float()
+			if fn.Q < 0 || fn.Q > 1 {
+				return model.None, fmt.Errorf("%w: quantile %v outside 0…1", ErrLimit, fn.Q)
+			}
+		}
+		spec.Aggs = append(spec.Aggs, fn)
+	}
+	if t.Page != bytecode.NoReg {
+		pr := r.a.Elems(regs[t.Page])
+		spec.Page, spec.Size, spec.Cursor = true, int(pr[0].Int()), pr[1]
+		if spec.Size < 1 || spec.Size > maxPage {
+			return model.None, fmt.Errorf("%w: page size %d", ErrLimit, spec.Size)
+		}
+	}
+	if t.Limit != bytecode.NoReg {
+		spec.Limit = int(regs[t.Limit].Int())
+		if spec.Limit < 0 || spec.Limit > maxPage {
+			return model.None, fmt.Errorf("%w: limit %d", ErrLimit, spec.Limit)
+		}
+	}
+	rows, err := ae.Aggregate(r.ctx, r.a, spec)
+	if err != nil {
+		return model.None, fmt.Errorf("Env.Aggregate: %w", err)
+	}
+	if rows.Groups.Kind != model.KindList {
+		rows.Groups = r.a.End(model.KindList, 0, r.a.Mark())
+	}
+	if t.Totals && rows.Groups.Ref.Len != 1 {
+		return model.None, fmt.Errorf("%w: the totals are %d groups", ErrInternal, rows.Groups.Ref.Len)
+	}
+	if !spec.Page {
+		return rows.Groups, nil
+	}
+	m := r.a.Mark()
+	r.a.Push(rows.Groups)
+	r.a.Push(rows.Next)
+	return r.a.End(model.KindPage, 0, m), nil
+}
+
+// aggGet reads key or aggregate n of a group.
+func (r *run) aggGet(s *bytecode.Site, regs []model.Value) (model.Value, error) {
+	g := regs[s.Args[0]]
+	if g.Kind != model.KindRecord || int(s.Method) >= int(g.Ref.Len) {
+		return model.None, fmt.Errorf("%w: column %d of a group", ErrInternal, s.Method)
+	}
+	return r.a.Elems(g)[s.Method], nil
+}
+
+// WeekIn is the ISO week's Monday of an instant in a zone, MonthIn the
+// month's first day: the analytics' buckets (plan 0047).
+func WeekIn(t time.Time) model.Value {
+	d := t.AddDate(0, 0, -int(isoWeekday(t.Weekday())-1))
+	return model.Date(d.Year(), d.Month(), d.Day())
+}
+
+// MonthIn is the first day of the month of an instant in its zone.
+func MonthIn(t time.Time) model.Value { return model.Date(t.Year(), t.Month(), 1) }

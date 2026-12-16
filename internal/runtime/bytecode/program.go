@@ -97,6 +97,8 @@ type Func struct {
 	Code     []uint32
 	Sites    []Site
 	Finds    []Find
+	// Aggs are the aggregate search templates (plan 0047).
+	Aggs []Agg
 	// Lines are source positions: from address PC to the next entry the code
 	// comes from line Line of file File (a number in Program.Files from 1).
 	// The entries are ordered by PC.

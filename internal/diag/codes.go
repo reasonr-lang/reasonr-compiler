@@ -497,6 +497,31 @@ var (
 		"primitive %s: %s — the app of release %s, on phones its store has not updated yet, draws the new screens with its own implementations, which rely on it; keep it for two releases (compiler plan 0046)")
 )
 
+// E17xx — analytics (plan 0047).
+var (
+	E1701 = errorSpec("E1701",
+		"not an analytics source",
+		"%s: %s")
+	E1702 = errorSpec("E1702",
+		"not computed by the store",
+		"%s is computed over a row, and %s")
+	E1703 = errorSpec("E1703",
+		"neither a key nor an aggregate",
+		"%s is a row's column: a group reads its keys and aggregates of its rows — group by it, or aggregate it (sum, min, max, count…)")
+	E1704 = errorSpec("E1704",
+		"sensitive data in analytics",
+		"%s is sensitive: it never enters the analytics rows, so a report cannot read it")
+	E1705 = errorSpec("E1705",
+		"an aggregate search's misuse",
+		"%s")
+	E1706 = errorSpec("E1706",
+		"an aggregate search's shape",
+		"%s")
+	E1707 = errorSpec("E1707",
+		"an event field named as a row's column",
+		"event %s has a field %s, the name of a row's own column (id, event, committedAt): rename the field to read its events in reports")
+)
+
 // E127x — state machines (plan 0031).
 var (
 	E1270 = errorSpec("E1270",

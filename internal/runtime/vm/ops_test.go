@@ -208,6 +208,9 @@ func TestIntrinsics(t *testing.T) {
 		{"ts.weekdayIn", []model.Value{model.Timestamp(time.Date(2026, 3, 8, 5, 30, 0, 0, time.UTC)), s("America/Chicago")}, "6"},
 		{"ts.hourIn", []model.Value{model.Timestamp(time.Date(2026, 3, 8, 5, 30, 0, 0, time.UTC)), s("")}, "5"},
 		{"ts.hourIn", []model.Value{ts, s("Mars/Olympus")}, "!invalid time zone"},
+		// Analytics' buckets (plan 0047): a Sunday's week starts on Monday the 2nd.
+		{"ts.weekIn", []model.Value{model.Timestamp(time.Date(2026, 3, 8, 5, 30, 0, 0, time.UTC)), s("Europe/Berlin")}, "2026-03-02"},
+		{"ts.monthIn", []model.Value{model.Timestamp(time.Date(2026, 3, 31, 23, 30, 0, 0, time.UTC)), s("Europe/Berlin")}, "2026-04-01"},
 		{"date.at", []model.Value{model.Date(2026, 3, 8), model.TimeOfDay(2*time.Hour + 30*time.Minute), s("America/Chicago")}, "2026-03-08T08:30:00Z"},
 		{"date.at", []model.Value{model.Date(2026, 11, 1), model.TimeOfDay(time.Hour + 30*time.Minute), s("America/Chicago")}, "2026-11-01T06:30:00Z"},
 		{"date.addMonths", []model.Value{model.Date(2026, 1, 31), i32(1)}, "2026-02-28"},
@@ -338,6 +341,9 @@ func TestIntrinsics(t *testing.T) {
 		}
 		if name == "history" {
 			continue // run.history; the engine's history tests
+		}
+		if name == "agg" || name == "agg.get" {
+			continue // run.aggregate, run.aggGet; TestAggregate
 		}
 		if !tested[name] {
 			t.Errorf("built-in function %s is not checked", name)

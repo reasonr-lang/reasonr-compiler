@@ -354,6 +354,12 @@ func (p *printer) sorts(a *ast.Annotation) doc {
 }
 
 func (p *printer) sortKey(k *ast.SortKey) doc {
+	if k.Path == nil {
+		if k.Desc() {
+			return cat(text("desc("), p.expr(k.Expr), text(")"))
+		}
+		return p.expr(k.Expr)
+	}
 	if k.Desc() {
 		return text("desc(" + k.Path.String() + ")")
 	}

@@ -430,14 +430,22 @@ func (p *parser) parseSortKeys() []*ast.SortKey {
 	var keys []*ast.SortKey
 	for {
 		k := &ast.SortKey{}
+		// An aggregate search sorts by an aggregate too: desc(sum(amount)) (plan 0047).
+		key := func() {
+			if p.at(token.IDENT) && p.peek(1).Kind == token.LPAREN {
+				k.Expr = p.parseExpr()
+				return
+			}
+			k.Path = p.parsePath()
+		}
 		if p.atWord("desc") && p.peek(1).Kind == token.LPAREN {
 			k.DescPos = p.tok.Pos
 			p.next()
 			p.next()
-			k.Path = p.parsePath()
+			key()
 			k.Rparen = p.expectClose(token.RPAREN)
 		} else {
-			k.Path = p.parsePath()
+			key()
 		}
 		keys = append(keys, k)
 		if !p.at(token.COMMA) {
@@ -456,8 +464,15 @@ func (p *parser) parseArgs() *ast.ArgList {
 	p.next()
 	for !p.at(token.RPAREN) && !p.atLineEnd() {
 		a := &ast.Arg{}
-		if p.at(token.IDENT) && p.peek(1).Kind == token.COLON {
+		switch {
+		case p.at(token.IDENT) && p.peek(1).Kind == token.COLON:
 			a.Name = p.parseIdent()
+			a.Colon = p.tok.Pos
+			p.next()
+		case p.at(token.IF) && p.peek(1).Kind == token.COLON:
+			// An aggregate's condition: count(if: late) (plan 0047).
+			a.Name = &ast.Ident{NamePos: p.tok.Pos, Name: "if"}
+			p.next()
 			a.Colon = p.tok.Pos
 			p.next()
 		}

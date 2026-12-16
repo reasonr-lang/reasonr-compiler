@@ -23,8 +23,13 @@ func Encode(p *Program) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	w := &writer{buf: append([]byte(nil), magic...)}
-	w.uint(FormatVersion)
+	w := &writer{buf: append([]byte(nil), magic...), version: FormatVersion}
+	for i := range p.Funcs {
+		if len(p.Funcs[i].Aggs) > 0 {
+			w.version = FormatAggs
+		}
+	}
+	w.uint(w.version)
 	w.bytes(schema)
 	w.uint(uint64(len(p.Files)))
 	for _, f := range p.Files {
@@ -60,7 +65,10 @@ func Hash(p *Program) ([32]byte, error) {
 	return sha256.Sum256(data), nil
 }
 
-type writer struct{ buf []byte }
+type writer struct {
+	buf     []byte
+	version uint64 // FormatVersion, or FormatAggs with aggregate searches
+}
 
 func (w *writer) uint(x uint64)  { w.buf = binary.AppendUvarint(w.buf, x) }
 func (w *writer) int(x int64)    { w.buf = binary.AppendVarint(w.buf, x) }
@@ -196,6 +204,9 @@ func (w *writer) fn(f *Func) {
 		w.uint(uint64(l.File))
 		w.uint(uint64(l.Line))
 	}
+	if w.version >= FormatAggs {
+		w.aggs(f.Aggs)
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -209,8 +220,9 @@ func Decode(data []byte) (*Program, error) {
 		return nil, fmt.Errorf("%w: no RRBC header", ErrFormat)
 	}
 	r := &reader{data: data, pos: len(magic)}
-	if v := r.uint(); r.err == nil && v != FormatVersion {
-		return nil, fmt.Errorf("%w: version %d, %d is supported", ErrFormat, v, FormatVersion)
+	r.version = r.uint()
+	if r.err == nil && r.version != FormatVersion && r.version != FormatAggs {
+		return nil, fmt.Errorf("%w: version %d, %d and %d are supported", ErrFormat, r.version, FormatVersion, FormatAggs)
 	}
 	p := &Program{}
 	schema := r.bytes()
@@ -251,9 +263,10 @@ func Decode(data []byte) (*Program, error) {
 }
 
 type reader struct {
-	data []byte
-	pos  int
-	err  error
+	data    []byte
+	pos     int
+	err     error
+	version uint64
 }
 
 func (r *reader) fail(format string, args ...any) {
@@ -464,6 +477,9 @@ func (r *reader) fn() Func {
 	}
 	for range r.count(3) {
 		f.Lines = append(f.Lines, Line{PC: r.u32(), File: r.u32(), Line: r.u32()})
+	}
+	if r.version >= FormatAggs {
+		f.Aggs = r.aggs()
 	}
 	return f
 }

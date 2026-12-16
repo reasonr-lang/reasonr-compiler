@@ -1,0 +1,60 @@
+role admin
+
+enum Class
+  economy
+  comfort
+
+value Row
+  day date
+  rides int
+  fares decimal
+
+value Bad
+  n int
+
+aggregate Ride
+  id uuid
+  status string
+
+  command(admin) Complete(classCode Class, amount decimal, phone string)
+    completed(classCode: classCode, amount: amount, phone: phone)
+
+  event completed(classCode Class, amount decimal, @sensitive phone string)
+    status = "completed"
+
+  query(admin) Good(z zone, pageReq PageRequest) page<Row>
+    return [Ride.completed].group(day: committedAt.dateIn(z)).sort(desc(count())).page(pageReq).select(Row(day: day, rides: count(), fares: sum(amount)))
+
+  query(admin) NoEvent() Bad
+    return [Ride.cancelled].select(Bad(n: count()))  # want "E1701"
+
+  query(admin) NotComputed(pageReq PageRequest) page<Bad>
+    return [Ride.completed].where(status.length > 2).group(c: classCode).page(pageReq).select(Bad(n: count()))  # want "E0201"
+
+  query(admin) Method(pageReq PageRequest) page<Bad>
+    return [Ride.completed].group(c: string(classCode).trim()).page(pageReq).select(Bad(n: count()))  # want "E1702"
+
+  query(admin) NotKey(pageReq PageRequest) page<Bad>
+    return [Ride.completed].group(c: classCode).page(pageReq).select(Bad(n: count(if: amount > 1.0) + int(amount)))  # want "E1703"
+
+  query(admin) Sensitive() Bad
+    return [Ride.completed].select(Bad(n: countDistinct(phone)))  # want "E1704"
+
+  query(admin) Arity() Bad
+    return [Ride.completed].select(Bad(n: count(amount)))  # want "E1705"
+
+  query(admin) Unbounded() list<Bad>
+    return [Ride.completed].group(c: classCode).select(Bad(n: count()))  # want "E1706"
+
+aggregate Clash
+  id uuid
+  last timestamp?
+
+  command(admin) Go(at timestamp)
+    happened(committedAt: at)
+
+  event happened(committedAt timestamp)
+    last = committedAt
+
+  query(admin) Count() Bad
+    return [Clash.happened].select(Bad(n: count()))  # want "E1707"

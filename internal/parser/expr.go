@@ -274,19 +274,46 @@ func (p *parser) parseString() ast.Expr {
 
 // clauseOrder lists the methods of a search chain and their order; page
 // and limit are mutually exclusive, where may repeat.
-var clauseOrder = map[string]int{"where": 1, "filter": 2, "sort": 3, "page": 4, "limit": 4, "totals": 5, "select": 6}
+var clauseOrder = map[string]int{"where": 1, "filter": 2, "group": 3, "having": 4, "sort": 5, "page": 6, "limit": 6, "totals": 7, "select": 8}
+
+// AggregateFuncs are the aggregates of an aggregate search's .select,
+// .having and .sort (plan 0047); min and max with one argument.
+var AggregateFuncs = map[string]bool{"count": true, "sum": true, "avg": true, "min": true, "max": true, "countDistinct": true, "quantile": true}
+
+// hasAggregate reports whether x calls an aggregate by its bare name (min
+// and max with one argument: with two they are the numbers' minimum).
+func hasAggregate(x ast.Expr) bool {
+	found := false
+	ast.Inspect(x, func(n ast.Node) bool {
+		if c, ok := n.(*ast.CallExpr); ok {
+			if id, ok := c.Fun.(*ast.Ident); ok && AggregateFuncs[id.Name] && !((id.Name == "min" || id.Name == "max") && len(c.Args.Args) != 1) {
+				found = true
+			}
+		}
+		return !found
+	})
+	return found
+}
 
 // isSearchStart: [Type] followed by a chain of search methods, on the same
 // line (.where(…)) or on the next lines, each starting with a dot.
 func (p *parser) isSearchStart() bool {
-	if !p.at(token.IDENT) || !isUpper(p.tok.Text) || p.peek(1).Kind != token.RBRACK {
+	if !p.at(token.IDENT) || !isUpper(p.tok.Text) {
+		return false
+	}
+	// [Type.event] and [Type.events]: an aggregate search's source (plan 0047).
+	at := 1
+	if p.peek(1).Kind == token.DOT && p.peek(2).Kind == token.IDENT {
+		at = 3
+	}
+	if p.peek(at).Kind != token.RBRACK {
 		return false
 	}
 	method := func(i int) bool {
 		return p.peek(i).Kind == token.DOT && p.peek(i+1).Kind == token.IDENT &&
 			clauseOrder[p.peek(i+1).Text] > 0 && p.peek(i+2).Kind == token.LPAREN
 	}
-	return method(2) || p.peek(2).Kind == token.NEWLINE && p.peek(3).Kind == token.INDENT && method(4)
+	return method(at+1) || p.peek(at+1).Kind == token.NEWLINE && p.peek(at+2).Kind == token.INDENT && method(at+3)
 }
 
 func (p *parser) parseBracket() ast.Expr {
@@ -354,6 +381,10 @@ func (p *parser) parseMap(lb source.Pos, firstKey ast.Expr) *ast.MapLit {
 // becomes a BadExpr: the search checks would report false errors.
 func (p *parser) parseSearch(lb source.Pos) ast.Expr {
 	s := &ast.SearchExpr{Lbrack: lb, Type: p.parseIdent()}
+	if p.at(token.DOT) {
+		p.next()
+		s.Event = p.parseIdent()
+	}
 	bad := false
 	s.Rbrack = p.expectClose(token.RBRACK)
 	stage := 0
@@ -405,6 +436,20 @@ func (p *parser) parseSearch(lb source.Pos) ast.Expr {
 				}
 				p.next()
 			}
+		case "group":
+			s.GroupPos, s.Group = dot, &ast.ArgList{Lparen: lp}
+			for p.at(token.IDENT) {
+				a := &ast.Arg{Name: p.parseIdent()}
+				a.Colon = p.expect(token.COLON)
+				a.Value = p.parseExpr()
+				s.Group.Args = append(s.Group.Args, a)
+				if !p.at(token.COMMA) {
+					break
+				}
+				p.next()
+			}
+		case "having":
+			s.HavingPos, s.Having = dot, p.parseExpr()
 		case "sort":
 			s.SortPos, s.Sort = dot, p.parseSortKeys()
 		case "page":
@@ -417,8 +462,11 @@ func (p *parser) parseSearch(lb source.Pos) ast.Expr {
 			s.SelectPos, s.Select = dot, p.parseExpr()
 		}
 		rp := p.expectClose(token.RPAREN)
-		if word == "filter" {
+		switch word {
+		case "filter":
 			s.Filter.Rparen = rp
+		case "group":
+			s.Group.Rparen = rp
 		}
 	}
 	for p.at(token.DOT) {
@@ -446,6 +494,10 @@ func (p *parser) parseSearch(lb source.Pos) ast.Expr {
 	}
 	if bad {
 		return &ast.BadExpr{From: s.Pos(), To: s.End()}
+	}
+	s.Agg = s.Event != nil || s.Group != nil || s.Having != nil || s.Select != nil && hasAggregate(s.Select)
+	for _, k := range s.Sort {
+		s.Agg = s.Agg || k.Expr != nil
 	}
 	return s
 }

@@ -109,6 +109,8 @@ func (f *Func) verifyInstr(in Instr) error {
 		return fmt.Errorf("%s: %d targets, %d needed", info.Name, len(in.Targets), info.Targets)
 	case (in.Find != nil) != (in.Op == OpFind):
 		return fmt.Errorf("%s: only find has a search template", info.Name)
+	case (in.Agg != nil) != (in.Op == OpAgg):
+		return fmt.Errorf("%s: only agg has an aggregate search template", info.Name)
 	}
 	for i, a := range in.Args {
 		if a == NoOperand && i < info.Fixed && optionalFixed(in.Op, i) {
@@ -121,6 +123,11 @@ func (f *Func) verifyInstr(in Instr) error {
 	for _, t := range in.Targets {
 		if t < 0 || t >= len(f.Blocks) {
 			return fmt.Errorf("%s: no block b%d", info.Name, t)
+		}
+	}
+	if s := in.Agg; s != nil {
+		if err := f.verifyAgg(s); err != nil {
+			return fmt.Errorf("agg: %w", err)
 		}
 	}
 	if s := in.Find; s != nil {
@@ -208,3 +215,56 @@ func checkType(t *Type, depth int) error {
 }
 
 const maxTypeDepth = 32
+
+// verifyAgg checks an aggregate search template: node numbers in range,
+// operands valid.
+func (f *Func) verifyAgg(s *AggSpec) error {
+	node := func(i int, none bool) error {
+		if i == -1 && none {
+			return nil
+		}
+		if i < 0 || i >= len(s.Nodes) {
+			return fmt.Errorf("no node %d", i)
+		}
+		return nil
+	}
+	for _, n := range s.Nodes {
+		for _, a := range n.Args {
+			if err := node(a, false); err != nil {
+				return err
+			}
+		}
+		if n.Op == "value" {
+			if err := f.verifyOperand(n.Value); err != nil {
+				return err
+			}
+		}
+	}
+	for _, i := range append([]int{s.Where, s.Having}, s.Keys...) {
+		if err := node(i, true); err != nil {
+			return err
+		}
+	}
+	for _, a := range s.Aggs {
+		if err := node(a.Arg, true); err != nil {
+			return err
+		}
+		if err := node(a.If, true); err != nil {
+			return err
+		}
+	}
+	for _, k := range s.Sort {
+		if k.Agg && k.Index >= len(s.Aggs) || !k.Agg && k.Index >= len(s.Keys) || k.Index < 0 {
+			return fmt.Errorf("a sort key out of range")
+		}
+	}
+	for _, o := range []Operand{s.Page, s.Limit} {
+		if o == NoOperand {
+			continue
+		}
+		if err := f.verifyOperand(o); err != nil {
+			return err
+		}
+	}
+	return nil
+}

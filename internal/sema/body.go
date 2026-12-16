@@ -50,6 +50,8 @@ type body struct {
 	scopes []map[string]*Object
 	// record holds the fields of the search record: in where, sort and select bare names are its fields.
 	record *types.Decl
+	// agg is the aggregate search whose expressions are checked (plan 0047).
+	agg *aggState
 	// where: the conditions of a search's .where are checked, where x?
 	// may stand (plan 0041).
 	where bool
@@ -126,6 +128,11 @@ func (b *body) fieldsVisible() bool {
 // fields, built-in values. The caller looks up enum values and types.
 func (b *body) lookup(id *ast.Ident) *Object {
 	name := id.Name
+	if b.agg != nil {
+		if o := b.aggLookup(id); o != nil {
+			return o
+		}
+	}
 	if b.record != nil {
 		if o := recordField(b.record, name); o != nil {
 			return o

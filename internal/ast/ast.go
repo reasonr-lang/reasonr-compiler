@@ -242,15 +242,24 @@ func (m *MCP) IsHidden() bool { return m != nil && m.Hidden != nil }
 // SortKey is an index or sort key: path [desc].
 type SortKey struct {
 	Path    *Path
+	Expr    Expr       // an aggregate search's key by an aggregate, desc(sum(amount)) (plan 0047); then Path is nil
 	DescPos source.Pos // NoPos for ascending: desc(path), or "path desc" of v0.2
 	Rparen  source.Pos // the ")" of desc(path); NoPos in v0.2
 }
 
+// key is the sorted path or expression.
+func (k *SortKey) key() Node {
+	if k.Path == nil {
+		return k.Expr
+	}
+	return k.Path
+}
+
 func (k *SortKey) Pos() source.Pos {
-	if k.DescPos.IsValid() && k.DescPos < k.Path.Pos() {
+	if k.DescPos.IsValid() && k.DescPos < k.key().Pos() {
 		return k.DescPos
 	}
-	return k.Path.Pos()
+	return k.key().Pos()
 }
 func (k *SortKey) End() source.Pos {
 	switch {
@@ -259,7 +268,7 @@ func (k *SortKey) End() source.Pos {
 	case k.DescPos.IsValid():
 		return k.DescPos + source.Pos(len("desc"))
 	}
-	return k.Path.End()
+	return k.key().End()
 }
 
 // Desc reports whether descending order is set.

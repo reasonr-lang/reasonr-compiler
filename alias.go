@@ -11,6 +11,7 @@ import (
 
 	model "github.com/tycheg/reasonr-compiler/internal/model"
 	bytecode "github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
+	agg "github.com/tycheg/reasonr-compiler/internal/runtime/agg"
 	dec "github.com/tycheg/reasonr-compiler/internal/runtime/dec"
 	jsonv "github.com/tycheg/reasonr-compiler/internal/runtime/jsonv"
 	record "github.com/tycheg/reasonr-compiler/internal/runtime/record"
@@ -748,3 +749,45 @@ type StepAt = model.StepAt
 
 // StepOf is the place of the step whose call ctx is.
 func StepOf(ctx context.Context) (StepAt, bool) { return model.StepOf(ctx) }
+
+// Analytics (plan 0047): an aggregate search over the rows of a type's
+// events, the expressions the stores compute, and the reference that
+// computes it in memory.
+type (
+	AggSpec      = model.AggSpec
+	AggExpr      = model.AggExpr
+	AggOp        = model.AggOp
+	AggFn        = model.AggFn
+	AggFunc      = model.AggFunc
+	AggSortKey   = model.AggSortKey
+	AggRows      = model.AggRows
+	AnalyticsEnv = model.AnalyticsEnv
+	// AggRow is an analytics row: an event of an entity.
+	AggRow = agg.Row
+)
+
+// AllEvents is AggSpec.Event of [Type.events].
+const AllEvents = model.AllEvents
+
+const (
+	AggColumn        = model.AggColumn
+	AggValue         = model.AggValue
+	AggKey           = model.AggKey
+	AggAgg           = model.AggAgg
+	AggCount         = model.AggCount
+	AggSum           = model.AggSum
+	AggAvg           = model.AggAvg
+	AggMin           = model.AggMin
+	AggMax           = model.AggMax
+	AggCountDistinct = model.AggCountDistinct
+	AggQuantile      = model.AggQuantile
+)
+
+// AggregateRows computes an aggregate search over rows (each in arena ra)
+// into arena a: the reference a store's result equals.
+func AggregateRows(a *Arena, s *Schema, spec *AggSpec, ra *Arena, rows func(yield func(*AggRow) bool)) (AggRows, error) {
+	return agg.Compute(a, s, spec, ra, rows)
+}
+
+// ErrAggLimit: an aggregate search's answer past its limits.
+var ErrAggLimit = agg.ErrLimit

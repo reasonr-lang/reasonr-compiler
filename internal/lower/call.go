@@ -33,6 +33,9 @@ func (f *fn) call(x *ast.CallExpr) ir.Operand {
 	if c == nil {
 		panic("lower: the call is not resolved")
 	}
+	if a := f.l.info.AggCalls[x]; a != nil {
+		return f.aggCall(x, a)
+	}
 	sym := func() string { return c.Decl.Name + "." + c.Method.Name }
 	switch c.Kind {
 	case sema.CallMethod:
@@ -321,6 +324,9 @@ var condOps = map[token.Kind]ir.CondOp{
 // search is a search [Type] where … sort … page|limit … select …: a
 // FindSpec template, then a select loop over the found records.
 func (f *fn) search(x *ast.SearchExpr) ir.Operand {
+	if x.Agg {
+		return f.aggSearch(x)
+	}
 	sr := f.l.searches[x]
 	if sr == nil {
 		panic("lower: the search is not parsed")

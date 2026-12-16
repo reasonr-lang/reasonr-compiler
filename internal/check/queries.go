@@ -80,6 +80,9 @@ func runQueries(pass *Pass) any {
 		ast.Inspect(m.body, func(n ast.Node) bool {
 			switch x := n.(type) {
 			case *ast.SearchExpr:
+				if x.Agg {
+					return true // an aggregate search reads the analytics rows, not an index (plan 0047)
+				}
 				if sr := search(pass, m.decl, x); sr != nil {
 					chosen[x] = sr
 				}

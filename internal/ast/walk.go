@@ -164,7 +164,10 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Subject)
 		}
 	case *SortKey:
-		Walk(v, n.Path)
+		if n.Path != nil {
+			Walk(v, n.Path)
+		}
+		walkExpr(v, n.Expr)
 	case *ArgList:
 		for _, a := range n.Args {
 			Walk(v, a)
@@ -644,10 +647,17 @@ func walkChildren(v Visitor, node Node) {
 		walkExpr(v, n.Value)
 	case *SearchExpr:
 		walkIdent(v, n.Type)
+		if n.Event != nil {
+			walkIdent(v, n.Event)
+		}
 		walkExpr(v, n.Where)
 		if n.Filter != nil {
 			Walk(v, n.Filter)
 		}
+		if n.Group != nil {
+			Walk(v, n.Group)
+		}
+		walkExpr(v, n.Having)
 		for _, k := range n.Sort {
 			Walk(v, k)
 		}

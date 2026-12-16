@@ -290,6 +290,9 @@ func builtinMethodSig(recv types.Type, name string) *builtinSig {
 					s = &sig{[]types.Type{tZone}, tTime}
 				case "weekdayIn", "hourIn":
 					s = &sig{[]types.Type{tZone}, tInt}
+				case "weekIn", "monthIn":
+					// The ISO week's Monday and the month's first day in a zone (plan 0047).
+					s = &sig{[]types.Type{tZone}, tDate}
 				}
 			} else {
 				switch name {
@@ -330,7 +333,7 @@ var builtinMemberNames = []string{
 	"length", "date", "seconds", "count", "isEmpty", "first", "last", "sum", "keys", "values",
 	"items", "next", "totals", "size", "cursor", "roles",
 	"trim", "lower", "upper", "startsWith", "contains", "matches", "addDays", "between",
-	"media", "month", "weekday", "dateIn", "timeIn", "weekdayIn", "hourIn", "addMonths",
+	"media", "month", "weekday", "dateIn", "timeIn", "weekdayIn", "hourIn", "weekIn", "monthIn", "addMonths",
 	"with", "without", "at", "get", "put",
 }
 
