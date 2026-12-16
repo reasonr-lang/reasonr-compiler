@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), item 20. Reports over any period computed by the database, on the model of ClickHouse: the counters a model keeps by hand in its units of work give way to queries that group and aggregate events |
-| **Status** | Draft 2026-12-16; the decisions of §12 taken by the author the same day, except D15 |
+| **Status** | Draft 2026-12-16; the decisions of §12 taken by the author the same day |
 | **Repositories** | `reasonr-compiler` (the sources, `.group`, the aggregates, rollups, streams, checks, IR and bytecode), `reasonr-engine` (the analytics port, the memory reference, the conformance suite, the rebuild, streaming answers, a tenant's stores), `reasonr-postgres` (the PostgreSQL adapter), `reasonr-clickhouse` (new: the ClickHouse adapter), `reasonr-dist` (`reasonrd` with both), `reasonr-deploy` (ClickHouse in the three ways, a tenant's own clusters), `reasonr-web` and `reasonr-mobile` (charts, pivot tables, export, the user's zone), the other engine kind's private repository (its own plan), the pilot, `reasonr-docs` |
 
 ---
@@ -144,7 +144,7 @@ The BI user sees the tenant's whole analytics. The model's scopes apply only thr
 | | memory | PostgreSQL | ClickHouse |
 |---|---|---|---|
 | **For** | tests, the reference | small tenants, one server to run | large tenants |
-| **A tenant's database** | a map per tenant | a database or a schema per tenant (D15) on the analytics server | a database per tenant |
+| **A tenant's database** | a map per tenant | a schema per tenant on the shared analytics server, a database of its own on a tenant's own cluster (D15) | a database per tenant |
 | **The rows** | in time order per type | a table per type (PostgreSQL has at most 1,600 columns), partitioned by month, a BRIN index on `committedAt` | **one wide table** (D1), `MergeTree` ordered by `(type, event, committedAt)`, partitioned by month, sparse columns for the fields of other events, LZ4/ZSTD by column |
 | **Repeated delivery** (the outbox is at least once) | by position | `on conflict do nothing` by `(position, seq)`, the cursor, the scope tables and the rollups in the same transaction | blocks by position range with `insert_deduplication_token`, the cursor written after the block; rollups from the engine's own blocks, not a materialized view (§11) |
 | **Rollups** | maps | tables updated by `insert … on conflict … do update set x = x + excluded.x` | `AggregatingMergeTree` with `-State` columns |
@@ -197,7 +197,7 @@ Its plan, in its private repository: the rows come from its journal through the 
 | **A0** | RFC section "Analytics" drafted; the syntax accepted by `reasonr check` behind a flag | the author reviews the section |
 | **A1** | The row: the analytics port (`Append`, `Aggregate`, `Stream`), the sink from the outbox, the memory store as the reference, the conformance suite, `reasonrd analytics rebuild` from the event store and its archived history | the suite on memory; the pilot's event store rebuilt into rows |
 | **A2** | The language: the two sources, `.group`, the aggregates with `if:`, `.having`, sorting by aggregates, pages by keys, `stream<Row>`, the time buckets, `callerZone`; the checks and their diagnostics with explanations; IR, bytecode, `port.AggSpec`; `--driver memory` | the pilot's reports written as queries pass on memory |
-| **A3** | PostgreSQL: a database or schema per tenant (D15), the tables per type, partitions by month, the translation of `AggSpec`, cursors for streams, the positions and `after`, new columns on a model's release without blocking (plan 0046) | the suite and the pilot's tests through the API on PostgreSQL; the targets of §7 for PostgreSQL |
+| **A3** | PostgreSQL: a schema per tenant on the shared server, a database on a tenant's own cluster (D15), the tables per type, partitions by month, the translation of `AggSpec`, cursors for streams, the positions and `after`, new columns on a model's release without blocking (plan 0046) | the suite and the pilot's tests through the API on PostgreSQL; the targets of §7 for PostgreSQL |
 | **A4** | ClickHouse: the `reasonr-clickhouse` module, a database per tenant, the wide table, deduplication by block tokens, `ADD COLUMN` on a model's release, streams over the native protocol; `reasonrd` includes it | the suite and the pilot's tests on ClickHouse; the targets of §7 for ClickHouse |
 | **A5** | Streams end to end: the bounded buffer and its back-pressure, NDJSON, CSV and XLSX, the databases' spills, the limits, `tooHeavy` | a stream of a million groups to a slow client with the engine's memory flat; a group by `id` over a billion rows spills, not fails |
 | **A6** | Access: scopes by the current fields (the scope tables) and permissions before the sums; the BI users; aggregate queries as MCP tools | a scoped report's test on all three stores; a BI tool connected for one tenant sees none of another's; the assistant answers "rides by class last week" by the report |
@@ -227,14 +227,14 @@ Its plan, in its private repository: the rows come from its journal through the 
 - **Sums of a changing quantity.** A model that puts only the new value on its correcting event sums wrong without any error (§2). The guide and the agents' rules say an event carries its change. The compiler warns when an aggregate query sums a field over `[T.events]` where more than one event of the record carries it.
 - **Pages recompute.** Each page of an aggregate query runs the aggregation again from the cursor on. A report read through all its pages costs its pages' count in scans, and a stream reads it once.
 - **Exactly once into ClickHouse.** ClickHouse has no transactions. Block tokens deduplicate a repeated block only while it is the same block within the deduplication window, so the sink must cut blocks by position the same way on a retry. A materialized view would count a deduplicated block twice in a rollup, so the engine feeds rollups from its own blocks.
-- **Many tenants, many databases.** Thousands of ClickHouse databases each with their tables multiply parts and merges, and thousands of PostgreSQL databases multiply connections. The shared servers may need a schema per tenant (D15), a connection pooler, and a limit of tenants per ClickHouse server, measured in A10.
+- **Many tenants, many databases.** Thousands of ClickHouse databases each with their tables multiply parts and merges, and thousands of PostgreSQL databases multiply connections. PostgreSQL's shared server keeps a schema per tenant (D15) behind one connection pool; ClickHouse may need a limit of tenants per server, measured in A10.
 - **Scopes by current fields lag.** The scope tables follow the outbox, so a driver moved to another base reaches the reports' scopes milliseconds after the move, as asynchronous projections do.
 - **Exact `countDistinct` and quantiles cost memory** on large groups. The databases spill them to disk (§4), and approximate variants (`uniq`, `quantileTDigest`) may come later, marked as approximate.
 - **Rebuilds take time** on large tenants (a billion rows). They run in the background behind a cursor and resume where they stopped, while the tenant keeps the previous rows until the switch.
 
 ## 12. Decisions
 
-Taken by the author on 2026-12-16, except D15.
+Taken by the author on 2026-12-16.
 
 | # | Question | Decision |
 |---|---|---|
@@ -252,7 +252,7 @@ Taken by the author on 2026-12-16, except D15.
 | D12 | Backups | **The analytics is not backed up; a restore rebuilds it** from the event store |
 | D13 | MongoDB | **Not an analytics store**: a MongoDB deployment keeps its analytics in PostgreSQL or ClickHouse |
 | D14 | A legacy system's history | **Nothing special**: a migration creates events wherever it can, and they reach the analytics as any events |
-| D15 | PostgreSQL's separation of tenants | *Open.* **A schema per tenant on the shared analytics server**, with its own users (one connection pool for all tenants), and a database of its own for a tenant on its own cluster. The alternative is a database per tenant everywhere: stricter, but a pool per tenant |
+| D15 | PostgreSQL's separation of tenants | **A schema per tenant on the shared analytics server**, with its own users (one connection pool for all tenants); a database of its own for a tenant on its own cluster |
 
 ## 13. Progress
 
