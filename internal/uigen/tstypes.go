@@ -201,6 +201,10 @@ func (g *tsGen) primitive(b *strings.Builder, p model.UIPrimitive) {
 		if strings.HasPrefix(p.BindType, "page<") || strings.Contains(p.BindType, "| page<") {
 			fmt.Fprintf(b, "  data?: %s;\n", g.ts(p.BindType))
 			b.WriteString("  loadMore(): void;\n  hasMore: boolean;\n  paging?: Paging;\n  sorting?: Sorting;\n")
+		} else if strings.HasPrefix(p.BindType, "stream<") {
+			// A stream is not read with the screen: it is downloaded as a
+			// file of the format (plan 0047).
+			b.WriteString("  download(format: string): Promise<void>;\n")
 		} else {
 			fmt.Fprintf(b, "  data?: %s;\n", g.ts(p.BindType))
 		}

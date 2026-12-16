@@ -120,6 +120,34 @@ primitive PolygonEditor<V value>
 primitive Chart<Row>(label field<Row>, amount field<Row>)
   binds(list<Row>)
 
+## A line per series over x, a day or another key of a report's rows (plan
+## 0047); the pages of the period the screen shows are all read
+primitive LineChart<Row>(x field<Row>, y field<Row>, y2 field<Row> = none, y3 field<Row> = none)
+  binds(page<Row> | list<Row>)
+  part Filters(params)
+
+## Bars per x, a series per bar or, stacked, the series in one bar (plan 0047)
+primitive BarChart<Row>(x field<Row>, y field<Row>, y2 field<Row> = none, y3 field<Row> = none, stacked bool = false)
+  binds(page<Row> | list<Row>)
+  part Filters(params)
+
+## A funnel: a stage per row in the rows' order, its amount and its share of
+## the first stage (plan 0047)
+primitive Funnel<Row>(stage field<Row>, amount field<Row>)
+  binds(page<Row> | list<Row>)
+  part Filters(params)
+
+## A pivot table: a line per rows value, a column per columns value, the
+## amount at their crossing, with the totals of lines and columns (plan 0047)
+primitive PivotTable<Row>(rows field<Row>, columns field<Row>, amount field<Row>)
+  binds(page<Row> | list<Row>)
+  part Filters(params)
+
+## A download of a stream query's rows as a file, CSV or XLSX (plan 0047)
+primitive ExportButton<Row>(format string = "xlsx")
+  binds(stream<Row>)
+  part Filters(params)
+
 # Showing fields
 
 ## A field value as text
@@ -228,6 +256,12 @@ primitive MultiSelect<E enum>
 ## A date
 primitive DateInput
   binds(input date)
+
+## A period of dates: a value with the fields from and to, dates, picked or
+## from presets (this week, last month, a quarter) in the user's zone (plan
+## 0047)
+primitive PeriodInput<V value>
+  binds(input V)
 
 ## A time
 primitive TimeInput

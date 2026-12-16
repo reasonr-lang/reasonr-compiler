@@ -3704,6 +3704,182 @@
       ]
     },
     {
+      "name": "LineChart",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "x",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "y",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "y2",
+          "kind": "field",
+          "record": "Row",
+          "optional": true
+        },
+        {
+          "name": "y3",
+          "kind": "field",
+          "record": "Row",
+          "optional": true
+        }
+      ],
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        }
+      ]
+    },
+    {
+      "name": "BarChart",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "x",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "y",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "y2",
+          "kind": "field",
+          "record": "Row",
+          "optional": true
+        },
+        {
+          "name": "y3",
+          "kind": "field",
+          "record": "Row",
+          "optional": true
+        },
+        {
+          "name": "stacked",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        }
+      ],
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        }
+      ]
+    },
+    {
+      "name": "Funnel",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "stage",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "amount",
+          "kind": "field",
+          "record": "Row"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        }
+      ]
+    },
+    {
+      "name": "PivotTable",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "rows",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "columns",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "amount",
+          "kind": "field",
+          "record": "Row"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        }
+      ]
+    },
+    {
+      "name": "ExportButton",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "stream\u003cRow\u003e",
+      "params": [
+        {
+          "name": "format",
+          "kind": "value",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        }
+      ]
+    },
+    {
       "name": "Text",
       "std": true,
       "vars": [
@@ -3928,6 +4104,18 @@
       "std": true,
       "binds": "input",
       "bindType": "date"
+    },
+    {
+      "name": "PeriodInput",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "binds": "input",
+      "bindType": "V"
     },
     {
       "name": "TimeInput",

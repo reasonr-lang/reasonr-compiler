@@ -192,20 +192,20 @@ type FindSpec struct {
 // nodes in Nodes referred to by number; the values the query computes
 // (a parameter, from.at(time, z)) are operands.
 type AggSpec struct {
-	Type   string
-	Event  string // "": every event of the type
-	Nodes  []AggNode
-	Where  int // a node; -1: every row
-	Keys   []int
+	Type  string
+	Event string // "": every event of the type
+	Nodes []AggNode
+	Where int // a node; -1: every row
+	Keys  []int
 	// KeyTypes are the keys' types: a store that is not in memory gives
 	// the groups back by them.
 	KeyTypes []*Type
 	Aggs     []AggFn
 	Having   int // a node; -1: every group
-	Sort   []AggSort
-	Page   Operand // NoOperand when absent
-	Limit  Operand // NoOperand when absent
-	Totals bool    // no .group: one value, the totals
+	Sort     []AggSort
+	Page     Operand // NoOperand when absent
+	Limit    Operand // NoOperand when absent
+	Totals   bool    // no .group: one value, the totals
 	// Rollup is the rollup a search reads ([RidesByDay]); "" for a type's
 	// events.
 	Rollup string

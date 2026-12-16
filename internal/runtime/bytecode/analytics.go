@@ -17,18 +17,18 @@ const FormatAggs = 9
 // Agg is an aggregate search template: expression nodes by number, the
 // values the query computed in registers.
 type Agg struct {
-	Type   model.TypeRef
-	Event  model.MethodRef // model.AllEvents: every event of the type
-	Nodes  []AggNode
-	Where  int32 // a node; -1: every row
+	Type     model.TypeRef
+	Event    model.MethodRef // model.AllEvents: every event of the type
+	Nodes    []AggNode
+	Where    int32 // a node; -1: every row
 	Keys     []int32
 	KeyTypes []model.Type
 	Aggs     []AggFn
-	Having int32 // a node; -1: every group
-	Sort   []model.AggSortKey
-	Page   uint32 // the PageRequest register or NoReg
-	Limit  uint32 // the limit register or NoReg
-	Totals bool
+	Having   int32 // a node; -1: every group
+	Sort     []model.AggSortKey
+	Page     uint32 // the PageRequest register or NoReg
+	Limit    uint32 // the limit register or NoReg
+	Totals   bool
 	// Rollup is the rollup the search reads; "" — the type's events.
 	Rollup string
 	// Stream: the groups go to the call's sink as records of type Row, field

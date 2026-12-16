@@ -473,17 +473,17 @@ const FormatFile = "file"
 
 // FieldInfo is a field or a parameter.
 type FieldInfo struct {
-	Ref       FieldRef  `json:"ref"`
-	Name      string    `json:"name"`
-	Type      Type      `json:"type"`
-	Default   *Literal  `json:"default,omitempty"`   // nil: no default value
-	Personal  *Personal `json:"personal,omitempty"`  // nil: a regular field
-	WasName   string    `json:"was,omitempty"`       // for renames
+	Ref      FieldRef  `json:"ref"`
+	Name     string    `json:"name"`
+	Type     Type      `json:"type"`
+	Default  *Literal  `json:"default,omitempty"`  // nil: no default value
+	Personal *Personal `json:"personal,omitempty"` // nil: a regular field
+	WasName  string    `json:"was,omitempty"`      // for renames
 	// CallerZone: the parameter's default is callerZone, the zone of the
 	// caller's app (plan 0047).
-	CallerZone bool `json:"callerZone,omitempty"`
-	MCP       string    `json:"mcp,omitempty"`       // a parameter's @mcp("…"): its description for an agent
-	Extension string    `json:"extension,omitempty"` // "" for a base field, otherwise an extension field
+	CallerZone bool   `json:"callerZone,omitempty"`
+	MCP        string `json:"mcp,omitempty"`       // a parameter's @mcp("…"): its description for an agent
+	Extension  string `json:"extension,omitempty"` // "" for a base field, otherwise an extension field
 	// Inner is an aggregate field with the records of the inner entity of
 	// this type (a map id → state); 0 for a regular field.
 	Inner TypeRef `json:"inner,omitempty"`

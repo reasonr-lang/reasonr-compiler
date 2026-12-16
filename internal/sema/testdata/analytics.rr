@@ -49,6 +49,9 @@ aggregate Ride
   query(admin) StreamComputed() stream<Bad>
     return [Ride.completed].group(c: classCode).select(Bad(n: count() + 1))  # want "E1706"
 
+  query(admin) Download() stream<Bad>
+    return [Ride.completed].group(c: classCode).select(Bad(n: count()))
+
   query(admin) Unbounded() list<Bad>
     return [Ride.completed].group(c: classCode).select(Bad(n: count()))  # want "E1706"
 
@@ -75,3 +78,10 @@ aggregate Board
 
   query(admin) Wrong() Bad
     return [ByClass].select(Bad(n: sum(c)))  # want "E1705"
+
+## The interface of reports: a chart reads a page, a download a stream
+screen Reports  # want "W1302"
+  LineChart(Ride.Good, x: day, y: rides, y2: fares)
+  ExportButton(Ride.Download, format: "csv")
+  ExportButton(Ride.Good)  # want "E0702"
+  LineChart(Ride.Download, x: n, y: n)  # want "E0702"
