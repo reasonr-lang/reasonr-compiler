@@ -71,6 +71,10 @@ func decode(data []byte) (*Model, error) {
 	return m, nil
 }
 
+// DecodeModel reads a model from a model file's content (Encode): an
+// engine that receives a model while running.
+func DecodeModel(data []byte) (*Model, error) { return decode(data) }
+
 // Open reads the model file at path (reasonr build -o).
 func Open(path string) (*Model, error) {
 	data, err := os.ReadFile(path)
