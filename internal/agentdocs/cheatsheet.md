@@ -284,11 +284,11 @@ query(admin) Days(from date, to date, pageReq PageRequest, z zone = callerZone) 
     .select(DayRow(day: day, classCode: classCode, rides: count(if: event == "completed"), revenue: sum(amount, if: event == "completed")))
 ```
 
-- **Sources:** `[T.event]` (one event's rows) or `[T.events]` (every event of the type). A row's columns are the event's fields (a value's fields each its own: `price.amount`) and `id`, `event`, `committedAt`; a field another event lacks is `none` there: check it (`at != none && …`) and the rest of the filter, the groups and the aggregates read it as set.
+- **Sources:** `[T.event]` (one event's rows) or `[T.events]` (every event of the type). A row's columns are the event's fields (a value's fields each its own: `price.amount`) and `id`, `event`, `committedAt`; in `[T.events]` every field's column is optional (an event without it reads `none`): check it (`at != none && …`) and the rest of the filter, the groups and the aggregates read it as set, or give a value (`inClass ?? ""`).
 - **Group and aggregate:** `.group(key: expr, …)`, then `count()`, `sum`, `avg`, `min`, `max`, `countDistinct`, `quantile(x, q)`, each with `if: cond`; `.having`, `.sort` by keys and aggregates (`desc(sum(amount))`). Without `.group` the search is one value, the totals.
 - **Answers:** `.page(pageReq)` or `.limit(n ≤ 100)`, or the query returns `stream<Row>` (every group, sent as the store reads them: NDJSON, CSV, XLSX). Buckets: `dateIn`, `hourIn`, `weekIn`, `monthIn` in a zone; `callerZone` is the user's.
 - **Rollups:** `rollup Name from T.event` with a `group` line and measures, kept as the events come; `[Name]` reads them at once (a dashboard).
-- **Events carry what reports need:** the class, the amount, the time of the fact on the event itself (a report reads events only); a correction carries its change. A new event argument has a default or is optional (E1102); a report moved to another type keeps its permission with `@was(Type.Method)`.
+- **Events carry what reports need:** the class, the amount, the time of the fact on the event itself (a report reads events only); a correction carries its change. A new event field has a default or is optional (E1102); a report moved to another type keeps its permission with `@was(Type.Method)`.
 - **Screens:** `LineChart`, `BarChart`, `Funnel`, `PivotTable` over a page, `PeriodInput` (a value of `from` and `to`), `ExportButton` over a stream.
 
 ## 5. More declarations
