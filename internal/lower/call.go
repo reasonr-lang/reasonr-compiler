@@ -279,7 +279,8 @@ func (f *fn) defaultOf(p *types.Var) ir.Operand {
 	case *ast.FieldDecl:
 		def = n.Default
 	}
-	if def != nil {
+	// callerZone comes with the call: none here, the call's zone there.
+	if def != nil && !f.l.info.CallerZone[p] {
 		return f.expr(def)
 	}
 	return f.konst(ir.Const{Type: ir.Optional(irType(types.Unwrap(p.Type))), None: true})
