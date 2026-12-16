@@ -1,0 +1,68 @@
+# A primitive's command parameter (move(to K) command): the primitive calls
+# the command for a row of its data with the values it passes; the target
+# and the other arguments come from the row, the screen and constants.
+role admin
+
+primitive Board<Row, K enum>(column field<Row, K>, move(to K) command = none)
+  binds(list<Row>)
+  children(Row)
+
+primitive Bad(go(to string) command = 1)  # want "E0701"
+
+enum Stage
+  fresh
+  done
+
+value CardRow
+  cardId Card.Id
+  stage Stage
+
+value StageRow
+  stage Stage
+
+aggregate Card
+  id uuid
+  stage Stage
+  note string?
+
+  @create
+  command(admin) Add(text string?)
+    added(text: text)
+
+  command(admin) Move(to Stage)
+    moved(to: to)
+
+  command(admin) Retitle(to Stage, title string)
+    moved(to: to)
+
+  command(admin) Mark(to Stage, why string = "")
+    moved(to: to)
+
+  event added(text string?)
+    stage = Stage.fresh
+    note = text
+
+  event moved(to Stage)
+    stage = to
+
+  query(admin) Cards() list<CardRow>
+    return [Card].limit(100).select(CardRow(cardId: id, stage: stage))
+
+  query(admin) Stages() list<StageRow>
+    return [StageRow(stage: Stage.fresh)]
+
+@title("Board")
+screen Cards
+  Board(Card.Cards, column: stage, move: Card.Move)
+  Board(Card.Cards, column: stage, move: Card.Mark)
+  Board(Card.Cards, column: stage, move: Card.Move(to: Stage.done))
+  Board(Card.Cards, column: stage)
+  Board(Card.Cards, column: stage, move: Card.Retitle)  # want "E0708"
+  Board(Card.Cards, column: stage, move: Card.Cards)  # want "E0716"
+  Board(Card.Cards, column: stage, move: Card.Add)
+  Board(Card.Stages, column: stage, move: Card.Move)  # want "E0708"
+
+@title("Admin") @language(en)
+app(admin) Admin
+  Menu
+    Cards

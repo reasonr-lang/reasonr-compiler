@@ -225,7 +225,7 @@ func (g *tsGen) primitive(b *strings.Builder, p model.UIPrimitive) {
 		if pp.Optional && !pp.Auto && pp.Kind != "value" {
 			opt = "?"
 		}
-		fmt.Fprintf(b, "  %s%s: %s;\n", PropName(pp.Name), opt, g.param(pp))
+		fmt.Fprintf(b, "  %s%s: %s;\n", PropName(pp.Name), opt, g.param(p, pp))
 	}
 	// The runtime passes the nodes inside to every primitive: a primitive
 	// without children(…) takes any (Row, Stack, With), most have none.
@@ -249,7 +249,7 @@ func (g *tsGen) primitive(b *strings.Builder, p model.UIPrimitive) {
 	b.WriteString("  rr: RR;\n}\n")
 }
 
-func (g *tsGen) param(pp model.UIPrimParam) string {
+func (g *tsGen) param(p model.UIPrimitive, pp model.UIPrimParam) string {
 	switch pp.Kind {
 	case "query":
 		return "() => Promise<" + g.ts(pp.Type) + ">"
@@ -267,8 +267,32 @@ func (g *tsGen) param(pp model.UIPrimParam) string {
 		return "(row: " + g.ts(pp.Record) + ") => " + out
 	case "screen":
 		return "() => void"
+	case "command":
+		// Called for a row of the data with the values the primitive
+		// passes; true when the command is accepted (the runtime says why not).
+		var args []string
+		if row := rowOf(p.BindType); p.Binds == "query" && row != "" {
+			args = append(args, "row: "+g.ts(row))
+		}
+		for _, v := range pp.Provided {
+			args = append(args, v.Name+": "+g.ts(v.Type))
+		}
+		return "(" + strings.Join(args, ", ") + ") => Promise<boolean>"
 	}
 	return g.ts(pp.Type)
+}
+
+// rowOf is the row type of a bound list or page: R of list<R> | page<R>; "" otherwise.
+func rowOf(bind string) string {
+	for _, alt := range splitTop(bind, '|') {
+		alt = strings.TrimSpace(alt)
+		for _, pre := range []string{"list<", "page<"} {
+			if strings.HasPrefix(alt, pre) && strings.HasSuffix(alt, ">") {
+				return alt[len(pre) : len(alt)-1]
+			}
+		}
+	}
+	return ""
 }
 
 // part is children or a part: labeled elements; for a row part of a bound

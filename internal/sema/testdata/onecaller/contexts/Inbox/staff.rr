@@ -1,0 +1,21 @@
+actor Staff
+  id uuid
+  bell bool
+
+  command(Staff) Ring(on bool)
+    rang(on: on)
+
+  event rang(on bool)
+    bell = on
+
+  query(Staff) Prefs() BellView
+    return BellView(bell: [me]?.bell ?? false)
+
+value BellView
+  bell bool
+
+@title("Bell")
+screen Bell
+  Card(Staff.Prefs)
+    Actions
+      Edit(Staff.Ring, label: "Ring")

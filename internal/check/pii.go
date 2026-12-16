@@ -17,7 +17,7 @@ import (
 var PII = &Analyzer{
 	Name:  "pii",
 	Doc:   "personal data goes only into personal places of the same subject",
-	Codes: []diag.Code{"E0901", "E0902", "E0903", "E0904", "E0906", "W1020", "W1021"},
+	Codes: []diag.Code{"E0901", "E0902", "E0903", "E0904", "E0906", "E0908", "E0909", "W1020", "W1021"},
 	Run:   runPII,
 }
 
@@ -28,18 +28,20 @@ type PIIMap struct {
 	Flows   []Flow        // where personal values go
 	Forgets []Forget      // where subjects are forgotten
 	// Sites are the personal data subjects in the arguments of external
-	// requests, notifications and errors of commands and reactions (RFC §20.2,
-	// rule 7): the engine encrypts these arguments with them
-	// in the outbox and in responses by key.
+	// requests and notifications of commands and reactions (RFC §20.2,
+	// rule 7): the engine encrypts these arguments with them in the outbox.
 	Sites map[*ast.CallExpr][]SiteSubject
 }
 
 // SiteSubject is the personal data subject in a call argument: its id lies
-// in the fields of self at Path (nil means the entity self itself).
+// in the fields of self at Path (nil means the entity self itself), or, when
+// Of is set, in the fields of the value or record Of at Path (a query's
+// answer in prepare: the value names its subject, @sensitive(member)).
 type SiteSubject struct {
 	Arg     string // parameter name
 	Subject *types.Decl
 	Path    []string
+	Of      ast.Expr
 }
 
 // PersonalVar is a personal field or parameter.
@@ -61,7 +63,6 @@ const (
 	FlowUpsert                       // a projection field
 	FlowNotification                 // a notification argument
 	FlowResult                       // a query result
-	FlowError                        // an error argument
 )
 
 // Flow is a personal data flow: in member Member of type In, a value with
@@ -86,13 +87,16 @@ type Forget struct {
 
 // origin is the personal data source of a value: the subject and the path
 // to its id in the fields of self ("" is the entity itself). foreign: the
-// value comes from a record field (c.phone in a query) rather than from
-// self, so there is no path from self. subject nil: a personal place
-// without a definite subject (an external request parameter).
+// value comes from a field of a record or a value (c.phone in a query,
+// who.email of a query's answer) rather than from self; of is that record
+// or value, when it is a name the call can read again, and path leads to
+// the subject's id in its fields. subject nil: a personal place without a
+// definite subject (an external request parameter).
 type origin struct {
 	subject *types.Decl
 	path    string
 	foreign bool
+	of      ast.Expr
 }
 
 // label is the personal data sources of a value.
@@ -341,19 +345,19 @@ func (p *piiPass) call(x *ast.CallExpr, inCommand bool, cmd *ast.CommandDecl) {
 		for _, a := range x.Args.Args {
 			if l := p.label(a.Value); a.Name != nil && len(l) > 0 {
 				p.flow(l, FlowNotification, target+"."+c.Method.Name, a.Name.Name, a.Value)
-				p.site(x, a.Name.Name, l)
+				p.site(x, a.Name.Name, a.Value, l)
 			}
 		}
 		return
 	case c.Kind == sema.CallMethod && c.Method.Kind == types.Error:
-		// Errors are not sinks either, but they go into the response by retry key.
+		// An error goes back to the caller as it is: in the answer, on the
+		// screen, in the log; sensitive data never goes there (E0908).
 		if x.Args == nil {
 			return
 		}
 		for _, a := range x.Args.Args {
 			if l := p.label(a.Value); a.Name != nil && len(l) > 0 {
-				p.flow(l, FlowError, target+"."+c.Method.Name, a.Name.Name, a.Value)
-				p.site(x, a.Name.Name, l)
+				p.Report(diag.E0908, rangeOf(a.Value), target+"."+c.Method.Name, l.String(), a.Name.Name)
 			}
 		}
 		return
@@ -384,10 +388,13 @@ func (p *piiPass) call(x *ast.CallExpr, inCommand bool, cmd *ast.CommandDecl) {
 		if prm == nil {
 			continue
 		}
-		if p.sink(a.Value, prm.Name, prm.Personal, p.subjectOf(prm), inCommand) {
+		sunk := p.sink(a.Value, prm.Name, prm.Personal, p.subjectOf(prm), inCommand)
+		if sunk {
 			p.flow(p.label(a.Value), kind, target, prm.Name, a.Value)
-			if kind == FlowRequest {
-				p.site(x, prm.Name, p.label(a.Value))
+		}
+		if kind == FlowRequest && prm.Personal {
+			if l := p.valueLabel(a.Value); sunk || len(l) > 0 {
+				p.site(x, prm.Name, a.Value, l.add(p.label(a.Value)))
 			}
 		}
 	}
@@ -463,11 +470,23 @@ func (p *piiPass) label(x ast.Expr) label {
 				l = l.add(p.locals[o.Node])
 			}
 		case *ast.SelectorExpr:
-			// A record field: c.phone in a query.
-			if r, ok := types.Unwrap(p.Info.Types[e.X]).(*types.Record); ok {
-				if f := r.Owner.Field(e.Sel.Name); f != nil && f.Personal {
-					l = l.add(label{origin{subject: p.fieldSubject(f), foreign: true}: true})
+			switch r := types.Unwrap(p.Info.Types[e.X]).(type) {
+			case *types.Record:
+				f := r.Owner.Field(e.Sel.Name)
+				if f == nil || !f.Personal {
+					break
 				}
+				if p.isAfter(e.X) {
+					// after.phone is the field of self after the events.
+					l = l.add(label{p.sourceOf(f): true})
+					return false
+				}
+				// A record field: c.phone in a query.
+				o := origin{subject: p.fieldSubject(f), foreign: true, of: readable(e.X), path: "id"}
+				if pers := f.Node.(*ast.FieldDecl).Personal; pers != nil && pers.Subject != nil {
+					o.path = pers.Subject.String()
+				}
+				l = l.add(label{o: true})
 			}
 		case *ast.CallExpr:
 			// Query results and method calls are not labeled: a label comes
@@ -489,21 +508,57 @@ func (p *piiPass) label(x ast.Expr) label {
 	return l
 }
 
-// site records the subjects of argument a of call x with label l: only in
-// commands and reactions, where the call goes into a unit of work.
-func (p *piiPass) site(x *ast.CallExpr, arg string, l label) {
+// valueLabel is the sensitive fields of values in x: who.email of a
+// query's answer in prepare. Such a field names its subject by an id the
+// value holds, @sensitive(member); only the subjects of an external
+// request's arguments use it (RFC §20.2, rule 7).
+func (p *piiPass) valueLabel(x ast.Expr) label {
+	var l label
+	ast.Inspect(x, func(n ast.Node) bool {
+		e, ok := n.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		v, ok := types.Unwrap(p.Info.Types[e.X]).(*types.Value)
+		if !ok {
+			return true
+		}
+		f := v.Decl.Field(e.Sel.Name)
+		if f == nil || !f.Personal {
+			return true
+		}
+		o := origin{subject: p.fieldSubject(f), foreign: true}
+		if pers := f.Node.(*ast.FieldDecl).Personal; pers != nil && pers.Subject != nil {
+			o.of, o.path = readable(e.X), pers.Subject.String()
+		}
+		l = l.add(label{o: true})
+		return true
+	})
+	return l
+}
+
+// site records the subjects of argument arg (the expression value) of call
+// x with label l: only in commands and reactions, where the call goes into
+// a unit of work. A value from a record or a value the call cannot reach
+// the subject of has nobody's key to be stored under (E0909).
+func (p *piiPass) site(x *ast.CallExpr, arg string, value ast.Expr, l label) {
 	switch p.cur.node.(type) {
 	case *ast.CommandDecl, *ast.OnDecl:
 	default:
 		return
 	}
 	for s := range l {
-		if s.foreign {
-			continue
-		}
 		var path []string
 		if s.path != "" {
 			path = strings.Split(s.path, ".")
+		}
+		if s.foreign {
+			if s.of == nil || !s.subject.Kind.HasID() {
+				p.Report(diag.E0909, rangeOf(value), arg, s.subject.Name)
+				continue
+			}
+			p.out.Sites[x] = append(p.out.Sites[x], SiteSubject{Arg: arg, Subject: s.subject, Path: path, Of: s.of})
+			continue
 		}
 		p.out.Sites[x] = append(p.out.Sites[x], SiteSubject{Arg: arg, Subject: s.subject, Path: path})
 	}
@@ -516,8 +571,39 @@ func (p *piiPass) site(x *ast.CallExpr, arg string, l label) {
 		if a.Subject.Name != b.Subject.Name {
 			return a.Subject.Name < b.Subject.Name
 		}
+		if (a.Of == nil) != (b.Of == nil) {
+			return a.Of == nil
+		}
+		if a.Of != nil && a.Of.Pos() != b.Of.Pos() {
+			return a.Of.Pos() < b.Of.Pos()
+		}
 		return strings.Join(a.Path, ".") < strings.Join(b.Path, ".")
 	})
+}
+
+// isAfter: x is after, the state of self after the events.
+func (p *piiPass) isAfter(x ast.Expr) bool {
+	id, ok := x.(*ast.Ident)
+	if !ok {
+		return false
+	}
+	o := p.Info.Uses[id]
+	return o != nil && o.Kind == sema.ObjBuiltin && o.Name == "after"
+}
+
+// readable returns x when the call can read it again to find a subject: a
+// name or its fields (who, link.info); nil for anything else, a query
+// call for one.
+func readable(x ast.Expr) ast.Expr {
+	switch e := x.(type) {
+	case *ast.Ident:
+		return x
+	case *ast.SelectorExpr:
+		if !e.Safe && readable(e.X) != nil {
+			return x
+		}
+	}
+	return nil
 }
 
 // upsertSubjects: a projection operation sets a personal field but not the

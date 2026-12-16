@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Basis** | [Roadmap](../roadmap.md), item 24, after the desktop app (item 23); moved there on 2026-12-12, after the release automation and delivery (items 15–16, plans [0043](0043-release-automation.md) and [0042](0042-delivery.md)). The author's request of 2026-12-09: a plan for building a software factory. Its scope below is a proposal: the decisions of §6 are the author's |
+| **Basis** | [Roadmap](../roadmap.md), item 25, after the desktop app (item 24); moved there on 2026-12-12, after the release automation and delivery (items 15–16, plans [0043](0043-release-automation.md) and [0042](0042-delivery.md)). The author's request of 2026-12-09: a plan for building a software factory. Its scope below is a proposal: the decisions of §6 are the author's |
 | **Status** | Draft 2026-12-09; on 2026-12-12 moved after the desktop app, with spec-driven development on OpenSpec (§4) and the migration factory (§5) added; the project template is done (`reasonr new`) |
 
 ---

@@ -416,7 +416,12 @@ func (p *parser) parsePrimParams() *ast.PrimParamList {
 		if p.at(token.LPAREN) {
 			pp.Query = p.parseParams()
 		}
-		pp.Type = p.parseTypeUnion()
+		if p.at(token.COMMAND) {
+			pp.Command = p.tok.Pos
+			p.next()
+		} else {
+			pp.Type = p.parseTypeUnion()
+		}
 		if p.at(token.ASSIGN) {
 			p.next()
 			if p.atWord("auto") {

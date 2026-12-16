@@ -74,7 +74,7 @@ entity Order
 external(payments) Pay
   request charge(amount Money, timeout Timer.Id)
 
-primitive Grid<Row>(size int = 20, search(text string) list<Row>, key field<Row, K> = auto)
+primitive Grid<Row>(size int = 20, search(text string) list<Row>, key field<Row, K> = auto, move(to K) command = none)
   binds(page<Row> | list<Row>)
   part Columns(Row)
   children(inputs)

@@ -402,7 +402,7 @@ aggregate Order
 
 ## W1102
 
-A field or entity was removed from the model: its data is lost during migration. If the field was renamed, give the old name with was — the data then moves over.
+A field or entity was removed from the model: its data is lost during migration. If the field is being renamed, keep the old field for a release and add the new one beside it: a rename with `@was` in one release is a two-step change (E1109).
 
 ```rr
 # file: old/m.rr
@@ -425,7 +425,8 @@ aggregate Order
 # file: new/m.rr
 aggregate Order
   id uuid
-  @was(note) comment string
+  note string
+  comment string?
 ```
 
 ## W1103
@@ -471,6 +472,41 @@ actor Customer
   index byPhone(phone)
 
   error phoneTaken(phone string)
+```
+
+## W1104
+
+An index over a key the stored type did not have. The engine computes key columns when it writes a record, so the records the previous release writes during a rollout miss the new column, and the index misses them until `reasonrd migrate --finish` fills it once the rollout is over. Search by the index behind a feature flag switched on after that. An index over keys the type already has is built from columns every release writes.
+
+```rr
+# file: old/m.rr
+actor Rider
+  id uuid
+  rating int
+
+# file: new/m.rr
+actor Rider
+  id uuid
+  rating int
+
+  index byRating(rating)
+```
+
+```rr
+# file: old/m.rr
+actor Rider
+  id uuid
+  rating int
+
+  index byRating(rating)
+
+# file: new/m.rr
+actor Rider
+  id uuid
+  rating int
+
+  index byRating(rating)
+  index byRatingToo(rating)
 ```
 
 ## W1301

@@ -149,6 +149,13 @@ func (w *writer) fn(f *Func) {
 		w.fields(s.Fields)
 		w.str(s.Name)
 		w.str(s.Role)
+		w.uint(uint64(len(s.Subjects)))
+		for _, ss := range s.Subjects {
+			w.int(int64(ss.Arg))
+			w.uint(uint64(ss.Type))
+			w.fields(ss.Path)
+			w.uint(uint64(ss.Reg))
+		}
 	}
 	w.uint(uint64(len(f.Finds)))
 	for _, fd := range f.Finds {
@@ -423,6 +430,12 @@ func (r *reader) fn() Func {
 		s.Fields = r.fields()
 		s.Name = r.str()
 		s.Role = r.str()
+		for range r.count(4) {
+			ss := SiteSubject{Arg: r.i32(), Type: model.TypeRef(r.u32())}
+			ss.Path = r.fields()
+			ss.Reg = r.u32()
+			s.Subjects = append(s.Subjects, ss)
+		}
 		f.Sites = append(f.Sites, s)
 	}
 	for range r.count(6) {

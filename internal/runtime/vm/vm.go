@@ -226,6 +226,10 @@ var (
 	ErrNotFound     = errors.New("no such command or query")
 	ErrInvalidRegex = errors.New("invalid regular expression")
 	ErrInvalidZone  = errors.New("invalid time zone")
+	// ErrNoSubject: a sensitive argument of an external request or a timer
+	// holds a value without a subject, so no key can encrypt it in the
+	// outbox (RFC §20.2, rule 7). Every store rejects it alike.
+	ErrNoSubject = errors.New("the sensitive value has no subject")
 	// ErrInternal is a panic inside the interpreter: a VM bug, not a model one.
 	ErrInternal = errors.New("internal interpreter error")
 )

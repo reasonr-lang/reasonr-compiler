@@ -1,0 +1,38 @@
+# EntityPicker on an optional set of strings (a filter): the set's element
+# is the key, as for a set of identifiers.
+role admin
+
+value TagRow
+  name string
+
+value ItemRow
+  itemId Item.Id
+  title string
+
+aggregate Item
+  id uuid
+  title string
+  tag string
+
+  index byTag(tag)
+
+  query(admin) Tags(text string) list<TagRow>
+    return [TagRow(name: text)]
+
+  query(admin) List(tags set<string>?, one string?, pageReq PageRequest) page<ItemRow>
+    return [Item]
+      .where(tag in tags?)
+      .page(pageReq)
+      .select(ItemRow(itemId: id, title: title))
+
+@title("Catalog")
+screen Catalog
+  Table(Item.List)
+    Filters
+      tags(EntityPicker(search: Item.Tags(text: text), key: name, label: name))
+      one(EntityPicker(search: Item.Tags(text: text), key: name, label: name))
+
+@title("Admin") @language(en)
+app(admin) Admin
+  Menu
+    Catalog

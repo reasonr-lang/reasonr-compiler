@@ -246,5 +246,11 @@ func (f *fn) prologue(nodes ...ast.Node) {
 		s := f.newSlot(b.name, irType(t))
 		f.builtins[b.name] = s
 		f.emit(ir.Instr{Op: b.op, Dst: s})
+		if id, ok := t.(*types.ID); ok && b.name == "me" && f.f.Kind == ir.FuncUI {
+			// A layout reads me as its screen's actor: in an app one user
+			// enters as several, the caller comes as the user, with the
+			// same identifier.
+			f.emit(ir.Instr{Op: ir.OpIDConv, Dst: s, Sym: id.Owner.Name, Args: []ir.Operand{ir.SlotOp(s)}})
+		}
 	}
 }

@@ -22,7 +22,7 @@ import (
 )
 
 // FormatVersion is the serialization format version.
-const FormatVersion = 7
+const FormatVersion = 8
 
 // Program is a model program: the base one or one with an extension.
 type Program struct {
@@ -147,11 +147,13 @@ type Site struct {
 
 // SiteSubject is the personal data subject in an argument: parameter
 // number Arg, the subject type and the path to its id in the fields of self
-// (empty for self itself).
+// (empty for self itself), or the register Reg that holds the id, read
+// from a value or a record (NoReg when the path leads from self).
 type SiteSubject struct {
 	Arg  int32
 	Type model.TypeRef
 	Path model.FieldPath
+	Reg  uint32
 }
 
 // Find is a search template: the structure is known at compile time;

@@ -37,7 +37,7 @@ The rules an agent must keep when it writes a ReasonR model, each with its reaso
 
 20. **Access is in the parentheses**: roles, actor types (`me`), `self`, a field holding the actor. Never check the caller by hand.
 21. **"Only their own" is a `scope`**, not a condition repeated in queries.
-22. **Sensitive data (personal data, tokens, secrets) is `@sensitive` on the field and on every parameter it travels through**, always optional; it flows only to sensitive places (E0901).
+22. **Sensitive data (personal data, tokens, secrets) is `@sensitive` on the field and on every parameter it travels through**, always optional; it flows only to sensitive places (E0901), never into an error's argument (E0908): the error names the mistake without the value. A value a query answers holds its subject's id and marks the field `@sensitive(<id field>)`, or its sensitive field cannot go to an external request (E0909).
 23. **Money is `decimal`**, never `float`; no implicit conversions: `decimal(x)`, `int(x)`, `string(x)`.
 24. **A value object is checked when made**: put its invariants in `check(…)`.
 25. **Every public command and query an agent may call has `@mcp("…")`**: when to call it and what to ask first; `@mcp(hidden)` for one agents must not call (W1011).

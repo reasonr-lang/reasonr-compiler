@@ -313,12 +313,14 @@ scope EmployeeDrivers(me Employee) Driver
 ```
 
 - **Configurable roles**: `@configurable actor Employee(std.HasRoles<Role, admin>)` with `aggregate Role(std.Role<admin>)` (commands `Define`, `Grant`, `Revoke`, `GrantScope`, `RevokeScope`; `AssignRoles` on the actor); `permissions(DriverDesk, [Driver.Suspend, Driver.Reinstate])` names a group.
-- **Sensitive data** (§20): `@sensitive` on the field and on every parameter it comes through, optional types, `forget(id)`.
+- **Sensitive data** (§20): `@sensitive` on the field and on every parameter it comes through, optional types, `forget(id)`; never in an error's argument (E0908); a query's answer value holds its subject's id, `@sensitive(member) email` (E0909).
 
 ## 6. Bounded contexts and ACLs
 
 - Layout: `src/contexts/<Context>/` (model, `*.acl.rr`, screens, its own primitives, tests, fakes, `texts.*.rr`), `src/apps/<App>/app.rr`, `src/primitives/` (shared), `src/traits/`, `src/extensions/<name>/`. Folders inside a context only group files (the suffix is the kind); convention: `context.rr`, `model/`, `screens/`, `primitives/`, `acl/`, `tests/`, `demo/`, `perf/`, `i18n/`.
 - A primitive that names a context's type is that context's own (`contexts/Booking/primitives/ride.rr`: `primitive RideMap binds(Trip)`, full name `Booking.RideMap`), seen only by its screens; a shared one in `src/primitives/` names no context type (E1425).
+- A primitive parameter `move(to K) command` is a command the primitive calls for a row of its data (a board moving a card): `Kanban(Deal.Board, column: stage, move: Deal.Move)` — the target and the other arguments from the row, the passed values by name, the screen and constants (no form; E0708 otherwise); the implementation gets `move(row, to): Promise<boolean>`.
+- A target the layout computes may read the screen's parameters and `me`: `Edit([WeekPlan.Id(WeekKey(seller: seller, monday: monday))].Set)` — the server builds it. An app one user enters as several contexts' actors (`app(Auth.User, Crm.Staff, Organization.Staff)`) has one `me`: a command on oneself takes it, a context's screen reads it as its own actor. A primitive beside the menu may take a command too (a presence beacon). A permission group's `##` comment is its title in the role editor.
 - A context's names are `Context.Type`; another context's model is visible **only in this context's ACL** (E1407). Roles are shared by the project.
 
 ```rr

@@ -344,6 +344,9 @@ func (d *disasm) subjects(s *Site, names []string) string {
 			arg = names[ss.Arg]
 		}
 		path := "self"
+		if ss.Reg != NoReg {
+			path = "r" + strconv.Itoa(int(ss.Reg))
+		}
 		for _, f := range ss.Path {
 			path += "." + strconv.Itoa(int(f))
 		}

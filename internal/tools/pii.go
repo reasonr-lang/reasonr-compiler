@@ -33,7 +33,7 @@ type PIISubject struct {
 type PIIFlow struct {
 	In     string `json:"in"`
 	Value  string `json:"value"`
-	Kind   string `json:"kind"` // event, field, command, request, projection, notification, result, error
+	Kind   string `json:"kind"` // event, field, command, request, projection, notification, result
 	Target string `json:"target"`
 	Name   string `json:"name,omitempty"`
 }
@@ -41,7 +41,6 @@ type PIIFlow struct {
 var flowKinds = map[check.FlowKind]string{
 	check.FlowEvent: "event", check.FlowField: "field", check.FlowCommand: "command", check.FlowRequest: "request",
 	check.FlowUpsert: "projection", check.FlowNotification: "notification", check.FlowResult: "result",
-	check.FlowError: "error",
 }
 
 // PII builds the sensitive data map of a model.

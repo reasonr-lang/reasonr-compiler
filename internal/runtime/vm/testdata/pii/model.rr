@@ -14,6 +14,16 @@ actor Customer
   event signedUp(@sensitive phoneNumber string?)
     phone = phoneNumber
 
+  command(self) Change(@sensitive p string)
+    changed(p: p)
+    Sms.send(to: after.phone ?? "")
+
+  command(admin) Ping(text string)
+    Sms.send(to: text)
+
+  event changed(@sensitive p string?)
+    phone = p
+
   notification welcome(text string)
 
 aggregate Order
@@ -28,16 +38,20 @@ aggregate Order
   command(admin) Dispatch()
     Geo.locate(where: address, comment: note)
 
-  command(admin) Check()
-    if note != none
-      badNote(both: (address ?? "") + note)
-
   event placed(who Customer.Id, @sensitive(customer) addr string?, @sensitive text string?)
     customer = who
     address = addr
     note = text
 
-  error badNote(both string)
+value Contact
+  customer Customer.Id?
+  @sensitive(customer) phone string?
+
+aggregate Courier
+  id uuid
+
+  command(admin) Call(contact Contact)
+    Sms.send(to: contact.phone ?? "")
 
 external Sms
   request send(@sensitive to string)

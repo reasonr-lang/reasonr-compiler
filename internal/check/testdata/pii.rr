@@ -14,6 +14,17 @@ actor Customer
   command remember(val string)
     return
 
+  command(self) Check(@sensitive phoneNumber string, @sensitive phones list<string>)
+    if !phoneNumber.startsWith("+")
+      badPhone(phone: phoneNumber)  # want "E0908"
+    for p in phones
+      let v = p.trim()
+      if v == ""
+        badPhone(phone: v)  # want "E0908"
+    stored(phoneNumber: phoneNumber)
+
+  error badPhone(phone string)
+
   command(self) Later(@sensitive phoneNumber string)
     let timer = schedule(at: now + 1h, run: remember(val: phoneNumber))  # want "E0903"
     scheduled(timer: timer)
@@ -74,3 +85,21 @@ projection RiderCard
   id Rider.Id
   rider Rider.Id?                     # want "W1001"
   @sensitive(rider) riderName string?  # want "W1001"
+
+value Contact
+  customer Customer.Id?
+  @sensitive(customer) phone string?
+
+value Loose
+  @sensitive phone string?
+
+aggregate Courier
+  id uuid
+
+  command(admin) Call(contact Contact, loose Loose)
+    Phone.dial(number: contact.phone)  # want "W1021"
+    Phone.dial(number: loose.phone)  # want "W1021" "E0909"
+    Phone.dial(number: Contact(customer: none, phone: "+1").phone)  # want "E0909"
+
+external Phone
+  request dial(@sensitive number string?)

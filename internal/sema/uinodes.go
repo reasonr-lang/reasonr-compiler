@@ -28,6 +28,10 @@ var (
 	textUIPrimScreen   = "parameter %q is a screen"
 	textUIUnbound      = "cannot infer %s of primitive %s: pass a parameter or binding that sets it"
 	textUISearchArg    = "argument %q of query %s is not bound: pass it — %s: %s"
+	textUIPrimCommand  = "parameter %q is a command: Type.Command(arguments)"
+	textUICmdArg       = "argument %q of command %s cannot be entered: the primitive calls it with %s — take it from the row or the screen, or pass a constant"
+	textUICmdTarget    = "the target of %s is not taken: the row has no %s — pass the command of the row's own type"
+	textUICmdExpr      = "argument %q of command %s: a constant, a row field, a screen parameter or a value the primitive passes"
 )
 
 // children checks the children and parts of a primitive and marks what the
@@ -485,7 +489,14 @@ func (l *layout) primArgs(x *uiCtx, node *Node, args *ast.ArgList, s subst, at a
 		}
 	}
 	for _, pp := range p.Params {
-		if pp.Kind != ParamQuery && pp.Kind != ParamSearch {
+		if pp.Kind != ParamQuery && pp.Kind != ParamSearch && pp.Kind != ParamCommand {
+			order = append(order, pp)
+		}
+	}
+	// A command comes last: the values it is called with have the types
+	// the fields infer (move(to K) after column field<Row, K>).
+	for _, pp := range p.Params {
+		if pp.Kind == ParamCommand {
 			order = append(order, pp)
 		}
 	}
@@ -518,6 +529,8 @@ func (l *layout) primArgs(x *uiCtx, node *Node, args *ast.ArgList, s subst, at a
 			v = l.fieldValue(pp, a.Value, s)
 		case ParamScreen:
 			v = l.screenValue(pp, a.Value)
+		case ParamCommand:
+			v = l.commandValue(x, node, pp, a.Value, s)
 		}
 		if v == nil {
 			ok = false
@@ -589,6 +602,87 @@ func (l *layout) queryValue(x *uiCtx, pp *PrimParam, e ast.Expr, s subst) *PrimV
 			}
 			l.c.bag.Add(diag.E0708, rangeOf(e), diag.Message{Format: textUISearchArg, Args: []any{a.Name, what, a.Name, hint}})
 		}
+	}
+	return v
+}
+
+// commandValue is a command parameter: Type.Command(arguments). The
+// primitive calls it for a row of the node's data with the values it
+// passes: the target and the arguments come from the row, the passed values
+// (by name), the screen and constants — there is no form to enter them in.
+func (l *layout) commandValue(x *uiCtx, node *Node, pp *PrimParam, e ast.Expr, s subst) *PrimValue {
+	var sel *ast.SelectorExpr
+	var args *ast.ArgList
+	switch e := e.(type) {
+	case *ast.CallExpr:
+		sel, _ = e.Fun.(*ast.SelectorExpr)
+		args = e.Args
+	case *ast.SelectorExpr:
+		sel = e
+	}
+	var path []string
+	if sel != nil {
+		path = dotted(sel.X)
+	}
+	if path == nil {
+		l.c.bag.Add(diag.E0716, rangeOf(e), diag.Message{Format: textUIPrimCommand, Args: []any{pp.Name}})
+		return nil
+	}
+	d := l.c.lookup(sel.X, path...)
+	if d == nil || !d.Kind.HasID() {
+		l.c.bag.Add(diag.E0703, rangeOf(sel.X), diag.Message{Format: textUINoType, Args: []any{strings.Join(path, ".")}})
+		return nil
+	}
+	owner, m := l.methodOf(d, sel.Sel)
+	if m == nil {
+		return nil
+	}
+	what := owner.Name + "." + m.Name
+	if m.Kind != types.Command {
+		l.c.bag.Add(diag.E0716, rangeOf(e), diag.Message{Format: textUIPrimCommand, Args: []any{pp.Name}})
+		return nil
+	}
+	v := &PrimValue{Param: pp, Expr: e, Owner: owner, Method: m}
+	y := x
+	if node.Method != nil && node.Method.Kind == types.Query {
+		if el := elemOf(node.Method.Result); el != nil {
+			y = y.with(fieldsScope(el, SrcRow, node))
+			v.Rows = node
+		}
+	}
+	provided := &uiScope{}
+	var names []string
+	for _, p := range pp.Provided {
+		provided.add(p.Name, apply(p.Type, s), SrcProvided, nil, p.Node, p)
+		names = append(names, p.Name)
+	}
+	with := "nothing"
+	if len(names) > 0 {
+		with = strings.Join(names, ", ")
+	}
+	call := &Node{Owner: owner, Method: m}
+	if !isCreate(m) {
+		v.Target = l.target(y.with(provided), call, e)
+		if v.Target != nil && v.Target.Source == SrcInput {
+			l.c.bag.Add(diag.E0708, rangeOf(e), diag.Message{Format: textUICmdTarget, Args: []any{what, owner.ID.String()}})
+			return nil
+		}
+	}
+	v.Args = l.methodArgs(y, call, m, args, provided, e)
+	ok := true
+	for _, a := range append(append([]*Arg(nil), v.Args...), v.Target) {
+		switch {
+		case a == nil:
+		case a.Source == SrcInput && !a.Default && !isOptional(a.Type):
+			l.c.bag.Add(diag.E0708, rangeOf(e), diag.Message{Format: textUICmdArg, Args: []any{a.Name, what, with}})
+			ok = false
+		case a.Source == SrcExpr && (a.Code == nil || !a.Code.IsConst):
+			l.c.bag.Add(diag.E0716, rangeOf(a.Expr), diag.Message{Format: textUICmdExpr, Args: []any{a.Name, what}})
+			ok = false
+		}
+	}
+	if !ok {
+		return nil
 	}
 	return v
 }

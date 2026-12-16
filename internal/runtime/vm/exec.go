@@ -166,7 +166,7 @@ func (r *run) exec(f *bytecode.Func, code []instr, base int, fr *frame) (model.V
 			s := &f.Sites[in.B]
 			r.errors = append(r.errors, model.BusinessError{
 				Owner: s.Type, Name: r.m.schema.Type(s.Type).Methods[s.Method].Name, Args: r.argsRecord(s.Args, regs),
-				Subjects: r.argSubjects(s, fr),
+				Subjects: r.argSubjects(s, fr, regs),
 			})
 		case bytecode.OpRecLoad:
 			if info := r.m.inner[model.TypeRef(in.C)]; info != nil {

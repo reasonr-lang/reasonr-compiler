@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"slices"
 	"unicode"
 	"unicode/utf8"
 
@@ -494,7 +495,7 @@ func (l *layout) exprArg(x *uiCtx, name string, t types.Type, e ast.Expr) *Arg {
 }
 
 // target finds the target of a command without an explicit [x] (RFC §22.4, item 2).
-func (l *layout) target(x *uiCtx, node *Node, b *ast.Binding) *Arg {
+func (l *layout) target(x *uiCtx, node *Node, b ast.Node) *Arg {
 	owner, m := node.Owner, node.Method
 	name := lowerFirst(owner.Short)
 	for i := len(x.scopes) - 1; i >= 0; i-- {
@@ -553,22 +554,78 @@ func (l *layout) anyMe(d *types.Decl) bool {
 func meIs(me, d *types.Decl) bool { return sameEntity(me, d) || actsAs(d, me) }
 
 // appMe reports whether the caller of app a is an actor of type d. An app
-// entered by several actors that are one caller — the user and the rider
-// the user acts as (app(Auth.User, Riders.Rider)) — has no single me type,
-// yet its caller is d when every one of them is d or d acts as it.
+// entered by several actors that are one caller — the user and the actors
+// of bounded contexts the user acts as (app(Auth.User, Crm.Staff,
+// Organization.Staff)) — has no single me type, yet its caller is d when d
+// is one caller with every one of them: the same identifier. A role that
+// enters too has no me; a place whose target is me is not its.
 func appMe(a *App, d *types.Decl) bool {
 	if a.Me != nil {
 		return meIs(a.Me, d)
 	}
-	if len(a.Actors) == 0 || len(a.Roles) > 0 {
+	if len(a.Actors) == 0 {
 		return false
 	}
 	for _, x := range a.Actors {
-		if x != d && !actsAs(d, x) {
+		if !oneCaller(x, d) {
 			return false
 		}
 	}
 	return true
+}
+
+// oneCaller reports whether actors x and d are one caller with one
+// identifier: the same actor, one acting as the other through an ACL
+// (actor Staff = Auth.User), or both acted as by the same actor (Crm.Staff
+// and Organization.Staff are both Auth.User).
+func oneCaller(x, d *types.Decl) bool {
+	if x == d || actsAs(x, d) || actsAs(d, x) {
+		return true
+	}
+	for _, c := range x.Callers {
+		if slices.Contains(d.Callers, c) {
+			return true
+		}
+	}
+	return false
+}
+
+// screenMe is the type of me on a screen: the actor of all its apps; in an
+// app of one user entered as several actors, the actor of the screen's own
+// bounded context (on a Surveys screen me is Surveys.Staff).
+func screenMe(s *Screen) *types.Decl {
+	var me *types.Decl
+	for i, a := range s.Apps {
+		m := a.Me
+		if m == nil {
+			m = contextMe(a, s.Decl.Context)
+		}
+		if m == nil || (i > 0 && m != me) {
+			return nil
+		}
+		me = m
+	}
+	return me
+}
+
+// contextMe is the actor of bounded context ctx that app a admits, when all
+// of the app's actors are one caller; nil otherwise.
+func contextMe(a *App, ctx string) *types.Decl {
+	var found *types.Decl
+	for _, x := range a.Actors {
+		for _, y := range a.Actors {
+			if !oneCaller(x, y) {
+				return nil
+			}
+		}
+		if x.Context == ctx {
+			if found != nil {
+				return nil
+			}
+			found = x
+		}
+	}
+	return found
 }
 
 // methodArgs binds the arguments of a query or command (RFC §22.4, item 1):

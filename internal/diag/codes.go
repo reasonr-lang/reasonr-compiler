@@ -424,6 +424,12 @@ var (
 	E0907 = errorSpec("E0907",
 		"@personal is @sensitive",
 		"@personal is now @sensitive: the same encryption with the subject's key, for any sensitive data (personal data, tokens, secrets)")
+	E0908 = errorSpec("E0908",
+		"sensitive data in an error",
+		"error %s receives sensitive data (%s) in %q: an error goes back to the caller as it is, so say what is wrong without the value")
+	E0909 = errorSpec("E0909",
+		"sensitive data without its subject",
+		"%q receives sensitive data of %s, and the call cannot find whose key encrypts it: let the value hold the subject's id, mark the field @sensitive(<that field>) and read it through a let")
 )
 
 // E10xx — module and extensions.
@@ -483,6 +489,12 @@ var (
 	E1107 = errorSpec("E1107",
 		"API contract names an unknown method",
 		"api/contract.json publishes %s, but the model has no such public command or query")
+	E1109 = errorSpec("E1109",
+		"two-step change",
+		"%s: %s — during a rollout the previous release, still running, cannot read what this one writes and would overwrite it; split the change over two releases (compiler plan 0046)")
+	E1110 = errorSpec("E1110",
+		"a previous release's app cannot draw it",
+		"primitive %s: %s — the app of release %s, on phones its store has not updated yet, draws the new screens with its own implementations, which rely on it; keep it for two releases (compiler plan 0046)")
 )
 
 // E127x — state machines (plan 0031).
@@ -709,4 +721,7 @@ var (
 	W1103 = warningSpec("W1103",
 		"new unique index",
 		"unique index %s: the engine will check existing data for duplicates during migration and stop if it finds any")
+	W1104 = warningSpec("W1104",
+		"index over a new key",
+		"index %s: its key %s is new on a stored type, and rows the previous release writes during the rollout miss it until reasonrd migrate --finish; search by it behind a feature flag switched on after the rollout (compiler plan 0046)")
 )

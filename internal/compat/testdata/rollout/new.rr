@@ -1,0 +1,14 @@
+role admin
+
+actor Rider
+  id uuid
+  name string
+  @sensitive
+  phone string?  # want "E1109"
+  email string?  # want "E1109"
+  city string
+  rating int
+
+  index byCity(city)
+  index byCityAgain(city)
+  index byCityRating(city, rating)  # want "W1104"

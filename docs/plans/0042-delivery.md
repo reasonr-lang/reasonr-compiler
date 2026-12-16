@@ -91,7 +91,7 @@ A dependency, placed in any way, produces a **connection**: the addresses, the C
 - the image `<name>-app:<version>`: the platform's image plus the model's program (`reasonr build -o`) as one layer;
 - the archive `<name>-app-<version>-linux-<arch>.tar.gz`: `reasonrd`, the program, the interface's build, the configurations, the systemd units; deb and rpm packages from it later (nfpm).
 
-The release's manifest names both by hash, and an environment names the one its way uses. Until the engine starts from a built program (roadmap item 33.1), both carry the model's sources and the engine compiles them at start.
+The release's manifest names both by hash, and an environment names the one its way uses. Until the engine starts from a built program (roadmap item 34.1), both carry the model's sources and the engine compiles them at start.
 
 ## 4. Combinations
 
@@ -149,7 +149,7 @@ A configuration's dependencies start as service containers for the run, so a dev
 | **PostgreSQL** | the state, projections, the event store, the outbox, the flags; Keycloak's database | RDS, Cloud SQL, Azure | CloudNativePG | the official image; the PGDG packages with Patroni (autobase), Barman Cloud | minor: rolling; major: `pg_upgrade` into a new cluster as the environment's version moves, the old cluster kept for the rollback (autobase's own on Linux services) |
 | **MongoDB** | the same, for products on MongoDB | Atlas | Percona Operator for MongoDB | the official image; the vendor's packages as a replica set | rolling over the replica set; `featureCompatibilityVersion` raised one release later |
 | **S3** | uploaded files, the backups | S3, GCS, Azure Blob | the RustFS chart | RustFS: the image; the binary as a systemd unit | rolling; versioning, replication to another site, object lock on the backups' bucket |
-| **ClickHouse** | analytics, the wide event table (roadmap item 19): not authoritative, rebuilt from the event store | ClickHouse Cloud | the Altinity operator | the official image; the packages with ClickHouse Keeper | rolling over replicas; a rebuild from events if a migration breaks |
+| **ClickHouse** | analytics, the wide event table (roadmap item 20): not authoritative, rebuilt from the event store | ClickHouse Cloud | the Altinity operator | the official image; the packages with ClickHouse Keeper | rolling over replicas; a rebuild from events if a migration breaks |
 | **Kafka** | the bus, a context's reactions across processes | MSK, Confluent | Strimzi | the official image; the Apache archive with KRaft | rolling; the topics' schema from the model's events |
 | **Keycloak** | people, the systems' service accounts, agents | — | the Keycloak operator | the official image; the Quarkus distribution as a systemd unit | the realm from the model (`reasonr-auth realm`) applied by a job; Keycloak's own updates rolling |
 | **Vault** | the KMS master key | cloud KMS | its chart on raft, kept initialised, unsealed and set up by a keeper | the image; the binary with raft storage | rolling; the key never leaves it. The adapter is also tested on OpenBao, Vault's open fork (Vault is under the BSL) |
@@ -184,7 +184,7 @@ A configuration's dependencies start as service containers for the run, so a dev
 | Data | Backed up | Why |
 |---|---|---|
 | The main store: entities, timers, the outbox, uniqueness, the wrapped keys of sensitive data | continuously | the system of record |
-| The event store, the audit store | continuously | history; the debugging tools (roadmap item 28) read it |
+| The event store, the audit store | continuously | history; the debugging tools (roadmap item 29) read it |
 | The forget journal | continuously, kept longest | replayed after every restore |
 | Uploaded files | S3 versioning and replication | — |
 | The KMS master key | Vault's snapshots, and the unseal keys apart, offline | without it every sensitive value is lost |
@@ -271,4 +271,4 @@ Taken by the author on 2026-12-13.
 | **P7. Updating the framework** (done 2026-12-14) | The Renovate preset; the two compatibility checks of §5 | A ReasonR release reaches the pilot's staging through Renovate's merge requests (on the local GitLab 2026-12-14: one merge request moving every pin, merged once green, deployed; the old release's 681 tests pass on the schema the new one migrated) |
 | **P8. Backups** (done 2026-12-14) | `reasonrd export`, `import` and `verify`; the backups of §8 in every way; `reasonr-deploy restore` keeping its three rules; the monthly drill | The first drill restores the pilot's staging within the RTO, with a forgotten rider staying forgotten, in C1, C3 and C4 (C1: 1 min 27 s; C3: 12 s; C4: 11 s, the cluster beside recovered by Barman Cloud from the Patroni cluster's archive; Vault's snapshot restored and its KMS key read in each) |
 
-ClickHouse joins with roadmap item 19. P0–P3 come before the software factory's preview environments (plan 0038, F3), which reuse them.
+ClickHouse joins with roadmap item 20. P0–P3 come before the software factory's preview environments (plan 0038, F3), which reuse them.
