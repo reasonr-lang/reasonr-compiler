@@ -21,8 +21,9 @@ type Agg struct {
 	Event  model.MethodRef // model.AllEvents: every event of the type
 	Nodes  []AggNode
 	Where  int32 // a node; -1: every row
-	Keys   []int32
-	Aggs   []AggFn
+	Keys     []int32
+	KeyTypes []model.Type
+	Aggs     []AggFn
 	Having int32 // a node; -1: every group
 	Sort   []model.AggSortKey
 	Page   uint32 // the PageRequest register or NoReg
@@ -46,6 +47,7 @@ type AggFn struct {
 	Arg, If int32
 	Q       uint32
 	Kind    model.Kind // the argument's kind
+	Result  model.Type // the aggregate's type
 }
 
 func (w *writer) aggs(list []Agg) {
@@ -66,8 +68,9 @@ func (w *writer) aggs(list []Agg) {
 		}
 		w.int(int64(a.Where))
 		w.uint(uint64(len(a.Keys)))
-		for _, k := range a.Keys {
+		for i, k := range a.Keys {
 			w.int(int64(k))
+			w.typ(&a.KeyTypes[i])
 		}
 		w.uint(uint64(len(a.Aggs)))
 		for _, f := range a.Aggs {
@@ -76,6 +79,7 @@ func (w *writer) aggs(list []Agg) {
 			w.int(int64(f.If))
 			w.uint(uint64(f.Q))
 			w.uint(uint64(f.Kind))
+			w.typ(&f.Result)
 		}
 		w.int(int64(a.Having))
 		w.uint(uint64(len(a.Sort)))
@@ -102,11 +106,12 @@ func (r *reader) aggs() []Agg {
 			a.Nodes = append(a.Nodes, n)
 		}
 		a.Where = r.i32()
-		for range r.count(1) {
+		for range r.count(2) {
 			a.Keys = append(a.Keys, r.i32())
+			a.KeyTypes = append(a.KeyTypes, r.typ(0))
 		}
-		for range r.count(4) {
-			a.Aggs = append(a.Aggs, AggFn{Func: model.AggFunc(r.u8()), Arg: r.i32(), If: r.i32(), Q: r.u32(), Kind: model.Kind(r.u8())})
+		for range r.count(5) {
+			a.Aggs = append(a.Aggs, AggFn{Func: model.AggFunc(r.u8()), Arg: r.i32(), If: r.i32(), Q: r.u32(), Kind: model.Kind(r.u8()), Result: r.typ(0)})
 		}
 		a.Having = r.i32()
 		for range r.count(3) {

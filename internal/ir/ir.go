@@ -197,8 +197,11 @@ type AggSpec struct {
 	Nodes  []AggNode
 	Where  int // a node; -1: every row
 	Keys   []int
-	Aggs   []AggFn
-	Having int // a node; -1: every group
+	// KeyTypes are the keys' types: a store that is not in memory gives
+	// the groups back by them.
+	KeyTypes []*Type
+	Aggs     []AggFn
+	Having   int // a node; -1: every group
 	Sort   []AggSort
 	Page   Operand // NoOperand when absent
 	Limit  Operand // NoOperand when absent
@@ -222,6 +225,7 @@ type AggFn struct {
 	Arg, If int
 	Q       Operand
 	Type    *Type // the argument's type; nil for count
+	Result  *Type // the aggregate's type
 }
 
 // AggSort is a key of an aggregate search's order: a group key or an

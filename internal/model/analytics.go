@@ -114,6 +114,8 @@ type AggFn struct {
 	// Kind is the kind of the argument's values (none for count): a store
 	// sums ints as ints, decimals exactly.
 	Kind Kind
+	// Result is the aggregate's type: a store gives its values back by it.
+	Result Type
 }
 
 // AggSortKey orders the groups: by a key (Agg false) or by an aggregate.
@@ -133,8 +135,8 @@ type AggSpec struct {
 	Event MethodRef // AllEvents: every event of the type
 	Where *AggExpr  // nil: every row
 	Keys  []*AggExpr
-	// KeyKinds are the kinds of the keys' values.
-	KeyKinds []Kind
+	// KeyTypes are the keys' types: a store gives the groups back by them.
+	KeyTypes []Type
 	Aggs     []AggFn
 	Having   *AggExpr // nil: every group
 	Sort     []AggSortKey

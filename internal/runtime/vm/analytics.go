@@ -44,12 +44,12 @@ func (r *run) aggregate(f *bytecode.Func, s *bytecode.Site, regs []model.Value) 
 		nodes[i] = e
 		return e
 	}
-	spec := &model.AggSpec{Type: t.Type, Event: t.Event, Where: node(t.Where), Having: node(t.Having), Sort: t.Sort, Totals: t.Totals, Cursor: model.None}
+	spec := &model.AggSpec{Type: t.Type, Event: t.Event, Where: node(t.Where), Having: node(t.Having), Sort: t.Sort, Totals: t.Totals, Cursor: model.None, KeyTypes: t.KeyTypes}
 	for _, k := range t.Keys {
 		spec.Keys = append(spec.Keys, node(k))
 	}
 	for _, a := range t.Aggs {
-		fn := model.AggFn{Func: a.Func, Arg: node(a.Arg), If: node(a.If), Kind: a.Kind}
+		fn := model.AggFn{Func: a.Func, Arg: node(a.Arg), If: node(a.If), Kind: a.Kind, Result: a.Result}
 		if a.Q != bytecode.NoReg {
 			fn.Q = regs[a.Q].Float()
 			if fn.Q < 0 || fn.Q > 1 {

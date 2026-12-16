@@ -47,9 +47,10 @@ func (f *fn) aggSearch(x *ast.SearchExpr) ir.Operand {
 	}
 	for _, k := range s.Keys {
 		spec.Keys = append(spec.Keys, f.aggNode(spec, s, k.Expr))
+		spec.KeyTypes = append(spec.KeyTypes, irType(k.Type))
 	}
 	for _, a := range s.Aggs {
-		fn := ir.AggFn{Func: a.Fn, Arg: -1, If: -1, Q: ir.NoOperand}
+		fn := ir.AggFn{Func: a.Fn, Arg: -1, If: -1, Q: ir.NoOperand, Result: irType(a.Type)}
 		if a.Arg != nil {
 			fn.Arg = f.aggNode(spec, s, a.Arg)
 			fn.Type = irType(types.Unwrap(f.typeOf(a.Arg)))

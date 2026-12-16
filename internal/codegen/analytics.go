@@ -48,15 +48,24 @@ func (fg *fgen) agg(spec *ir.AggSpec) (uint32, error) {
 		}
 		out.Nodes = append(out.Nodes, bn)
 	}
-	for _, k := range spec.Keys {
+	for i, k := range spec.Keys {
 		out.Keys = append(out.Keys, int32(k))
+		kt, err := g.typ(spec.KeyTypes[i])
+		if err != nil {
+			return 0, err
+		}
+		out.KeyTypes = append(out.KeyTypes, kt)
 	}
 	for _, a := range spec.Aggs {
 		fn, ok := model.AggFuncByName(a.Func)
 		if !ok {
 			return 0, fmt.Errorf("agg: unknown aggregate %q", a.Func)
 		}
-		ba := bytecode.AggFn{Func: fn, Arg: int32(a.Arg), If: int32(a.If), Q: fg.reg(a.Q)}
+		rt, err := g.typ(a.Result)
+		if err != nil {
+			return 0, err
+		}
+		ba := bytecode.AggFn{Func: fn, Arg: int32(a.Arg), If: int32(a.If), Q: fg.reg(a.Q), Result: rt}
 		if a.Type != nil {
 			k, err := g.typ(a.Type)
 			if err != nil {

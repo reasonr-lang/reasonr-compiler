@@ -426,8 +426,9 @@ func (e *encoder) agg(s *AggSpec) {
 	}
 	e.int(int64(s.Where))
 	e.uint(uint64(len(s.Keys)))
-	for _, k := range s.Keys {
+	for i, k := range s.Keys {
 		e.int(int64(k))
+		e.typ(s.KeyTypes[i])
 	}
 	e.uint(uint64(len(s.Aggs)))
 	for _, a := range s.Aggs {
@@ -439,6 +440,7 @@ func (e *encoder) agg(s *AggSpec) {
 		if a.Type != nil {
 			e.typ(a.Type)
 		}
+		e.typ(a.Result)
 	}
 	e.int(int64(s.Having))
 	e.uint(uint64(len(s.Sort)))
@@ -467,6 +469,7 @@ func (d *decoder) agg() *AggSpec {
 	n = d.count()
 	for i := 0; i < n; i++ {
 		s.Keys = append(s.Keys, int(d.int32()))
+		s.KeyTypes = append(s.KeyTypes, d.typ(0))
 	}
 	n = d.count()
 	for i := 0; i < n; i++ {
@@ -474,6 +477,7 @@ func (d *decoder) agg() *AggSpec {
 		if d.bool() {
 			fn.Type = d.typ(0)
 		}
+		fn.Result = d.typ(0)
 		s.Aggs = append(s.Aggs, fn)
 	}
 	s.Having = int(d.int32())
