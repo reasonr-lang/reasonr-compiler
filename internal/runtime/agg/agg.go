@@ -500,6 +500,14 @@ func (c *computer) eval(e *model.AggExpr) (model.Value, error) {
 		}
 		return y, nil
 	case model.AggAnd, model.AggOr:
+		// Three-valued, as a store's SQL: none && true is none (not
+		// true), none && false is false; none || false is none.
+		if x.Kind == model.KindNone || y.Kind == model.KindNone {
+			if e.Op == model.AggAnd && y.Kind == model.KindBool && !y.Bool() || e.Op == model.AggOr && truth(y) {
+				return y, nil
+			}
+			return model.None, nil
+		}
 		return y, nil
 	case model.AggIn:
 		if x.Kind == model.KindNone {

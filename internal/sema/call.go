@@ -301,6 +301,11 @@ func (b *body) typeCall(x *ast.CallExpr, fun *ast.SelectorExpr, d *types.Decl) t
 	switch {
 	case m != nil && m.Kind == types.Query:
 		b.c.info.Calls[x] = &Call{Kind: CallQuery, Decl: d, Method: m}
+		if b.kind == ctxTest && x != b.step && d.Kind != types.ExternalDecl {
+			// A test calls a query as a client, on behalf of someone
+			// (RFC §27.1): Q(…).as(who) in an expression too.
+			b.c.bag.Add(diag.E0808, rangeOf(x), d.Name+"."+m.Name, d.Name+"."+m.Name)
+		}
 		if d.Kind == types.ExternalDecl && b.kind != ctxQuery && b.kind != ctxTest {
 			// An external system answers slowly or not at all: a unit of
 			// work never waits for it (plan 0026).
@@ -405,6 +410,9 @@ func derivedNames(info *Info, d *types.Decl) string {
 
 // methodCall is x.method(...): a value object method or a built-in method.
 func (b *body) methodCall(x *ast.CallExpr, fun *ast.SelectorExpr) types.Type {
+	if t, ok := b.testQueryAs(x, fun); ok {
+		return t
+	}
 	tx := b.expr(fun.X, nil)
 	recv, ok := b.receiver(fun, tx)
 	if !ok {
@@ -589,4 +597,27 @@ func (c *checker) nativeType(t *ast.NamedType) string {
 		}
 	}
 	return ""
+}
+
+// testQueryAs is a test's query in an expression with its caller,
+// Q(…).as(who): the step Q(…) as who, its result the query's (RFC §27.1).
+func (b *body) testQueryAs(x *ast.CallExpr, fun *ast.SelectorExpr) (types.Type, bool) {
+	if b.kind != ctxTest || fun.Sel.Name != "as" || x.Args == nil || len(x.Args.Args) != 1 || x.Args.Args[0].Name != nil {
+		return nil, false
+	}
+	inner, ok := fun.X.(*ast.CallExpr)
+	if !ok {
+		return nil, false
+	}
+	who, ok := x.Args.Args[0].Value.(*ast.Ident)
+	if !ok {
+		return nil, false
+	}
+	tc := &ast.TestCall{Call: inner, AsPos: fun.Sel.Pos(), As: who}
+	m := b.testCall(tc)
+	if k := b.c.info.Calls[inner]; m == nil || k == nil || k.Kind != CallQuery {
+		return invalid, true
+	}
+	b.c.info.TestQueries[x] = tc
+	return m.Result, true
 }

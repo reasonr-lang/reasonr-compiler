@@ -331,6 +331,9 @@ var (
 	E0807 = errorSpec("E0807",
 		"invalid lesson or course",
 		"%s")
+	E0808 = errorSpec("E0808",
+		"a test's query without its caller",
+		"%s in a test's expression is called as a client: name the caller, %s(…).as(actor or role)")
 )
 
 // W1xxx — warnings.

@@ -46,6 +46,7 @@ type body struct {
 	method *types.Method // the checked method or nil
 	result types.Type    // the result type for return (queries, rules, methods)
 	me     types.Type    // the type of me, or nil if me is not available
+	step   *ast.CallExpr // a test's step call being checked: a query called as a client
 
 	scopes []map[string]*Object
 	// record holds the fields of the search record: in where, sort and select bare names are its fields.

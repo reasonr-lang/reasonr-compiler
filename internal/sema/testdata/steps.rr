@@ -56,3 +56,13 @@ test "Foreign as"
     Customer.Profile().as(n)  # want "E0803"
   then
     matches(phone: "x")
+
+test "A query's answer in given"
+  given
+    [c1].SignUp(phone: "1").as(c1)
+    let mine = Customer.Profile().as(c1)
+    let bare = Customer.Profile()  # want "E0808"
+  when
+    [c1].SignUp(phone: mine.phone).as(c1)
+  then
+    error(failed)

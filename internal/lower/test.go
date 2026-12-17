@@ -164,7 +164,11 @@ func (f *fn) thenItem(it ast.ThenItem, whenResult ir.Operand) {
 // resultType is the type of the query result that matches compares.
 func (f *fn) resultType(t *ast.ThenMatches, result ir.Operand) types.Type {
 	if t.Call != nil {
-		return f.l.info.Calls[t.Call.Call.(*ast.CallExpr)].Method.Result
+		r := f.l.info.Calls[t.Call.Call.(*ast.CallExpr)].Method.Result
+		if s, ok := r.(*types.Stream); ok {
+			return &types.List{Elem: s.Elem} // a stream's items are a list in a test
+		}
+		return r
 	}
 	st := f.f.Slots[result.Slot()].Type.Unwrap()
 	if t.Form != "" && st.Elem != nil {

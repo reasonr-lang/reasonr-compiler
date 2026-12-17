@@ -29,6 +29,9 @@ func (f *fn) exprStmt(s *ast.ExprStmt) {
 // call lowers a call. Calls without a result (commands, events, effects)
 // return NoOperand.
 func (f *fn) call(x *ast.CallExpr) ir.Operand {
+	if tc := f.l.info.TestQueries[x]; tc != nil {
+		return f.testCall(tc) // Q(…).as(who) in a test's expression
+	}
 	c := f.l.info.Calls[x]
 	if c == nil {
 		panic("lower: the call is not resolved")
@@ -80,6 +83,14 @@ func (f *fn) call(x *ast.CallExpr) ir.Operand {
 		return ir.NoOperand
 	case sema.CallQuery:
 		names, args := f.args(x.Args, c.Method.Params, true)
+		if f.f.Kind == ir.FuncTest && c.Decl.Kind != types.ExternalDecl {
+			// In a test a query in an expression (a given's let, a
+			// condition) is called as a client, as a step is: through the
+			// driver, not inside the test (RFC §27.1).
+			return f.value(irType(c.Method.Result), ir.Instr{
+				Op: ir.OpTestQuery, Sym: sym(), Args: append([]ir.Operand{ir.NoOperand}, args...), Names: names,
+			})
+		}
 		return f.value(irType(c.Method.Result), ir.Instr{Op: ir.OpQueryCall, Sym: sym(), Args: args, Names: names})
 	case sema.CallRequest:
 		names, args := f.args(x.Args, c.Method.Params, true)

@@ -160,7 +160,10 @@ func (b *body) testCall(call *ast.TestCall) *types.Method {
 	var m *types.Method
 	if x, ok := call.Call.(*ast.CallExpr); ok {
 		// A test step is an action: then checks a query result, not a statement.
+		was := b.step
+		b.step = x
 		b.setType(x, b.call0(x, nil, true))
+		b.step = was
 		k := c.info.Calls[x]
 		switch {
 		case k != nil && (k.Kind == CallCommand || k.Kind == CallQuery):
@@ -270,6 +273,10 @@ func (b *body) thenItem(it ast.ThenItem, whenResult types.Type) {
 // contains and excludes, by the type of its rows.
 func (b *body) matches(t *ast.ThenMatches, result types.Type) {
 	c := b.c
+	if s, ok := result.(*types.Stream); ok {
+		// A stream's items, as a test reads them, are a list (plan 0047).
+		result = &types.List{Elem: s.Elem}
+	}
 	if t.Form != "" {
 		v, ok := RowValue(result)
 		if result != nil && !ok && !types.IsInvalid(result) {

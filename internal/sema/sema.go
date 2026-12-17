@@ -75,6 +75,9 @@ type Info struct {
 	UI *UI
 	// TestAs is on whose behalf a call in a test is made.
 	TestAs map[*ast.TestCall]Access
+	// TestQueries are a test's queries in expressions with their caller:
+	// let rows = Ride.Days().as(admin) is the step Ride.Days() as admin.
+	TestQueries map[*ast.CallExpr]*ast.TestCall
 	// Then is what then checks refer to: an error, a notification, an external system request.
 	Then map[ast.ThenItem]*types.Method
 	// Access holds the resolved access list elements.
@@ -164,6 +167,7 @@ func Check(p *module.Program) (*Info, []*diag.Diagnostic) {
 		Uses:         map[*ast.Ident]*Object{},
 		Calls:        map[*ast.CallExpr]*Call{},
 		TestAs:       map[*ast.TestCall]Access{},
+		TestQueries:  map[*ast.CallExpr]*ast.TestCall{},
 		Then:         map[ast.ThenItem]*types.Method{},
 		Access:       map[*ast.Ident]Access{},
 		Owner:        map[ast.Member]*types.Decl{},
