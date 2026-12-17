@@ -166,6 +166,18 @@ func (p *parser) annIdent(ann *ast.Annotation, i int) *ast.Ident {
 	return &ast.Ident{NamePos: end}
 }
 
+// annMethod returns a method's old name: Close, or Desk.Close for a method
+// that moved from another type of its context (plan 0047: a report that
+// moved from its counters to the events), as one name with a dot.
+func (p *parser) annMethod(ann *ast.Annotation) *ast.Ident {
+	if sel, ok := annArg(ann, 0).(*ast.SelectorExpr); ok {
+		if t, ok := sel.X.(*ast.Ident); ok {
+			return &ast.Ident{NamePos: t.NamePos, Name: t.Name + "." + sel.Sel.Name}
+		}
+	}
+	return p.annIdent(ann, 0)
+}
+
 // annString returns the only argument of an annotation as a string
 // literal; anything else is an error.
 func (p *parser) annString(ann *ast.Annotation) *ast.BasicLit {

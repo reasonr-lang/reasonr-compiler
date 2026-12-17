@@ -1,0 +1,94 @@
+role admin
+
+enum Class
+  economy
+  comfort
+
+value DayClassRow
+  day date
+  classCode Class
+  rides int
+  fares decimal
+  late int
+  avgFare decimal?
+
+value Totals
+  rides int
+  fares decimal
+
+aggregate Ride
+  id uuid
+  status string
+
+  command(admin) Complete(classCode Class, amount decimal, minutesLate int)
+    completed(classCode: classCode, amount: amount, minutesLate: minutesLate)
+
+  event completed(classCode Class, amount decimal, minutesLate int)
+    status = "completed"
+
+  ## Completed rides and fares by day and class
+  query(admin) ByDay(from date, to date, pageReq PageRequest, z zone = callerZone) page<DayClassRow>
+    return [Ride.completed]
+      .where(committedAt >= from.at(time"00:00", z) && committedAt < to.addDays(1).at(time"00:00", z))
+      .group(day: committedAt.dateIn(z), classCode: classCode)
+      .sort(day, desc(sum(amount)))
+      .page(pageReq)
+      .select(DayClassRow(day: day, classCode: classCode, rides: count(), fares: sum(amount), late: count(if: minutesLate > 5), avgFare: avg(amount)))
+
+  ## Every day and class, for a download
+  query(admin) Export() stream<DayClassRow>
+    return [Ride.completed]
+      .group(day: committedAt.dateIn(zone"UTC"), classCode: classCode)
+      .select(DayClassRow(day: day, classCode: classCode, rides: count(), fares: sum(amount), late: count(if: minutesLate > 5), avgFare: avg(amount)))
+
+  query(admin) All() Totals
+    return [Ride.completed].select(Totals(rides: count(), fares: sum(amount)))
+
+value Money
+  amount decimal
+  currency string
+
+value Paid
+  payments int
+  total decimal
+
+aggregate Payment
+  id uuid
+  paidTotal decimal
+
+  query(admin) Total(payment Payment.Id) Paid
+    return Paid(payments: 0, total: [payment]?.paidTotal ?? 0.0)
+
+  command(admin) Pay(price Money)
+    paid(price: price)
+
+  event paid(price Money)
+    paidTotal = paidTotal + price.amount
+
+  query(admin) InEuro() Paid
+    return [Payment.paid]
+      .where(price.currency == "EUR")
+      .select(Paid(payments: count(), total: sum(price.amount)))
+
+value ClassRow
+  classCode Class
+  rides int
+  fares decimal
+  late int?
+
+## Rides by Berlin's day and class, for the office's dashboard
+rollup RidesByDay from Ride.completed
+  group day committedAt.dateIn(zone"Europe/Berlin"), classCode classCode
+  rides count()
+  fares sum(amount)
+  late max(minutesLate)
+
+aggregate Dashboard
+  id uuid
+
+  query(admin) ByClass(pageReq PageRequest) page<ClassRow>
+    return [RidesByDay]
+      .group(classCode: classCode)
+      .sort(classCode)
+      .page(pageReq)
+      .select(ClassRow(classCode: classCode, rides: sum(rides), fares: sum(fares), late: max(late)))

@@ -77,6 +77,8 @@ type Schema struct {
 	Migrations []string `json:"migrations,omitempty"`
 	// Scopes restrict what an actor's calls see and change (plan 0029).
 	Scopes []ScopeInfo `json:"scopes,omitempty"`
+	// Rollups are the rollups (plan 0047, A7).
+	Rollups []RollupInfo `json:"rollups,omitempty"`
 	// Natives are the native functions the model declares ("Geo.cell",
 	// plan 0030): the engine checks at start that each is linked.
 	Natives []string `json:"natives,omitempty"`
@@ -104,6 +106,25 @@ type PermissionGroup struct {
 // query Query of Type; its result is a value whose field 0 is the mode
 // (ScopeNothing, ScopeAll, ScopeFilter) and whose next fields are the
 // constants of Conds. Default scopes join with &&; the others are granted.
+// RollupInfo is a rollup (plan 0047, A7): its source type, its keys' and
+// measures' names and types, the measures' aggregates.
+type RollupInfo struct {
+	Name     string          `json:"name"`
+	Type     TypeRef         `json:"type"`
+	Keys     []string        `json:"keys"`
+	KeyTypes []Type          `json:"keyTypes"`
+	Measures []RollupMeasure `json:"measures"`
+}
+
+// RollupMeasure is a rollup's measure.
+type RollupMeasure struct {
+	Name   string `json:"name"`
+	Func   string `json:"func"` // count, sum, min, max, countDistinct
+	Result Type   `json:"result"`
+	// Kind is the kind of the aggregate's argument; none for count.
+	Kind Kind `json:"kind,omitempty"`
+}
+
 type ScopeInfo struct {
 	Name    string      `json:"name"`
 	Type    TypeRef     `json:"type"`
@@ -452,14 +473,17 @@ const FormatFile = "file"
 
 // FieldInfo is a field or a parameter.
 type FieldInfo struct {
-	Ref       FieldRef  `json:"ref"`
-	Name      string    `json:"name"`
-	Type      Type      `json:"type"`
-	Default   *Literal  `json:"default,omitempty"`   // nil: no default value
-	Personal  *Personal `json:"personal,omitempty"`  // nil: a regular field
-	WasName   string    `json:"was,omitempty"`       // for renames
-	MCP       string    `json:"mcp,omitempty"`       // a parameter's @mcp("…"): its description for an agent
-	Extension string    `json:"extension,omitempty"` // "" for a base field, otherwise an extension field
+	Ref      FieldRef  `json:"ref"`
+	Name     string    `json:"name"`
+	Type     Type      `json:"type"`
+	Default  *Literal  `json:"default,omitempty"`  // nil: no default value
+	Personal *Personal `json:"personal,omitempty"` // nil: a regular field
+	WasName  string    `json:"was,omitempty"`      // for renames
+	// CallerZone: the parameter's default is callerZone, the zone of the
+	// caller's app (plan 0047).
+	CallerZone bool   `json:"callerZone,omitempty"`
+	MCP        string `json:"mcp,omitempty"`       // a parameter's @mcp("…"): its description for an agent
+	Extension  string `json:"extension,omitempty"` // "" for a base field, otherwise an extension field
 	// Inner is an aggregate field with the records of the inner entity of
 	// this type (a map id → state); 0 for a regular field.
 	Inner TypeRef `json:"inner,omitempty"`
@@ -555,6 +579,9 @@ type MethodInfo struct {
 	Access []Access    `json:"access,omitempty"` // any of the conditions; none for private methods
 	Params []FieldInfo `json:"params,omitempty"`
 	Result *Type       `json:"result,omitempty"` // query, rule, value method
+	// Stream: the query answers stream<Result> (plan 0047), its items sent
+	// in chunks to the call's sink as the store reads the groups.
+	Stream bool `json:"stream,omitempty"`
 	// TimeoutParam is the number of the timeout parameter (Timer.Id) of a
 	// request from 1: its timer is the delivery deadline (RFC §18); 0 means
 	// the request has no deadline.

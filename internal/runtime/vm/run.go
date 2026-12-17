@@ -25,6 +25,7 @@ type run struct {
 	self    model.Value // the id of the root command's entity (self access)
 	now     model.Value
 	errors  []model.BusinessError
+	stream  func(a *model.Arena, item model.Value) error // a stream query's sink (plan 0047); nil — the items are its result
 	stack   []model.Value
 	args    []model.Value // the arguments of a nested call
 	params  []model.Value // the arguments of the call from outside
@@ -130,6 +131,9 @@ func (r *run) arguments(key methodKey, params []model.FieldInfo, args model.Reco
 		}
 		if v.Kind == model.KindNone && i < len(defaults) {
 			v = defaults[i] // the default value or none
+		}
+		if v.Kind == model.KindNone && p.CallerZone {
+			v = r.callerZone() // the zone of the caller's app (plan 0047)
 		}
 		path, rule, err := r.validate(v, &p.Type)
 		if err != nil {

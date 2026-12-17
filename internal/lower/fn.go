@@ -26,6 +26,7 @@ type fn struct {
 	free   map[string][]int
 
 	rows   []ir.Operand // search records for select (nesting)
+	groups []aggGroup   // aggregate searches' groups for select (plan 0047)
 	loops  []loop
 	reacts bool // on reactions are called before ret
 

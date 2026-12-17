@@ -114,10 +114,21 @@ func (e *MapEntry) Pos() source.Pos { return e.Key.Pos() }
 func (e *MapEntry) End() source.Pos { return e.Value.End() }
 
 // SearchExpr is a search [Type] with where, sort, page or limit, select sections.
+//
+// An aggregate search (Agg, plan 0047) reads the analytics rows of a type's
+// events: [Type.event] or [Type.events] (Event), or a rollup [Name]; it may
+// group (.group(key: expr, …)), filter the groups (.having) and sort by
+// aggregates, and its select builds a value of the keys and aggregates.
 type SearchExpr struct {
 	Lbrack    source.Pos
 	Type      *Ident
+	Event     *Ident // [Type.event], [Type.events]; or nil
 	Rbrack    source.Pos
+	Agg       bool // an aggregate search: an event source, .group or .having, or aggregates in .select
+	GroupPos  source.Pos
+	Group     *ArgList // .group(key: expr, …); or nil
+	HavingPos source.Pos
+	Having    Expr // .having(cond); or nil
 	WherePos  source.Pos
 	Where     Expr // or nil
 	FilterPos source.Pos

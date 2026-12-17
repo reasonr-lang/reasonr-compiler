@@ -271,6 +271,26 @@ query(dispatcher) Waiting(fromBase Base.Id?, term string?, pageReq PageRequest) 
 - `.page(pageReq)` (a page, by cursor or by `number`) or `.limit(n ≤ 100)` (a list) is required (E0505, E0506); `.totals(enumField)` after `.page` counts by value; `.select(V(...))` comes last, bare names are record fields.
 - Indexes: `index byX(a, desc(b))`, a path into a value allowed. The planner picks one; W1240 warns when none covers the search (`where` equalities first, then the sort keys; one index serves both directions).
 
+### Reports: aggregate searches over events
+
+```rr
+# a Ride whose events completed(at, inClass, amount) and cancelled(at, inClass) assumed
+query(admin) Days(from date, to date, pageReq PageRequest, z zone = callerZone) page<DayRow>
+  return [Ride.events]
+    .where(at != none && at >= from.at(time"00:00", z) && at < to.addDays(1).at(time"00:00", z))
+    .group(day: at.dateIn(z), classCode: inClass ?? "")
+    .sort(desc(day), classCode)
+    .page(pageReq)
+    .select(DayRow(day: day, classCode: classCode, rides: count(if: event == "completed"), revenue: sum(amount, if: event == "completed")))
+```
+
+- **Sources:** `[T.event]` (one event's rows) or `[T.events]` (every event of the type). A row's columns are the event's fields (a value's fields each its own: `price.amount`) and `id`, `event`, `committedAt`; in `[T.events]` every field's column is optional (an event without it reads `none`): check it (`at != none && …`) and the rest of the filter, the groups and the aggregates read it as set, or give a value (`inClass ?? ""`).
+- **Group and aggregate:** `.group(key: expr, …)`, then `count()`, `sum`, `avg`, `min`, `max`, `countDistinct`, `quantile(x, q)`, each with `if: cond`; `.having`, `.sort` by keys and aggregates (`desc(sum(amount))`). Without `.group` the search is one value, the totals.
+- **Answers:** `.page(pageReq)` or `.limit(n ≤ 100)`, or the query returns `stream<Row>` (every group, sent as the store reads them: NDJSON, CSV, XLSX). Buckets: `dateIn`, `hourIn`, `weekIn`, `monthIn` in a zone; `callerZone` is the user's.
+- **Rollups:** `rollup Name from T.event` with a `group` line and measures, kept as the events come; `[Name]` reads them at once (a dashboard).
+- **Events carry what reports need:** the class, the amount, the time of the fact on the event itself (a report reads events only); a correction carries its change. A new event field has a default or is optional (E1102); a report moved to another type keeps its permission with `@was(Type.Method)`.
+- **Screens:** `LineChart`, `BarChart`, `Funnel`, `PivotTable` over a page, `PeriodInput` (a value of `from` and `to`), `ExportButton` over a stream.
+
 ## 5. More declarations
 
 ```rr
@@ -383,10 +403,10 @@ app(dispatcher, admin) Dispatch
 | Group | Primitives |
 |---|---|
 | Navigation | `Menu` (search and pins by the runtime), `MenuGroup(collapsed)`, `Tabs`, `Link`, `Toolbar`, `Row`, `Stack`, `Section` |
-| Data | `Table<Row>(size, live, tone, pages)`, `List<Row>`, `Card<V>`, `Timeline<Row>`, `Chart<Row>(label, amount)`, `Map(…, fill)` (fill: the rest of the screen), `RouteMap`, `ZoneMap`, `CellMap`, `PolygonEditor`, `With<V>` (a query's data for the nodes inside, shown nowhere: a form inside starts from it), `OpenAs<V>(inApp, user, label)` (opens the app in a new tab acting as that user) |
+| Data | `Table<Row>(size, live, tone, pages)`, `List<Row>`, `Card<V>`, `Timeline<Row>`, `Chart<Row>(label, amount)`, `LineChart<Row>(x, y, y2, y3)`, `BarChart<Row>(x, y, y2, y3, stacked)`, `Funnel<Row>(stage, amount)`, `PivotTable<Row>(rows, columns, amount)`, `ExportButton<Row>(format)` (a `stream<Row>` as CSV or XLSX), `Map(…, fill)` (fill: the rest of the screen), `RouteMap`, `ZoneMap`, `CellMap`, `PolygonEditor`, `With<V>` (a query's data for the nodes inside, shown nowhere: a form inside starts from it), `OpenAs<V>(inApp, user, label)` (opens the app in a new tab acting as that user) |
 | Field display | `Text`, `Tag`, `DateTime`, `StateBadge`, `Stepper`, `Countdown`, `KpiTile`, `Color`, `FileLink`, `Gallery`, `AudioPlayer`, `Fields`, `Items` |
 | Commands | `Form`, `Edit` (button + dialog), `Confirm`, `Button` |
-| Input | `TextInput`, `NumberInput`, `Checkbox`, `Select`, `MultiSelect`, `DateInput`, `TimeInput`, `DateTimeInput`, `WhenInput` (now, or a later day and time; empty is now), `DurationInput`, `ZoneInput`, `CountryInput`, `PhoneInput`, `ColorInput`, `MoneyInput`, `FileInput`, `FilesInput`, `PermissionTree`, `ScopeInput`, `WeekScheduleInput`, `Group`, `ListInput`, `EntityPicker<R, K>(search, key, label)` (opens on click; a key may be a code), `SuggestInput<R, K>(suggest, key, label)` (free text with suggestions) |
+| Input | `TextInput`, `NumberInput`, `Checkbox`, `Select`, `MultiSelect`, `DateInput`, `PeriodInput` (from and to, with presets), `TimeInput`, `DateTimeInput`, `WhenInput` (now, or a later day and time; empty is now), `DurationInput`, `ZoneInput`, `CountryInput`, `PhoneInput`, `ColorInput`, `MoneyInput`, `FileInput`, `FilesInput`, `PermissionTree`, `ScopeInput`, `WeekScheduleInput`, `Group`, `ListInput`, `EntityPicker<R, K>(search, key, label)` (opens on click; a key may be a code), `SuggestInput<R, K>(suggest, key, label)` (free text with suggestions) |
 
 - An identifier input needs a picker: `default(Type.Id, EntityPicker(search: Type.Find(text: text), label: name))` in the app, the context or `src/primitives/`; `label`/`key` default to the first string field / the only field of the key type.
 - **Texts** (§22.11): `@title` and layout strings are the base language; `texts de` blocks translate (`Ride.cancelled "Storniert: {why}"`, `RideRow.rider "Fahrgast"`); without a text a name reads in words.
@@ -464,7 +484,8 @@ test "A dispatcher books a ride"
 | A query reading another type's records (E0510) | that type's query (often private) returning a value |
 | A command returning a value; waiting for an external answer | a notification to the initiator; split into request + answer command |
 | Deleting an aggregate | a flag (`removed`, `archived`); `forget(id)` for sensitive data; `delete` only for projection rows |
-| Bulk updates, joins, `||` in a search, unbounded searches | one record per command (`fanout` for many); a projection for cross-entity search; `page` or `limit ≤ 100` |
+| Bulk updates, joins, `||` in a search, unbounded searches | one record per command (`fanout` for many); a projection for cross-entity search; `page` or `limit ≤ 100`; a report over many records is an aggregate search over their events |
+| Counters kept for reports (a day's rides by class) | an aggregate search over the events, or a `rollup` for a dashboard |
 | Top-level `entity`, `public`/`private`, tabs, `and`/`or` words | `aggregate`/`actor`, name case, 2 spaces, `&&`/`||` |
 | A field, parameter and variable with one name (E0103) | distinct names: `driver = driverId` |
 | Another context's types or calls outside the ACL (E1407) | the ACL: reactions, actors, ACL queries, id translation |
@@ -473,4 +494,4 @@ test "A dispatcher books a ride"
 
 ## 10. Diagnostics worth knowing
 
-E0010 unnamed argument · E0103 name collision · E0201 unknown name · E0216 an id built from a non-key · E0217 a command reads another entity's field · E0219 an optional used unchecked · E0301/E0302 a field changed outside an event · E0303 a query, an external query or a rule called where it may not be · E0305 a projection row not written whole · E0501–E0510 search rules · E0705/E0706 an ambiguous or mistyped binding · E0714 a text placeholder that is not a parameter · E1231 `prepare` misuse · W1240 no index covers a search · E1270–E1273 machines · E1407 a foreign context outside the ACL · E1419 top-level `entity` · E1424 a create command on an id the caller sets. `reasonr diag explain <code>` explains each with a fix.
+E0010 unnamed argument · E0103 name collision · E0201 unknown name · E0216 an id built from a non-key · E0217 a command reads another entity's field · E0219 an optional used unchecked · E0301/E0302 a field changed outside an event · E0303 a query, an external query or a rule called where it may not be · E0305 a projection row not written whole · E0501–E0510 search rules · E0705/E0706 an ambiguous or mistyped binding · E0714 a text placeholder that is not a parameter · E1231 `prepare` misuse · W1240 no index covers a search · E1270–E1273 machines · E1407 a foreign context outside the ACL · E1419 top-level `entity` · E1424 a create command on an id the caller sets · E1701–E1707 aggregate searches (their source, columns, keys, aggregates, answers). `reasonr diag explain <code>` explains each with a fix.

@@ -93,6 +93,10 @@ const (
 	OpExpectMatch  // expect.matches x Type(field: y, …)
 	OpTestHold     // test.hold: the next command, the when step, stops after its prepare (meanwhile)
 	OpTestRelease  // test.release: the held when command runs its unit of work
+	// Analytics (plan 0047), after the others: the numbers of the operations
+	// before stay, and so do programs without them.
+	OpAgg    // r = agg spec: an aggregate search's groups (a list or a page) or its totals
+	OpAggGet // r = agg.get g, Sym: the key or aggregate number Sym of group g
 	numFixedOps
 )
 
@@ -171,6 +175,9 @@ var ops = []OpInfo{
 	OpExpectMatch:  {Name: "expect.matches", Fixed: 1, Named: true},
 	OpTestHold:     {Name: "test.hold"},
 	OpTestRelease:  {Name: "test.release"},
+
+	OpAgg:    {Name: "agg", Dst: true},
+	OpAggGet: {Name: "agg.get", Dst: true, Fixed: 1},
 }
 
 // Suffixes of typed operations.

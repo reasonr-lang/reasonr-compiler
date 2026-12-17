@@ -172,6 +172,22 @@ func (f *Func) Format(in Instr) string {
 		if in.Find != nil {
 			b.WriteString(" " + f.formatFind(in.Find))
 		}
+	case OpAgg:
+		if s := in.Agg; s != nil {
+			src := s.Type + ".events"
+			if s.Event != "" {
+				src = s.Type + "." + s.Event
+			}
+			fmt.Fprintf(&b, " [%s] keys %d aggs %s", src, len(s.Keys), func() string {
+				var names []string
+				for _, a := range s.Aggs {
+					names = append(names, a.Func)
+				}
+				return strings.Join(names, ",")
+			}())
+		}
+	case OpAggGet:
+		fmt.Fprintf(&b, " %s.%s", ops(in.Args), in.Sym)
 	default:
 		switch {
 		case info.Named:

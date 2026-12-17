@@ -64,6 +64,7 @@ func Generate(p *module.Program, info *sema.Info) *model.Schema {
 	}
 	sort.Strings(s.Migrations)
 	s.Scopes = g.scopes(s)
+	s.Rollups = g.rollups(s)
 	for _, d := range p.Decls {
 		if n, ok := d.(*ast.NativeDecl); ok {
 			for _, m := range n.Members {
@@ -294,6 +295,10 @@ func (g *gen) typ(t types.Type) model.Type {
 		return g.container(model.KindSet, t.Elem)
 	case *types.Page:
 		return g.container(model.KindPage, t.Elem)
+	case *types.Stream:
+		// A stream's items go one by one: the method is marked Stream, its
+		// result the item's type (plan 0047).
+		return g.typ(t.Elem)
 	case *types.Map:
 		out := g.container(model.KindMap, t.Elem)
 		key := g.typ(t.Key)
@@ -344,6 +349,7 @@ func (g *gen) param(owner *types.Decl, i int, p *types.Var) model.FieldInfo {
 	if v, ok := g.info.Defaults[p]; ok {
 		out.Default = g.literal(v, p.Type)
 	}
+	out.CallerZone = g.info.CallerZone[p]
 	if n, ok := p.Node.(*ast.Param); ok && n.Was != nil {
 		out.WasName = n.Was.Name
 	}
@@ -456,6 +462,7 @@ func (g *gen) methods(d *types.Decl) []model.MethodInfo {
 		if _, void := m.Result.(*types.Void); !void && m.Result != nil {
 			r := g.typ(m.Result)
 			mi.Result = &r
+			_, mi.Stream = m.Result.(*types.Stream)
 		}
 		mi.Title = sema.Title(m)
 		switch n := m.Node.(type) {
@@ -624,4 +631,41 @@ func groupTitle(d *ast.PermissionsDecl) string {
 	}
 	r, n := utf8.DecodeRuneInString(t)
 	return string(unicode.ToUpper(r)) + t[n:]
+}
+
+// rollups are the rollups (plan 0047, A7), by name.
+func (g *gen) rollups(s *model.Schema) []model.RollupInfo {
+	names := make([]string, 0, len(g.info.Rollups))
+	for name, r := range g.info.Rollups {
+		if r.Search != nil {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	var out []model.RollupInfo
+	for _, name := range names {
+		r := g.info.Rollups[name]
+		ti := s.Lookup(r.Search.Decl.Name)
+		if ti == nil {
+			continue
+		}
+		info := model.RollupInfo{Name: name, Type: ti.Ref}
+		for _, k := range r.Search.Keys {
+			info.Keys = append(info.Keys, k.Name)
+			info.KeyTypes = append(info.KeyTypes, g.typ(k.Type))
+		}
+		for i, m := range r.Decl.Measures {
+			if i >= len(r.Search.Aggs) {
+				break
+			}
+			a := r.Search.Aggs[i]
+			ms := model.RollupMeasure{Name: m.Name.Name, Func: a.Fn, Result: g.typ(a.Type)}
+			if a.Arg != nil {
+				ms.Kind = g.typ(types.Unwrap(g.info.Types[a.Arg])).Kind
+			}
+			info.Measures = append(info.Measures, ms)
+		}
+		out = append(out, info)
+	}
+	return out
 }

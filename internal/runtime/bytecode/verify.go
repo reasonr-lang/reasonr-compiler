@@ -113,6 +113,11 @@ func (v *verifier) fn() error {
 	if f.Frame() > 0xffff {
 		return fmt.Errorf("frame %d exceeds 65535", f.Frame())
 	}
+	for i := range f.Aggs {
+		if err := v.verifyAgg(&f.Aggs[i]); err != nil {
+			return err
+		}
+	}
 	for i := range f.Regs {
 		if err := verifyType(s, &f.Regs[i], 0); err != nil {
 			return fmt.Errorf("r%d: %w", i, err)
@@ -392,6 +397,9 @@ func (v *verifier) site(op Op, s *Site) error {
 	case OpIntrinsic:
 		if s.Func == NoFunc && s.Name != "" {
 			return nil // a native function, linked by name (plan 0030)
+		}
+		if agg, _ := AggFuncs(); s.Func == agg && int(s.Method) >= len(v.f.Aggs) {
+			return fmt.Errorf("agg: no template %d", s.Method)
 		}
 		if s.Func < 0 || int(s.Func) >= len(Intrinsics) {
 			return fmt.Errorf("no built-in function %d", s.Func)

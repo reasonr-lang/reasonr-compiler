@@ -241,6 +241,92 @@ export interface ChartProps<Row> {
   rr: RR;
 }
 
+export interface LineChartProps<Row> {
+  data?: Page<Row> | Array<Row>;
+  loadMore(): void;
+  hasMore: boolean;
+  paging?: Paging;
+  sorting?: Sorting;
+  loading: boolean;
+  errors?: QueryError[];
+  filter?: EnumFilter;
+  caption?: string;
+  x: (row: Row) => string;
+  y: (row: Row) => string;
+  y2?: (row: Row) => string;
+  y3?: (row: Row) => string;
+  children?: Item[];
+  filters?: Item[];
+  rr: RR;
+}
+
+export interface BarChartProps<Row> {
+  data?: Page<Row> | Array<Row>;
+  loadMore(): void;
+  hasMore: boolean;
+  paging?: Paging;
+  sorting?: Sorting;
+  loading: boolean;
+  errors?: QueryError[];
+  filter?: EnumFilter;
+  caption?: string;
+  x: (row: Row) => string;
+  y: (row: Row) => string;
+  y2?: (row: Row) => string;
+  y3?: (row: Row) => string;
+  stacked: boolean;
+  children?: Item[];
+  filters?: Item[];
+  rr: RR;
+}
+
+export interface FunnelProps<Row> {
+  data?: Page<Row> | Array<Row>;
+  loadMore(): void;
+  hasMore: boolean;
+  paging?: Paging;
+  sorting?: Sorting;
+  loading: boolean;
+  errors?: QueryError[];
+  filter?: EnumFilter;
+  caption?: string;
+  stage: (row: Row) => string;
+  amount: (row: Row) => string;
+  children?: Item[];
+  filters?: Item[];
+  rr: RR;
+}
+
+export interface PivotTableProps<Row> {
+  data?: Page<Row> | Array<Row>;
+  loadMore(): void;
+  hasMore: boolean;
+  paging?: Paging;
+  sorting?: Sorting;
+  loading: boolean;
+  errors?: QueryError[];
+  filter?: EnumFilter;
+  caption?: string;
+  rows: (row: Row) => string;
+  columns: (row: Row) => string;
+  amount: (row: Row) => string;
+  children?: Item[];
+  filters?: Item[];
+  rr: RR;
+}
+
+export interface ExportButtonProps {
+  download(format: string): Promise<void>;
+  loading: boolean;
+  errors?: QueryError[];
+  filter?: EnumFilter;
+  caption?: string;
+  format: string;
+  children?: Item[];
+  filters?: Item[];
+  rr: RR;
+}
+
 export interface TextProps<T> {
   value: T;
   type?: string;
@@ -458,6 +544,16 @@ export interface DateInputProps {
   rr: RR;
 }
 
+export interface PeriodInputProps<V> {
+  value?: V;
+  onChange(value: V | undefined): void;
+  error?: string;
+  type?: string;
+  caption?: string;
+  children?: Item[];
+  rr: RR;
+}
+
 export interface TimeInputProps {
   value?: string;
   onChange(value: string | undefined): void;
@@ -667,6 +763,11 @@ export interface PrimitiveProps {
   CellMap: CellMapProps<any>;
   PolygonEditor: PolygonEditorProps<any>;
   Chart: ChartProps<any>;
+  LineChart: LineChartProps<any>;
+  BarChart: BarChartProps<any>;
+  Funnel: FunnelProps<any>;
+  PivotTable: PivotTableProps<any>;
+  ExportButton: ExportButtonProps;
   Text: TextProps<any>;
   Tag: TagProps<any>;
   DateTime: DateTimeProps;
@@ -690,6 +791,7 @@ export interface PrimitiveProps {
   Select: SelectProps<any>;
   MultiSelect: MultiSelectProps<any>;
   DateInput: DateInputProps;
+  PeriodInput: PeriodInputProps<any>;
   TimeInput: TimeInputProps;
   DateTimeInput: DateTimeInputProps;
   WhenInput: WhenInputProps;

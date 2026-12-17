@@ -150,6 +150,7 @@ type Instr struct {
 	Aux     string    // the role in as (test steps)
 	Targets []int     // br: [if true, if false]; jmp: [target]
 	Find    *FindSpec // find
+	Agg     *AggSpec  // agg (plan 0047)
 	// Subjects are the personal data subjects of notify, error and request
 	// arguments (RFC §20).
 	Subjects []Subject
@@ -185,6 +186,63 @@ type FindSpec struct {
 	// among Sorts, by its number (plan 0026); NoOperand when Sort is fixed.
 	SortBy Operand
 	Sorts  []SortChoice
+}
+
+// AggSpec is an aggregate search template (plan 0047): its expressions are
+// nodes in Nodes referred to by number; the values the query computes
+// (a parameter, from.at(time, z)) are operands.
+type AggSpec struct {
+	Type  string
+	Event string // "": every event of the type
+	Nodes []AggNode
+	Where int // a node; -1: every row
+	Keys  []int
+	// KeyTypes are the keys' types: a store that is not in memory gives
+	// the groups back by them.
+	KeyTypes []*Type
+	Aggs     []AggFn
+	Having   int // a node; -1: every group
+	Sort     []AggSort
+	Page     Operand // NoOperand when absent
+	Limit    Operand // NoOperand when absent
+	Totals   bool    // no .group: one value, the totals
+	// Rollup is the rollup a search reads ([RidesByDay]); "" for a type's
+	// events.
+	Rollup string
+	// Stream: the groups go to the call's sink as items of value type Row,
+	// each field from the group's key or aggregate Shape[i] (-1: its
+	// default) (plan 0047, A5).
+	Stream bool
+	Row    string
+	Shape  []int
+}
+
+// AggNode is an expression node: Op is model.AggOp's name ("column", "+",
+// "dateIn", …).
+type AggNode struct {
+	Op     string
+	Column string  // column
+	Value  Operand // value
+	Index  int     // key, agg
+	Args   []int
+}
+
+// AggFn is an aggregate: its function's name, its argument and condition
+// (nodes or -1) and quantile's q (an operand or NoOperand).
+type AggFn struct {
+	Func    string
+	Arg, If int
+	Q       Operand
+	Type    *Type // the argument's type; nil for count
+	Result  *Type // the aggregate's type
+}
+
+// AggSort is a key of an aggregate search's order: a group key or an
+// aggregate by number.
+type AggSort struct {
+	Agg   bool
+	Index int
+	Desc  bool
 }
 
 // SortChoice is an order a parameter chooses: its keys and the index the

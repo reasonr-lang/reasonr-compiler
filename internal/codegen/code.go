@@ -2,6 +2,7 @@ package codegen
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/tycheg/reasonr-compiler/internal/ir"
@@ -401,6 +402,20 @@ func (fg *fgen) instr(in ir.Instr) error {
 			return err
 		}
 		return fg.emit(bytecode.OpFind, dst, i, 0)
+	case ir.OpAgg:
+		i, err := fg.agg(in.Agg)
+		if err != nil {
+			return err
+		}
+		aggFn, _ := bytecode.AggFuncs()
+		return withSite(bytecode.OpIntrinsic, bytecode.Site{Method: model.MethodRef(i), Func: aggFn}, nil)
+	case ir.OpAggGet:
+		n, err := strconv.Atoi(in.Sym)
+		if err != nil {
+			return fmt.Errorf("agg.get: %w", err)
+		}
+		_, getFn := bytecode.AggFuncs()
+		return withSite(bytecode.OpIntrinsic, bytecode.Site{Method: model.MethodRef(n), Func: getFn, Args: fg.regs(in.Args)}, nil)
 	case ir.OpIntrinsic:
 		if native, ok := strings.CutPrefix(in.Sym, "native:"); ok {
 			// A native function (plan 0030): the engine links it by name.

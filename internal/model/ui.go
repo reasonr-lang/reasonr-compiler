@@ -179,6 +179,10 @@ type UIArg struct {
 	// Sort: the input chooses the query's order among its @sorts (plan
 	// 0026); a table's column headers set it.
 	Sort bool `json:"sort,omitempty"`
+	// CallerZone: the parameter's default is callerZone (plan 0047): the
+	// app sends the zone of the user's browser or phone, and no input sets
+	// it; a test sets it as the zone the user is in.
+	CallerZone bool `json:"callerZone,omitempty"`
 }
 
 // UIExpr is an expression the server evaluates (decision 4): a bytecode

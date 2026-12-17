@@ -25,38 +25,40 @@ The rules an agent must keep when it writes a ReasonR model, each with its reaso
 13. **Every list is bounded**: `.page(pageReq)` or `.limit(n ≤ 100)` (E0505); `.select(…)` comes last; `.where` is `&&` of field-against-value comparisons, no `||`, no field-to-field (use `in` with a list, or a projection); a filter the user may leave empty is `field == value?`.
 14. **A search needs an index**; W1240 names the index to add. Uniqueness is `@unique(error) index`, never check-then-write.
 15. **A query reads only its own type's records**; another type's data comes from that type's query.
+16. **A report over many records is an aggregate search over their events**: `[T.events]` or `[T.event]` with `.group`, the aggregates and `.page`, `.limit` or a `stream<Row>` query; a dashboard read at once is a `rollup`. Never counters kept only for a report. Why: the events hold the whole history, so any period and any grouping is a query, not a new counter.
+17. **An event carries what its reports will read**: the class, the amount, the time of the fact, the names a report shows; a correction carries its change, not the new total. Why: a report reads events only, and an event cannot gain a field for the past.
 
 ## Time and the outside
 
-16. **A command never waits.** A request to another system returns nothing and leaves after commit; the answer is a public command with the system's role; a deadline is a timer passed as `timeout` or a machine `timeout`. A value needed before acting is an external query in `prepare`.
-17. **Status flows are machines**: `machine(field, [state: [next…]])`, `@when(state)` on commands, `timeout(state, …)` for "after 15 minutes", `on enter`/`on leave` for what every arrival does.
-18. **Later is a timer on the record** (`schedule`, `cancel`), never a job that scans.
-19. **A notification is not stored**, goes to the initiator unless `to:` names an actor or `role(r)`; a command run by a timer or a fan-out always names `to:`.
+18. **A command never waits.** A request to another system returns nothing and leaves after commit; the answer is a public command with the system's role; a deadline is a timer passed as `timeout` or a machine `timeout`. A value needed before acting is an external query in `prepare`.
+19. **Status flows are machines**: `machine(field, [state: [next…]])`, `@when(state)` on commands, `timeout(state, …)` for "after 15 minutes", `on enter`/`on leave` for what every arrival does.
+20. **Later is a timer on the record** (`schedule`, `cancel`), never a job that scans.
+21. **A notification is not stored**, goes to the initiator unless `to:` names an actor or `role(r)`; a command run by a timer or a fan-out always names `to:`.
 
 ## People and data
 
-20. **Access is in the parentheses**: roles, actor types (`me`), `self`, a field holding the actor. Never check the caller by hand.
-21. **"Only their own" is a `scope`**, not a condition repeated in queries.
-22. **Sensitive data (personal data, tokens, secrets) is `@sensitive` on the field and on every parameter it travels through**, always optional; it flows only to sensitive places (E0901), never into an error's argument (E0908): the error names the mistake without the value. A value a query answers holds its subject's id and marks the field `@sensitive(<id field>)`, or its sensitive field cannot go to an external request (E0909).
-23. **Money is `decimal`**, never `float`; no implicit conversions: `decimal(x)`, `int(x)`, `string(x)`.
-24. **A value object is checked when made**: put its invariants in `check(…)`.
-25. **Every public command and query an agent may call has `@mcp("…")`**: when to call it and what to ask first; `@mcp(hidden)` for one agents must not call (W1011).
+22. **Access is in the parentheses**: roles, actor types (`me`), `self`, a field holding the actor. Never check the caller by hand.
+23. **"Only their own" is a `scope`**, not a condition repeated in queries.
+24. **Sensitive data (personal data, tokens, secrets) is `@sensitive` on the field and on every parameter it travels through**, always optional; it flows only to sensitive places (E0901), never into an error's argument (E0908): the error names the mistake without the value. A value a query answers holds its subject's id and marks the field `@sensitive(<id field>)`, or its sensitive field cannot go to an external request (E0909).
+25. **Money is `decimal`**, never `float`; no implicit conversions: `decimal(x)`, `int(x)`, `string(x)`.
+26. **A value object is checked when made**: put its invariants in `check(…)`.
+27. **Every public command and query an agent may call has `@mcp("…")`**: when to call it and what to ask first; `@mcp(hidden)` for one agents must not call (W1011).
 
 ## Structure and change
 
-26. **A bounded context sees another only in its ACL** (E1407): reactions `on Other.Type.event`, `actor X = Other.Actor`, ACL queries; translate identifiers, values and enums there.
-27. **A customer's difference is an extension**: `extend`, replaced `rule`s, `on` reactions, `exclude(test:, reason:)` for a base test it breaks on purpose. Never a copy of the model.
-28. **Unfinished work goes behind a `feature` flag**; old tests stay unchanged, new behavior gets `@feature(flag)` tests.
-29. **A released API keeps its names**: rename with `@was(old)`, give a new parameter a default, retire with `reasonr api deprecate`.
-30. **An event's parameters are never removed or retyped**; a new parameter has a default; a new meaning is a new event.
+28. **A bounded context sees another only in its ACL** (E1407): reactions `on Other.Type.event`, `actor X = Other.Actor`, ACL queries; translate identifiers, values and enums there.
+29. **A customer's difference is an extension**: `extend`, replaced `rule`s, `on` reactions, `exclude(test:, reason:)` for a base test it breaks on purpose. Never a copy of the model.
+30. **Unfinished work goes behind a `feature` flag**; old tests stay unchanged, new behavior gets `@feature(flag)` tests.
+31. **A released API keeps its names**: rename with `@was(old)`, give a new parameter a default, retire with `reasonr api deprecate`.
+32. **An event's parameters are never removed or retyped**; a new parameter has a default; a new meaning is a new event.
 
 ## Tests
 
-31. **Write the acceptance tests first and keep them unchanged** unless the requirement changed: they are the contract the person approved.
-32. **A test uses only public commands and queries**, `.as(role or actor)`; errors are exact, notifications and requests are "contains"; `clock(±d)` moves time; fakes are set up without `.as`.
-33. **Every new command, event, error, transition and screen place is covered by a test**, or the error is an `@invariant` with its `##` saying which invariant.
+33. **Write the acceptance tests first and keep them unchanged** unless the requirement changed: they are the contract the person approved.
+34. **A test uses only public commands and queries**, `.as(role or actor)`; errors are exact, notifications and requests are "contains"; `clock(±d)` moves time; fakes are set up without `.as`.
+35. **Every new command, event, error, transition and screen place is covered by a test**, or the error is an `@invariant` with its `##` saying which invariant.
 
 ## Screens
 
-34. **A screen is primitives, bindings, labels, `visible:` and transitions**; no styles, loops or expressions. A block the catalog lacks is a declared `primitive`, ordered from the UI developers.
-35. **Arguments bind by name**: name a query's value fields like the command's parameters so a form fills itself; an identifier input needs a `default(Type.Id, EntityPicker(…))`.
+36. **A screen is primitives, bindings, labels, `visible:` and transitions**; no styles, loops or expressions. A block the catalog lacks is a declared `primitive`, ordered from the UI developers.
+37. **Arguments bind by name**: name a query's value fields like the command's parameters so a form fills itself; an identifier input needs a `default(Type.Id, EntityPicker(…))`.

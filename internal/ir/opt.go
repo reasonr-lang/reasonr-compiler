@@ -101,6 +101,24 @@ func eachOperand(in *Instr, fn func(o *Operand)) {
 		fn(&s.Page)
 		fn(&s.Limit)
 	}
+	if s := in.Agg; s != nil {
+		for i := range s.Nodes {
+			if s.Nodes[i].Op == "value" {
+				fn(&s.Nodes[i].Value)
+			}
+		}
+		for i := range s.Aggs {
+			if s.Aggs[i].Q != NoOperand {
+				fn(&s.Aggs[i].Q)
+			}
+		}
+		if s.Page != NoOperand {
+			fn(&s.Page)
+		}
+		if s.Limit != NoOperand {
+			fn(&s.Limit)
+		}
+	}
 }
 
 // compactConsts keeps the used constants in the pool in order of first use.

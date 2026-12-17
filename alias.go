@@ -10,6 +10,7 @@ import (
 	time "time"
 
 	model "github.com/tycheg/reasonr-compiler/internal/model"
+	agg "github.com/tycheg/reasonr-compiler/internal/runtime/agg"
 	bytecode "github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
 	dec "github.com/tycheg/reasonr-compiler/internal/runtime/dec"
 	jsonv "github.com/tycheg/reasonr-compiler/internal/runtime/jsonv"
@@ -748,3 +749,76 @@ type StepAt = model.StepAt
 
 // StepOf is the place of the step whose call ctx is.
 func StepOf(ctx context.Context) (StepAt, bool) { return model.StepOf(ctx) }
+
+// Analytics (plan 0047): an aggregate search over the rows of a type's
+// events, the expressions the stores compute, and the reference that
+// computes it in memory.
+type (
+	AggSpec      = model.AggSpec
+	AggExpr      = model.AggExpr
+	AggOp        = model.AggOp
+	AggFn        = model.AggFn
+	AggFunc      = model.AggFunc
+	AggSortKey   = model.AggSortKey
+	AggRows      = model.AggRows
+	AnalyticsEnv = model.AnalyticsEnv
+	AggScope     = model.AggScope
+	StreamEnv    = model.StreamEnv
+	// AggRow is an analytics row: an event of an entity.
+	AggRow = agg.Row
+)
+
+// AllEvents is AggSpec.Event of [Type.events].
+const AllEvents = model.AllEvents
+
+const (
+	AggColumn        = model.AggColumn
+	AggValue         = model.AggValue
+	AggKey           = model.AggKey
+	AggAgg           = model.AggAgg
+	AggCount         = model.AggCount
+	AggSum           = model.AggSum
+	AggAvg           = model.AggAvg
+	AggMin           = model.AggMin
+	AggMax           = model.AggMax
+	AggCountDistinct = model.AggCountDistinct
+	AggQuantile      = model.AggQuantile
+)
+
+// AggregateRows computes an aggregate search over rows (each in arena ra)
+// into arena a: the reference a store's result equals.
+func AggregateRows(a *Arena, s *Schema, spec *AggSpec, ra *Arena, rows func(yield func(*AggRow) bool)) (AggRows, error) {
+	return agg.Compute(a, s, spec, ra, rows)
+}
+
+// AggregateRollup reads a rollup in memory (plan 0047, A7): its groups
+// computed over the rows, then outer over them.
+func AggregateRollup(a *Arena, s *Schema, r *RollupSpec, outer *AggSpec, ra *Arena, rows func(yield func(*AggRow) bool)) (AggRows, error) {
+	return agg.ComputeRollup(a, s, r, outer, ra, rows)
+}
+
+// AggregateRollupGroups are a rollup's groups over rows: its keys, then its
+// measures, a distinct count's values as a list — what a store adds to the
+// groups it keeps (plan 0047, A7).
+func AggregateRollupGroups(a *Arena, s *Schema, r *RollupSpec, ra *Arena, rows func(yield func(*AggRow) bool)) (AggRows, error) {
+	return agg.RollupGroups(a, s, r, ra, rows)
+}
+
+// RollupSpec is a rollup of a program and Rolluper an interpreter that has
+// them (plan 0047, A7).
+type (
+	RollupSpec = model.RollupSpec
+	Rolluper   = model.Rolluper
+)
+
+// ErrAggLimit: an aggregate search's answer past its limits.
+var ErrAggLimit = agg.ErrLimit
+
+// ParseDec parses a decimal number's digits.
+func ParseDec(s string) (Dec, error) { return dec.Parse(s) }
+
+// Date returns a date value.
+func Date(year int, month time.Month, day int) Value { return model.Date(year, month, day) }
+
+// AggFuncByName returns the aggregate of a name.
+func AggFuncByName(name string) (AggFunc, bool) { return model.AggFuncByName(name) }

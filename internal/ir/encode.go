@@ -124,7 +124,17 @@ func (e *encoder) instr(in Instr) {
 	for _, t := range in.Targets {
 		e.uint(uint64(t))
 	}
-	e.bool(in.Find != nil)
+	// The template: 0 none, 1 a search, 2 an aggregate search (plan 0047) —
+	// the bytes of the programs without one stay.
+	switch {
+	case in.Agg != nil:
+		e.byte(2)
+		e.agg(in.Agg)
+	case in.Find != nil:
+		e.byte(1)
+	default:
+		e.byte(0)
+	}
 	if s := in.Find; s != nil {
 		e.str(s.Type)
 		e.str(s.Index)
@@ -357,7 +367,11 @@ func (d *decoder) instr() Instr {
 		}
 		in.Targets = append(in.Targets, int(t))
 	}
-	if d.bool() {
+	switch d.byte() {
+	case 0:
+	case 2:
+		in.Agg = d.agg()
+	case 1:
 		s := &FindSpec{Type: d.str(), Index: d.str()}
 		n = d.count()
 		for i := 0; i < n; i++ {
@@ -382,6 +396,8 @@ func (d *decoder) instr() Instr {
 			s.Sorts = append(s.Sorts, c)
 		}
 		in.Find = s
+	default:
+		d.fail("invalid template")
 	}
 	file, line := d.uint(), d.uint()
 	if file > 1<<31-1 || line > 1<<31-1 {
@@ -393,3 +409,101 @@ func (d *decoder) instr() Instr {
 
 // optionalCond marks an optional condition in the encoded operator.
 const optionalCond = 0x80
+
+func (e *encoder) agg(s *AggSpec) {
+	e.str(s.Type)
+	e.str(s.Event)
+	e.uint(uint64(len(s.Nodes)))
+	for _, n := range s.Nodes {
+		e.str(n.Op)
+		e.str(n.Column)
+		e.int(int64(n.Value))
+		e.int(int64(n.Index))
+		e.uint(uint64(len(n.Args)))
+		for _, a := range n.Args {
+			e.int(int64(a))
+		}
+	}
+	e.int(int64(s.Where))
+	e.uint(uint64(len(s.Keys)))
+	for i, k := range s.Keys {
+		e.int(int64(k))
+		e.typ(s.KeyTypes[i])
+	}
+	e.uint(uint64(len(s.Aggs)))
+	for _, a := range s.Aggs {
+		e.str(a.Func)
+		e.int(int64(a.Arg))
+		e.int(int64(a.If))
+		e.int(int64(a.Q))
+		e.bool(a.Type != nil)
+		if a.Type != nil {
+			e.typ(a.Type)
+		}
+		e.typ(a.Result)
+	}
+	e.int(int64(s.Having))
+	e.uint(uint64(len(s.Sort)))
+	for _, k := range s.Sort {
+		e.bool(k.Agg)
+		e.int(int64(k.Index))
+		e.bool(k.Desc)
+	}
+	e.int(int64(s.Page))
+	e.int(int64(s.Limit))
+	e.bool(s.Totals)
+	e.str(s.Rollup)
+	e.bool(s.Stream)
+	if s.Stream {
+		e.str(s.Row)
+		e.uint(uint64(len(s.Shape)))
+		for _, x := range s.Shape {
+			e.int(int64(x))
+		}
+	}
+}
+
+func (d *decoder) agg() *AggSpec {
+	s := &AggSpec{Type: d.str(), Event: d.str()}
+	n := d.count()
+	for i := 0; i < n; i++ {
+		nd := AggNode{Op: d.str(), Column: d.str(), Value: Operand(d.int32()), Index: int(d.int32())}
+		m := d.count()
+		for j := 0; j < m; j++ {
+			nd.Args = append(nd.Args, int(d.int32()))
+		}
+		s.Nodes = append(s.Nodes, nd)
+	}
+	s.Where = int(d.int32())
+	n = d.count()
+	for i := 0; i < n; i++ {
+		s.Keys = append(s.Keys, int(d.int32()))
+		s.KeyTypes = append(s.KeyTypes, d.typ(0))
+	}
+	n = d.count()
+	for i := 0; i < n; i++ {
+		fn := AggFn{Func: d.str(), Arg: int(d.int32()), If: int(d.int32()), Q: Operand(d.int32())}
+		if d.bool() {
+			fn.Type = d.typ(0)
+		}
+		fn.Result = d.typ(0)
+		s.Aggs = append(s.Aggs, fn)
+	}
+	s.Having = int(d.int32())
+	n = d.count()
+	for i := 0; i < n; i++ {
+		s.Sort = append(s.Sort, AggSort{Agg: d.bool(), Index: int(d.int32()), Desc: d.bool()})
+	}
+	s.Page = Operand(d.int32())
+	s.Limit = Operand(d.int32())
+	s.Totals = d.bool()
+	s.Rollup = d.str()
+	if s.Stream = d.bool(); s.Stream {
+		s.Row = d.str()
+		n = d.count()
+		for i := 0; i < n; i++ {
+			s.Shape = append(s.Shape, int(d.int32()))
+		}
+	}
+	return s
+}

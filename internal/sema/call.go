@@ -127,6 +127,10 @@ func (b *body) callName(x *ast.CallExpr, fun *ast.Ident, stmt bool) types.Type {
 	if d := b.c.lookup(fun, name); d != nil {
 		return b.construct(x, fun, d, name, stmt)
 	}
+	if b.agg != nil && isAggregateCall(x) {
+		b.c.info.Calls[x] = &Call{Kind: CallBuiltin, Builtin: "aggregate"}
+		return b.aggregate(x, fun)
+	}
 	if bf := builtinFuncs[name]; bf != nil {
 		b.c.info.Calls[x] = &Call{Kind: CallBuiltin, Builtin: name}
 		return bf(b, x)

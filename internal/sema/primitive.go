@@ -337,7 +337,7 @@ func (c *checker) primBinds(p *Primitive, it *ast.BindsItem, vars map[string]*ty
 // queryResultShape: page<T>, list<T>, a value object or a type variable.
 func queryResultShape(t types.Type) bool {
 	switch t := t.(type) {
-	case *types.Page:
+	case *types.Page, *types.Stream:
 		return true
 	case *types.List:
 		return true
@@ -506,6 +506,8 @@ func (c *checker) uiType(t ast.TypeExpr, vars map[string]*types.TypeVar, used ma
 				return &types.Set{Elem: args[0]}
 			case "page":
 				return &types.Page{Elem: args[0]}
+			case "stream":
+				return &types.Stream{Elem: args[0]}
 			}
 			return &types.Map{Key: args[0], Elem: args[1]}
 		}
@@ -544,6 +546,8 @@ func hasVars(t types.Type) bool {
 		return hasVars(t.Elem)
 	case *types.Page:
 		return hasVars(t.Elem)
+	case *types.Stream:
+		return hasVars(t.Elem)
 	case *types.Map:
 		return hasVars(t.Key) || hasVars(t.Elem)
 	}
@@ -562,6 +566,8 @@ func countVars(t types.Type) int {
 	case *types.Set:
 		return countVars(t.Elem)
 	case *types.Page:
+		return countVars(t.Elem)
+	case *types.Stream:
 		return countVars(t.Elem)
 	case *types.Map:
 		return countVars(t.Key) + countVars(t.Elem)
@@ -649,6 +655,9 @@ func unify(p, t types.Type, s subst) bool {
 	case *types.Page:
 		l, ok := t.(*types.Page)
 		return ok && unify(p.Elem, l.Elem, s)
+	case *types.Stream:
+		l, ok := t.(*types.Stream)
+		return ok && unify(p.Elem, l.Elem, s)
 	case *types.Map:
 		m, ok := t.(*types.Map)
 		return ok && unify(p.Key, m.Key, s) && unify(p.Elem, m.Elem, s)
@@ -715,6 +724,8 @@ func apply(t types.Type, s subst) types.Type {
 		return &types.Set{Elem: apply(t.Elem, s)}
 	case *types.Page:
 		return &types.Page{Elem: apply(t.Elem, s)}
+	case *types.Stream:
+		return &types.Stream{Elem: apply(t.Elem, s)}
 	case *types.Map:
 		return &types.Map{Key: apply(t.Key, s), Elem: apply(t.Elem, s)}
 	case *types.Union:

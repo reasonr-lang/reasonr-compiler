@@ -109,6 +109,14 @@ func init() {
 			t, err := inZone(r, x[0], x[1])
 			return model.Int(int64(t.Hour())), err
 		},
+		"ts.weekIn": func(r *run, x []model.Value) (model.Value, error) {
+			t, err := inZone(r, x[0], x[1])
+			return WeekIn(t), err
+		},
+		"ts.monthIn": func(r *run, x []model.Value) (model.Value, error) {
+			t, err := inZone(r, x[0], x[1])
+			return MonthIn(t), err
+		},
 		"date.at": func(r *run, x []model.Value) (model.Value, error) {
 			loc, err := zoneOf(r.a.Text(x[2]))
 			if err != nil {
@@ -214,6 +222,11 @@ func init() {
 	scenario(fns)
 	// history runs through run.history: it needs the call site (plan 0028).
 	fns["history"] = func(*run, []model.Value) (model.Value, error) { return model.None, ErrInternal }
+	// agg and agg.get run through run.aggregate and run.aggGet: they need
+	// the call site (plan 0047).
+	fns["agg"] = func(*run, []model.Value) (model.Value, error) { return model.None, ErrInternal }
+	fns["agg.get"] = func(*run, []model.Value) (model.Value, error) { return model.None, ErrInternal }
+	fns["callerZone"] = func(r *run, _ []model.Value) (model.Value, error) { return r.callerZone(), nil }
 	builtins = make([]builtin, len(bytecode.Intrinsics))
 	for i, name := range bytecode.Intrinsics {
 		f, ok := fns[name]

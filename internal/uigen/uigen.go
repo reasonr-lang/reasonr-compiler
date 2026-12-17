@@ -209,6 +209,7 @@ func (b *builder) arg(a *sema.Arg) model.UIArg {
 		if v, ok := b.info.Defaults[a.Param]; ok {
 			out.Value = constJSON(v, a.Type)
 		}
+		out.CallerZone = b.info.CallerZone[a.Param]
 	}
 	switch a.Source {
 	case sema.SrcExpr:

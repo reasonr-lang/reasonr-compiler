@@ -191,6 +191,12 @@ func (p *printer) search(s *ast.SearchExpr) doc {
 	if s.Filter != nil {
 		ms = append(ms, method{s.FilterPos, s.Filter.Rparen, func() doc { return cat(text(".filter"), p.args(s.Filter)) }})
 	}
+	if s.Group != nil {
+		ms = append(ms, method{s.GroupPos, s.Group.Rparen, func() doc { return cat(text(".group"), p.args(s.Group)) }})
+	}
+	if s.Having != nil {
+		ms = append(ms, method{s.HavingPos, s.Having.End(), call("having", s.Having)})
+	}
 	if len(s.Sort) > 0 {
 		ms = append(ms, method{s.SortPos, s.Sort[len(s.Sort)-1].End(), func() doc {
 			var parts concat
@@ -215,7 +221,13 @@ func (p *printer) search(s *ast.SearchExpr) doc {
 	if s.Select != nil {
 		ms = append(ms, method{s.SelectPos, s.Select.End(), call("select", s.Select)})
 	}
-	head := cat(listNoComma(p, "[", s.Lbrack, []*ast.Ident{s.Type}, s.Rbrack, "]", p.ident), p.trailing(s.Rbrack+1))
+	src := []*ast.Ident{s.Type}
+	name := p.ident
+	if s.Event != nil {
+		// [Type.event]: one name in the brackets (plan 0047).
+		src = []*ast.Ident{{NamePos: s.Type.NamePos, Name: s.Type.Name + "." + s.Event.Name}}
+	}
+	head := cat(listNoComma(p, "[", s.Lbrack, src, s.Rbrack, "]", name), p.trailing(s.Rbrack+1))
 	l := &lines{p: p}
 	for _, m := range ms {
 		l.add(m.pos, m.end, m.d)

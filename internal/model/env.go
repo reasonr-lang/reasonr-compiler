@@ -38,6 +38,9 @@ type Caller struct {
 	// Features are the feature flags on for the caller: the engine computes
 	// them once per unit of work (RFC §23.4).
 	Features Features
+	// Zone is the time zone the caller's app sends (its browser's, its
+	// phone's): callerZone in the model (plan 0047); "" — UTC.
+	Zone string
 }
 
 // MaxFeatures is how many feature flags fit into a caller's set.
@@ -100,6 +103,10 @@ type QueryCall struct {
 	Arena  *Arena
 	Caller Caller
 	Now    time.Time
+	// Stream gets the items of a query that answers stream<T> (plan 0047)
+	// as the store reads the groups, each in arena a, valid until it
+	// returns; nil — the items are the query's result, a list.
+	Stream func(a *Arena, item Value) error
 }
 
 // Env is the interpreter's access to data; every engine implements it (RFC
