@@ -519,7 +519,7 @@ func (p *parser) parseIndex(doc *ast.CommentGroup, anns *annotations) *ast.Index
 	m.Name = p.parseIdent()
 	m.Lparen = p.expect(token.LPAREN)
 	if !p.at(token.RPAREN) && !p.atLineEnd() {
-		m.Keys = p.parseSortKeys()
+		m.Keys = p.parseSortKeys(false)
 	}
 	m.Rparen = p.expectClose(token.RPAREN)
 	if u := anns.take("unique"); u != nil {

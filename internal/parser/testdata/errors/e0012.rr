@@ -17,3 +17,9 @@ aggregate A
   status Status
 garbage here            # want "E0012"
 role admin
+
+# An index's keys and @sorts' are paths; only a search sorts by an aggregate.
+@sorts(top: [desc(count())])  # want "E0012"
+aggregate Deal
+  amount int
+  index byAmount(sum(amount))  # want "E0012"

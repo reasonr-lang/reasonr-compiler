@@ -45,7 +45,7 @@ func (p *parser) parseSortOptions(ann *ast.Annotation) *ast.ArgList {
 		o := &ast.SortOption{Name: p.parseIdent()}
 		p.expect(token.COLON)
 		o.Lbrack = p.expect(token.LBRACK)
-		o.Keys = p.parseSortKeys()
+		o.Keys = p.parseSortKeys(false)
 		o.Rbrack = p.expectClose(token.RBRACK)
 		ann.Sorts = append(ann.Sorts, o)
 		if !p.at(token.COMMA) {

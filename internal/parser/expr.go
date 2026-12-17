@@ -457,7 +457,7 @@ func (p *parser) parseSearch(lb source.Pos) ast.Expr {
 		case "having":
 			s.HavingPos, s.Having = dot, p.parseExpr()
 		case "sort":
-			s.SortPos, s.Sort = dot, p.parseSortKeys()
+			s.SortPos, s.Sort = dot, p.parseSortKeys(true)
 		case "page":
 			s.PagePos, s.Page = dot, p.parseExpr()
 		case "totals":

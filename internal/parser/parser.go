@@ -425,14 +425,16 @@ func (p *parser) oldMarks() {
 	}
 }
 
-// parseSortKeys reads index or sort keys: path or desc(path), separated by commas.
-func (p *parser) parseSortKeys() []*ast.SortKey {
+// parseSortKeys reads index or sort keys: path or desc(path), separated by
+// commas. With exprs, a key may be an aggregate too, desc(sum(amount)): a
+// search's sort; an index's keys and @sorts' are paths.
+func (p *parser) parseSortKeys(exprs bool) []*ast.SortKey {
 	var keys []*ast.SortKey
 	for {
 		k := &ast.SortKey{}
 		// An aggregate search sorts by an aggregate too: desc(sum(amount)) (plan 0047).
 		key := func() {
-			if p.at(token.IDENT) && p.peek(1).Kind == token.LPAREN {
+			if exprs && p.at(token.IDENT) && p.peek(1).Kind == token.LPAREN {
 				k.Expr = p.parseExpr()
 				return
 			}
