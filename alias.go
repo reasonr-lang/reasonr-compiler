@@ -10,8 +10,8 @@ import (
 	time "time"
 
 	model "github.com/tycheg/reasonr-compiler/internal/model"
-	bytecode "github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
 	agg "github.com/tycheg/reasonr-compiler/internal/runtime/agg"
+	bytecode "github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
 	dec "github.com/tycheg/reasonr-compiler/internal/runtime/dec"
 	jsonv "github.com/tycheg/reasonr-compiler/internal/runtime/jsonv"
 	record "github.com/tycheg/reasonr-compiler/internal/runtime/record"
