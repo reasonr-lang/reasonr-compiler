@@ -281,6 +281,14 @@ func (b *body) binary(x *ast.BinaryExpr, want types.Type) types.Type {
 		if types.IsInvalid(tx) || types.IsInvalid(ty) {
 			return tBool
 		}
+		// In a search's .where an optional field compares as SQL's null: a
+		// record without the value does not pass (signing >= from?).
+		if b.storedField(x.X) {
+			tx = types.Unwrap(tx)
+		}
+		if b.storedField(x.Y) {
+			ty = types.Unwrap(ty)
+		}
 		if b.optionalOperand(x.X, tx) || b.optionalOperand(x.Y, ty) {
 			return tBool
 		}
@@ -787,4 +795,21 @@ func (b *body) optionalValue(x *ast.OptionalExpr, want types.Type) types.Type {
 		return t
 	}
 	return types.Unwrap(t)
+}
+
+// storedField reports whether x is a field of the searched record in a
+// search's .where: a bare name of its field, not a variable.
+func (b *body) storedField(x ast.Expr) bool {
+	if !b.where || b.record == nil || b.agg != nil {
+		return false
+	}
+	switch e := x.(type) {
+	case *ast.ParenExpr:
+		return b.storedField(e.X)
+	case *ast.Ident:
+		return b.lookupQuiet(e.Name) == nil && recordField(b.record, e.Name) != nil
+	case *ast.SelectorExpr:
+		return b.storedField(e.X)
+	}
+	return false
 }

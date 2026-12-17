@@ -42,6 +42,8 @@ func init() {
 		"file":     fileValue,
 		// pageRequest(size:, cursor:) asks for a page of a page query (plan 0027).
 		"pageRequest": pageRequest,
+		// pageOf(items:, next:) is a page of rows the query computed.
+		"pageOf": pageOf,
 	}
 }
 
@@ -467,6 +469,45 @@ func fileValue(b *body, x *ast.CallExpr) types.Type {
 func pageRequest(b *body, x *ast.CallExpr) types.Type {
 	b.namedArgs(x, x.Args, "pageRequest", pageRequestParams, func(v *types.Var) bool { return v.Name == "size" }, diag.E0203)
 	return &types.PageReq{}
+}
+
+// pageOf is pageOf(items: rows, next: cursor): a page<T> a query builds
+// of rows it computed — a table of the records of one search with numbers
+// of another, every page its own; next is the cursor of the page after it
+// (none — the last), which the next call gets as its page request's.
+func pageOf(b *body, x *ast.CallExpr) types.Type {
+	var items types.Type
+	seen := map[string]bool{}
+	for _, a := range x.Args.Args {
+		if a.Name == nil {
+			b.expr(a.Value, nil)
+			b.c.bag.Add(diag.E0010, rangeOf(a.Value), "pageOf")
+			return invalid
+		}
+		seen[a.Name.Name] = true
+		switch a.Name.Name {
+		case "items":
+			items = b.expr(a.Value, nil)
+		case "next":
+			b.check(a.Value, optional(tString))
+		default:
+			b.expr(a.Value, nil)
+			b.c.bag.Add(diag.E0204, rangeOf(a.Name), "pageOf", a.Name.Name)
+		}
+	}
+	if !seen["items"] {
+		b.c.bag.Add(diag.E0203, rangeOf(x), "pageOf", "items")
+		return invalid
+	}
+	if types.IsInvalid(items) {
+		return invalid
+	}
+	l, ok := items.(*types.List)
+	if !ok {
+		b.c.bag.Add(diag.E0202, rangeOf(x), "list<value>", items.String())
+		return invalid
+	}
+	return &types.Page{Elem: l.Elem}
 }
 
 var pageRequestParams = []*types.Var{{Name: "size", Type: tInt}, {Name: "cursor", Type: optional(tString)}}

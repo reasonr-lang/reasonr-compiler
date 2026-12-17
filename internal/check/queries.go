@@ -215,7 +215,15 @@ func search(pass *Pass, owner *types.Decl, s *ast.SearchExpr) *Search {
 			plain++
 		}
 	}
-	if plain == 0 && len(s.Sort) == 0 {
+	always := 0
+	for _, c := range conds {
+		if !c.match && !c.optional {
+			always++
+		}
+	}
+	// Only optional conditions and no order: what is given, the planner
+	// serves; with none given, a page of the records is read.
+	if plain == 0 && len(s.Sort) == 0 || always == 0 && len(s.Sort) == 0 && choice == nil {
 		return sr
 	}
 	// Without a covering index the engine still searches: the database's
@@ -428,12 +436,22 @@ func keysOf(ix *ast.IndexDecl) []indexKey {
 // nothing: [status, desc(at)] with status == s is sorting by desc(at).
 func matchIndex(pass *Pass, d *types.Decl, s *ast.SearchExpr, conds []cond) *types.Index {
 	eq := map[string]bool{}
+	// opt: an optional equality (x == v?) applies only when its value is
+	// given, and the planner chooses by the conditions given: an index may
+	// have it in its prefix, and need not.
+	opt := map[string]bool{}
 	fixed := map[string]bool{} // equal to one value, not in a list
 	var eqOrder []string
 	rng := ""
 	for _, c := range conds {
 		if c.match {
 			continue // a text search uses its @text index, not a key prefix
+		}
+		if c.optional {
+			if c.op == token.EQ || c.op == token.IN {
+				opt[c.path] = true
+			}
+			continue // an optional range filters what the index reads
 		}
 		switch c.op {
 		case token.EQ, token.IN:
@@ -462,11 +480,14 @@ func matchIndex(pass *Pass, d *types.Decl, s *ast.SearchExpr, conds []cond) *typ
 	bestScore := -1
 	for _, ix := range d.Indexes {
 		keys := keysOf(ix.Node)
-		j := 0
-		for j < len(keys) && eq[keys[j].path] {
+		j, covered := 0, 0
+		for j < len(keys) && (eq[keys[j].path] || opt[keys[j].path] && rng != keys[j].path) {
+			if eq[keys[j].path] {
+				covered++
+			}
 			j++
 		}
-		if j != len(eq) {
+		if covered != len(eq) {
 			continue // not all equalities are in the prefix
 		}
 		pos := j
@@ -476,9 +497,9 @@ func matchIndex(pass *Pass, d *types.Decl, s *ast.SearchExpr, conds []cond) *typ
 		if len(sortKeys) > 0 && !sortMatches(keys[min(pos, len(keys)):], sortKeys) {
 			continue
 		}
-		score := j
+		score := 2*covered + (j - covered)
 		if rng != "" {
-			score++
+			score += 2
 		}
 		if score > bestScore {
 			best, bestScore = ix, score

@@ -1,0 +1,54 @@
+role admin
+
+value Row
+  name string
+  score int
+
+value NoteRow
+  name string
+
+## A page a query builds of rows it computed (pageOf); an optional field
+## compares in a search's .where only
+aggregate Note
+  id uuid
+  name string
+  due date?
+
+  index byName(name)
+
+  query names() list<NoteRow>
+    return [Note]
+      .sort(name)
+      .limit(100)
+      .select(NoteRow(name: name))
+
+  query(admin) Scored(pageReq PageRequest) page<Row>
+    let rows list<Row> = []
+    for n in Note.names()
+      rows = rows.with(Row(name: n.name, score: n.name.length))
+    return pageOf(items: rows, next: none)
+
+  query(admin) Last() page<Row>
+    return pageOf(items: [Row(name: "x", score: 1)])
+
+  query(admin) NotAList() page<Row>
+    return pageOf(items: Row(name: "x", score: 1))  # want "E0202"
+
+  query(admin) NoItems() page<Row>
+    return pageOf(next: "2")  # want "E0203"
+
+  query(admin) Due(from date?) list<NoteRow>
+    return [Note]
+      .where(due >= from?)
+      .limit(10)
+      .select(NoteRow(name: name))
+
+  query(admin) Late(on date) Row
+    let n = [Note]
+      .where(name == "x")
+      .limit(1)
+      .select(NoteRow(name: name))
+    let d date? = none
+    if d >= on  # want "E0219"
+      return Row(name: "late", score: 1)
+    return Row(name: "x", score: n.count)

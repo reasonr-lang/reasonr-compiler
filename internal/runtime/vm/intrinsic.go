@@ -187,6 +187,15 @@ func init() {
 			r.a.Push(x[1])
 			return r.a.End(model.KindPageRequest, 0, m), nil
 		},
+		"pageOf": func(r *run, x []model.Value) (model.Value, error) {
+			if n := len(r.a.Elems(x[0])); n > maxPage {
+				return model.None, fmt.Errorf("%w: a page of %d items", ErrLimit, n)
+			}
+			m := r.a.Mark()
+			r.a.Push(x[0])
+			r.a.Push(x[1])
+			return r.a.End(model.KindPage, 0, m), nil
+		},
 		"pagereq.size":   elem(0),
 		"pagereq.cursor": elem(1),
 		"caller.roles": func(r *run, x []model.Value) (model.Value, error) {

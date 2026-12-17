@@ -94,3 +94,44 @@ aggregate Room
       .where(onFloor == none || floor == onFloor)  # want "E0501"
       .limit(10)
       .select(RoomRow(floor: floor))
+
+value DealRow
+  title string
+
+## Optional conditions filter what an index reads: the index serves the
+## conditions always there and the order (R1); an optional field compares
+## as SQL's null in a search (R2)
+aggregate Deal
+  id uuid
+  title string
+  stage Status
+  owner string
+  signing date?
+  amount int
+
+  index byStageAmount(stage, desc(amount))
+  index bySigning(signing)
+
+  ## Optional equalities and an order: the index of the order serves, with
+  ## an optional equality in its prefix or without it
+  query(clerk) Board(ofStage Status?, ofOwner string?, pageReq PageRequest) page<DealRow>
+    return [Deal]
+      .where(stage == ofStage? && owner == ofOwner?)
+      .sort(desc(amount))
+      .page(pageReq)
+      .select(DealRow(title: title))
+
+  ## Only optional conditions: no order to serve
+  query(clerk) Find(ofOwner string?, from date?, to date?) list<DealRow>
+    return [Deal]
+      .where(owner == ofOwner? && signing >= from? && signing <= to?)
+      .limit(20)
+      .select(DealRow(title: title))
+
+  ## An order no index serves is still a scan
+  query(clerk) ByOwner(ofStage Status?, pageReq PageRequest) page<DealRow>
+    return [Deal]
+      .where(stage == ofStage?)  # want "W1240"
+      .sort(owner)
+      .page(pageReq)
+      .select(DealRow(title: title))

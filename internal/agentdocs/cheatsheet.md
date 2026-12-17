@@ -40,7 +40,7 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 | `T?` | the only nullable form; `none`; checked before use |
 | `list<T>`, `set<T>`, `map<K, V>` | immutable; `set` and `map` keep insertion order |
 | `Order.Id`, `Timer.Id`, `Fanout.Id` | nominal ids; no default, so an id field is `T?` |
-| `page<T>`, `PageRequest` | `page.items`, `.next`, `.total`, `.totals`; `PageRequest` is `size 20` by default |
+| `page<T>`, `PageRequest` | `page.items`, `.next`, `.total`, `.totals`; `PageRequest` is `size 20` by default; `pageOf(items: rows, next: cursor)` — a page a query builds of rows it computed |
 | `file` | `id`, `name`, `media`, `size`; tests make one with `file(name:, media:, size:)` |
 | `Permission`, `Scope` | strings at run time: `Driver.Suspend`, a scope name |
 
@@ -268,8 +268,9 @@ query(dispatcher) Waiting(fromBase Base.Id?, term string?, pageReq PageRequest) 
 - `value?` — an optional condition: `.where(base == fromBase? && bookedAt >= since? && status in withStatuses?)` drops each condition whose value is `none` before the search (a list screen's empty filter). A value that may be `none` without `?` is E0504 (compare with `none` to find the records without one); `.filter(field: value)` is gone (E0513, the fix rewrites it).
 - `.where(byWords.matches(term))` — word-prefix search over an `@text index byWords(name)` with one key.
 - `.sort(keys)` or `.sort(order)` with an `@sorts` enum parameter (`<Type><Query>Sort`; a table header sorts by a column named like an order, `<name>Desc` reverses it).
+- A field that may be `none` compares as SQL's null: `signing >= from?` leaves out the records without it, `signing == none` finds them.
 - `.page(pageReq)` (a page, by cursor or by `number`) or `.limit(n ≤ 100)` (a list) is required (E0505, E0506); `.totals(enumField)` after `.page` counts by value; `.select(V(...))` comes last, bare names are record fields.
-- Indexes: `index byX(a, desc(b))`, a path into a value allowed. The planner picks one; W1240 warns when none covers the search (`where` equalities first, then the sort keys; one index serves both directions).
+- Indexes: `index byX(a, desc(b))`, a path into a value allowed. The planner picks one by the conditions given; W1240 warns when none covers the conditions always there and the order (`where` equalities first, then the sort keys; an optional equality may stand in the prefix; one index serves both directions).
 
 ### Reports: aggregate searches over events
 

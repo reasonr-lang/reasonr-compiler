@@ -64,6 +64,9 @@ func buildIntrinsics() []string {
 	// search by its template (Site.Method), a group's key or aggregate
 	// (Site.Method).
 	out = append(out, "ts.weekIn", "ts.monthIn", "agg", "agg.get", "callerZone")
+	// A page a query builds of rows it computed (pageOf): at the end, so
+	// the numbers of the others stay.
+	out = append(out, "pageOf")
 	for i, name := range out {
 		intrinsicIndex[name] = int32(i)
 	}
@@ -117,6 +120,7 @@ func buildSigs() []Sig {
 		"callerZone":  {Args: []model.Kind{}},
 		"file":        {Args: []model.Kind{model.KindString, model.KindString, model.KindBigint}},
 		"pageRequest": {Args: []model.Kind{model.KindInt, any}}, // the size and the cursor or none
+		"pageOf":      {Args: []model.Kind{model.KindList, any}}, // the items and the next page's cursor or none
 		"file.id":     {Args: []model.Kind{model.KindString}}, "file.name": {Args: []model.Kind{model.KindString}},
 		"file.media": {Args: []model.Kind{model.KindString}}, "file.size": {Args: []model.Kind{model.KindString}},
 		"list.at":      {Args: []model.Kind{model.KindList, any}},
