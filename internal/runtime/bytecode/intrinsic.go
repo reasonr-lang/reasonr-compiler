@@ -119,7 +119,7 @@ func buildSigs() []Sig {
 		"agg.get":     {Args: []model.Kind{model.KindRecord}},
 		"callerZone":  {Args: []model.Kind{}},
 		"file":        {Args: []model.Kind{model.KindString, model.KindString, model.KindBigint}},
-		"pageRequest": {Args: []model.Kind{model.KindInt, any}}, // the size and the cursor or none
+		"pageRequest": {Args: []model.Kind{model.KindInt, any}},  // the size and the cursor or none
 		"pageOf":      {Args: []model.Kind{model.KindList, any}}, // the items and the next page's cursor or none
 		"file.id":     {Args: []model.Kind{model.KindString}}, "file.name": {Args: []model.Kind{model.KindString}},
 		"file.media": {Args: []model.Kind{model.KindString}}, "file.size": {Args: []model.Kind{model.KindString}},
