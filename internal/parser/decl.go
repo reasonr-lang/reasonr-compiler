@@ -479,6 +479,7 @@ func (p *parser) parseField(doc *ast.CommentGroup, anns *annotations) *ast.Field
 	p.oldMarks()
 	m.Personal = p.sensitiveOf(anns)
 	m.File = p.fileOf(anns)
+	m.Sharded = p.shardedOf(anns)
 	if w := anns.take("was"); w != nil {
 		m.WasPos = w.Name.Pos()
 		m.Was = p.annIdent(w, 0)

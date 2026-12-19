@@ -485,8 +485,11 @@ type FieldInfo struct {
 	// CallerZone: the parameter's default is callerZone, the zone of the
 	// caller's app (plan 0047).
 	CallerZone bool   `json:"callerZone,omitempty"`
-	MCP        string `json:"mcp,omitempty"`       // a parameter's @mcp("…"): its description for an agent
-	Extension  string `json:"extension,omitempty"` // "" for a base field, otherwise an extension field
+	MCP        string `json:"mcp,omitempty"` // a parameter's @mcp("…"): its description for an agent
+	// Shards is a hot counter's @sharded(n) (plan 0049): the rows its
+	// blind writes spread over, summed on read; 0 — one row.
+	Shards    int    `json:"shards,omitempty"`
+	Extension string `json:"extension,omitempty"` // "" for a base field, otherwise an extension field
 	// Inner is an aggregate field with the records of the inner entity of
 	// this type (a map id → state); 0 for a regular field.
 	Inner TypeRef `json:"inner,omitempty"`

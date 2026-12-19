@@ -100,7 +100,7 @@ func (a *annotations) take(name string) *ast.Annotation {
 // language are the annotations of the language: misplaced, they are
 // E0023, never the semantic marks of a type or an index.
 var language = map[string]bool{
-	"auto": true, "cache": true, "file": true, "configurable": true, "slo": true, "create": true, "default": true, "feature": true, "invariant": true, "language": true, "lesson": true,
+	"auto": true, "cache": true, "file": true, "sharded": true, "configurable": true, "slo": true, "create": true, "default": true, "feature": true, "invariant": true, "language": true, "lesson": true,
 	"mcp": true, "personal": true, "platforms": true, "sensitive": true, "sorts": true, "text": true, "title": true, "unique": true, "was": true, "when": true,
 }
 
@@ -295,6 +295,23 @@ func (p *parser) fileOf(anns *annotations) *ast.Annotation {
 		return nil
 	}
 	return ann
+}
+
+// shardedOf takes @sharded(n) (plan 0049): a counter spread over n rows,
+// n an integer literal; anything else is E0012. The checker sees the range
+// and that the field is a counter only blind writes add to.
+func (p *parser) shardedOf(anns *annotations) *ast.Annotation {
+	ann := anns.take("sharded")
+	if ann == nil {
+		return nil
+	}
+	if annArgs(ann) == 1 && argsOf(ann)[0].Name == nil {
+		if lit, ok := annArg(ann, 0).(*ast.BasicLit); ok && lit.Kind == token.INT {
+			return ann
+		}
+	}
+	p.error(source.Range{Start: ann.Pos(), End: ann.End()}, diag.E0012, wantSharded, "@sharded")
+	return nil
 }
 
 // FileKinds are the kinds of @file: what a file's media type is.

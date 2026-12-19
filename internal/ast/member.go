@@ -18,6 +18,7 @@ type FieldDecl struct {
 	Default  Expr        // or nil
 	Personal *Personal   // or nil
 	File     *Annotation // @file(kind: image, max: 10MB), or nil (plan 0049)
+	Sharded  *Annotation // @sharded(8): a hot counter spread over rows, or nil (plan 0049)
 	WasPos   source.Pos
 	Was      *Ident // or nil
 }

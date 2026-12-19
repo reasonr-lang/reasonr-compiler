@@ -32,6 +32,7 @@ var (
 	wantMatches     = "'matches'"
 	wantString      = "a string"
 	wantMCP         = "a description for an agent, @mcp(\"…\"), or @mcp(hidden)"
+	wantSharded     = "the number of a counter's rows, @sharded(8)"
 	wantFile        = "the limits of a file, @file(kind: image, max: 10MB) with kind image, pdf or any and max in KB, MB or GB"
 	wantSLO         = "an objective by percentiles, @slo(p99: 10ms) with p50, p80, p95 or p99"
 	wantIDType      = "an id type: new Order.Id"

@@ -569,6 +569,12 @@ var (
 	E1280 = errorSpec("E1280",
 		"invalid fanout",
 		"%s")
+	E1281 = errorSpec("E1281",
+		"invalid sharded counter",
+		"@sharded counter %s: %s")
+	W1280 = warningSpec("W1280",
+		"a counter that reads",
+		"command %s adds to %s and reads it, so it is not a blind write: it loads the record, and concurrent calls conflict on its version; a command that only adds its parameters adds without a conflict")
 	W1290 = warningSpec("W1290",
 		"unknown annotation",
 		"no engine knows the annotation @%s of %s: it changes no behavior")

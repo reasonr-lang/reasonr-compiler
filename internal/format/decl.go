@@ -173,7 +173,7 @@ func (p *printer) member(m ast.Member) doc {
 	case *ast.IDDecl:
 		return cat(text("id "), p.typ(m.Type))
 	case *ast.FieldDecl:
-		d := cat(p.marks(m.Personal, m.Was), p.fileMark(m.File), p.ident(m.Name), text(" "), p.typ(m.Type))
+		d := cat(p.marks(m.Personal, m.Was), p.fileMark(m.File), p.shardedMark(m.Sharded), p.ident(m.Name), text(" "), p.typ(m.Type))
 		if m.Default != nil {
 			d = cat(d, text(" = "), p.expr(m.Default))
 		}
@@ -325,6 +325,14 @@ func (p *printer) param(prm *ast.Param) doc {
 		d = cat(d, text(" = "), p.expr(prm.Default))
 	}
 	return d
+}
+
+// shardedMark prints @sharded(n) in front of a field.
+func (p *printer) shardedMark(ann *ast.Annotation) doc {
+	if ann == nil {
+		return nil
+	}
+	return cat(text("@sharded"), p.markArgs(ann.Args), text(" "))
 }
 
 // fileMark prints @file(…) in front of a field or a parameter.

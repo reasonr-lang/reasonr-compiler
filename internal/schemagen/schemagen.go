@@ -9,6 +9,7 @@ import (
 	"github.com/tycheg/reasonr-compiler/internal/ir"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -340,6 +341,11 @@ func (g *gen) field(d *types.Decl, i int, f *types.Var) model.FieldInfo {
 		out.Personal = g.personal(d, fd.Personal, d)
 	}
 	limitFile(&out.Type, fd.File)
+	if fd.Sharded != nil && fd.Sharded.Args != nil && len(fd.Sharded.Args.Args) == 1 {
+		if lit, ok := fd.Sharded.Args.Args[0].Value.(*ast.BasicLit); ok {
+			out.Shards, _ = strconv.Atoi(strings.ReplaceAll(lit.Raw, "_", ""))
+		}
+	}
 	return out
 }
 
