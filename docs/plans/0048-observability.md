@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 1. An environment says how it is doing and why, before its users do: a system goes into operation only when it is watched |
-| **Status** | Draft 2026-12-17; the decisions of §8 are proposals for the author |
-| **Repositories** | `reasonr-engine` (metrics, logs, traces, the SLO definitions, the dashboards' source), `reasonr-compiler` (metrics and SLOs from the model, `reasonr check` of them), the other engine kind's private repository (its own metrics through the same names), `reasonr-postgres`, `reasonr-clickhouse`, `reasonr-kafka`, `reasonr-vault` (their spans and store metrics), `reasonr-web`, `reasonr-mobile` (the interface's signals), `reasonr-deploy` (the monitoring stack in the three ways), the pilot, `reasonr-docs` |
+| **Status** | Draft 2026-12-17. The author decided D2, D7 and D8 on 2026-12-19; the other decisions of §9 are proposals |
+| **Repositories** | `reasonr-engine` (metrics, logs, traces, the run-time switches, the SLO definitions, the dashboards' source), `reasonr-compiler` (SLOs from the model, `reasonr check` of them, the values a log may carry), the other engine kind's private repository (its own metrics through the same names), `reasonr-postgres`, `reasonr-mongodb`, `reasonr-clickhouse`, `reasonr-kafka`, `reasonr-vault` (their spans and store metrics; the switches' table), `reasonr-web`, `reasonr-mobile` (`traceparent` from the apps), `reasonr-deploy` (the monitoring stack in the three ways), the pilot, `reasonr-docs` |
 
 ---
 
@@ -17,89 +17,118 @@
 - The configuration key `telemetry.traces`, reserved; no traces.
 
 **Missing:**
-- **Traces.** A slow command cannot be followed from the app through its `prepare`, its unit of work, the store, the effect stream and the integration it called.
+- **A purpose for each metric.** Metrics grew by feature; none is tied to an alert or a runbook, and some count what is the analytics' question.
+- **Latency by percentile** for each command, its `prepare` and each query.
 - **Lag in seconds.** The effect stream's lag is in units (`reasonr_dispatch_idle`), not the age of the oldest undelivered unit; the same for timers, requests, projections and the analytics.
-- **Business metrics.** The model's own numbers — rides booked, payments failed — are reports (plan 0047), not metrics an alert can watch.
-- **The interface.** Errors, slow screens and crashes on the device are invisible to the platform.
+- **Traces.** A slow command cannot be followed from the app through its `prepare`, its unit of work, the store, the effect stream and the integration it called.
+- **Logs and traces switched on when needed.** The level is fixed by `engine.yaml`: more detail for one tenant or one method needs a restart and gives it to all.
 - **Service levels and alerts.** No SLO is declared, no alert exists, no runbook says what to do.
-- **The stack.** `reasonr-deploy` deploys no Prometheus, no log store, no trace store, no dashboards, no alert routing.
-- **Logs.** Incoming requests other than commands, the integrations' calls and each process's status are not logged in one format; no guarantee that a sensitive value never enters a log is checked.
+- **The stack.** `reasonr-deploy` deploys no Prometheus, no log and trace store, no dashboards, no alert routing.
+- **Logs' safety.** No check guarantees that a sensitive value never enters a log.
 
-## 2. Metrics
+## 2. Metrics: for incidents, not for analytics
 
-Four layers, one naming scheme (`reasonr_<area>_<what>_<unit>`), every metric labelled by `tenant` only where the cardinality allows (a tenant's label is opt-in per environment: a hundred tenants are fine, ten thousand are not).
+Metrics exist to **detect a critical incident and investigate it**; the questions of the business and of the product are answered by the analytics store (plan 0047), not by metrics. So the set is small, and every metric is read by an alert, a dashboard of an incident or a runbook — a metric nothing reads is removed. One naming scheme (`reasonr_<area>_<what>_<unit>`); a `tenant` label only where the environment opts in (a hundred tenants are fine, ten thousand are not).
 
-| Layer | What |
+| Area | Metrics |
 |---|---|
-| **Infrastructure** | The stores' pools, their latencies and errors by operation; the bus's broker; the KMS; the file store; each process's CPU, memory, goroutines, GC (the Go collector) |
-| **The engine** | Commands and queries by method and outcome (ok, rejected by an error, conflict, unavailable), their latency split into `prepare`, the unit of work and the commit; the lags in units **and in seconds** (the age of the oldest undelivered item) of the effect stream's consumers, timers, external requests, asynchronous projections, the analytics; dead letters; live queries and their subscribers; the tenants' fences and moves |
-| **The business** | A metric declared in the model over its events: `metric RidesBooked from Ride.booked count()` or `sum(amount)`, with the labels the model names (a class, a base) — counted by the effect stream, no unit of work pays for it (as plan 0047's rollups) |
-| **The interface** | Screens shown, their time to first data, errors and crashes on the web and the phone, sent by the runtimes to the app API as signals (sampled), never with a value a user entered |
+| **Commands** | The count by method and outcome (ok, rejected by an error, conflict, unavailable); the duration of the whole call and, for a command with `prepare`, of its `prepare` apart |
+| **Queries** | The count by method and outcome; the duration |
+| **Lags** | The age in seconds of the oldest item not yet handled: the effect stream's consumers, timers, external requests, asynchronous projections, the analytics; dead letters |
+| **Dependencies** | The stores', the bus's, the KMS's and the file store's errors and latency by operation; external requests failed by system |
+| **Processes** | Up and ready; CPU, memory, goroutines and the collector's pauses (the Go collector) |
+
+**Percentiles.** The durations are histograms. Prometheus recording rules shipped with the stack give **p50, p80, p95 and p99** for each command, its `prepare` and each query. The dashboards and the alerts read those rules: a histogram adds up across processes and tenants, while a percentile a process computes does not.
+
+The existing metrics are audited against this table in O1. A metric stays if an alert or a runbook reads it. Otherwise it is removed, or its question moves to a report.
 
 ## 3. Logs
 
 - One JSON format for every process: time, level, process, role, tenant, the call's trace and span, the method, the outcome, the duration.
-- Logged: every incoming call (HTTP, MCP, WebSocket), every command and query with its outcome, every integration's call and answer (status, duration, not its body), every error with its code, each process's start, roles, configuration hash and readiness.
-- **Never a sensitive value:** the logger takes only values the compiler marks loggable; a sensitive field, a sensitive argument, a token or a secret is replaced by its kind. A conformance test fails when a test model's sensitive value appears in any log line.
+- **Levels:** `debug`, `info`, `warn`, `error`, `critical`, `fatal`. **By default only `critical` and `fatal` are written:** a process that cannot serve (a store lost, a fence refused, a migration failed), a broken invariant of the engine, a stop. The level is set in `engine.yaml` (`telemetry.logs.level`) and switched at run time (§5).
+- What each level adds when it is on: `error` every rejected or failed call with its code; `warn` retries and slow calls over their SLO; `info` every incoming call (HTTP, MCP, WebSocket), every command and query with its outcome, every integration's call and answer (status and duration, never its body), each process's start, roles, configuration hash and readiness; `debug` the scopes, `prepare`'s queries and the unit of work's operations.
+- **Never a sensitive value:** the logger takes only values the compiler marks loggable; a sensitive field, a sensitive argument, a token or a secret is replaced by its kind. A conformance test fails when a test model's sensitive value appears in any log line at any level.
 
 ## 4. Traces
 
-OpenTelemetry, exported by OTLP (`telemetry.traces: {type: otlp, endpoint, sample}`):
+OpenTelemetry, exported by OTLP (`telemetry.traces: {type: otlp, endpoint, sample}`). **Off by default** (`sample: 0`); switched on by `engine.yaml` or at run time (§5). When on:
 - a span per call at the ingress, with the caller's app and screen (propagated from the web and phone runtimes by `traceparent`);
 - inside: the scopes, `prepare` and each external query, the program's run, the commit with its store's statement count;
 - after commit: each consumer's delivery of the unit (a span linked to the call's), the external request and the integration service's answer command (the integration contract propagates `traceparent`), the bus's message (CloudEvents' `traceparent`);
-- sampled at the head by default (1%), every error and every call over its SLO kept.
+- sampled at the head by the switch's rate; when tracing is on, every error and every call over its SLO is kept.
 
-## 5. Service levels and alerts
+## 5. Switching logs and traces at run time
+
+An operator turns detail on where an incident is, without a restart:
+
+```sh
+reasonrd telemetry set logs.level=info --tenant lonestar --method Booking.Ride.Book --for 2h
+reasonrd telemetry set traces.sample=100% --tenant lonestar --for 30m
+reasonrd telemetry show
+reasonrd telemetry reset --tenant lonestar
+```
+
+- **A switch has a scope:** the environment, a tenant, a bounded context or a method, and the combinations of these. It may also have an expiry (`--for`).
+- **It is stored in the environment's main store**, in a system table of its own. Every process reads a change within seconds through the store's change notification, or by a poll where the store has none. A restart keeps the switches.
+- **The store takes precedence over the configuration.** `engine.yaml` gives the defaults, and a stored switch overrides them for its scope. The narrowest scope wins: a method over a context over a tenant over the environment. `reasonrd telemetry show` prints the effective values and where each comes from.
+- The same switches are available through the operator API and its MCP tools, under the role `operator`. Each change is recorded in the audit with who made it, when, the scope, the old and new values and the expiry.
+
+## 6. Service levels and alerts
 
 - **SLOs from the model.** A command or query may declare its objective, `@slo(p99: 10ms)`; a default per kind of call in `engine.yaml` (`slo: {command: 10ms, query: 100ms, availability: 99.9}` on a fitting store). `reasonr check` lists the calls without one.
-- **Alerts** generated from the SLOs and the engine's known failures, each with a runbook in the documentation: the error budget burning (fast and slow windows), the effect stream's lag over its limit in seconds, dead letters, stuck timers, a store unavailable, a node behind, the analytics behind, certificates and secrets close to expiry, disk and inodes (found by plan 0047's load).
-- **Dashboards** generated from the model and the configuration: the environment, each bounded context, each tenant (when labelled), the business metrics.
+- **Alerts** generated from the SLOs and the engine's known failures, each with a runbook in the documentation: the error budget burning (fast and slow windows), a command's or a query's p99 over its objective, the lags over their limit in seconds, dead letters, stuck timers, a store unavailable, a node behind, the analytics behind, certificates and secrets close to expiry, disk and inodes (found by plan 0047's load). A runbook names the switch to turn on (§5) for its investigation.
+- **Dashboards** generated from the model and the configuration: the environment, each bounded context with its commands' and queries' p50, p80, p95 and p99, each tenant (when labelled), the lags.
 - Alert routing is the operator's (Alertmanager receivers); the framework ships the rules and the dashboards, not a notification service.
 
-## 6. Delivery
+## 7. Delivery
 
 `reasonr-deploy` places a monitoring stack beside an environment, or connects to an existing one:
-- Kubernetes: the Prometheus operator's `ServiceMonitor`s and `PrometheusRule`s, Grafana dashboards as ConfigMaps, an OpenTelemetry collector; or only the rules and dashboards when the cluster has its own stack.
-- Compose and Linux services: Prometheus, Alertmanager, Grafana, Loki and an OpenTelemetry collector (Tempo for traces) as a dependency `monitoring`, in one instance or several.
-- A managed stack: the endpoints and credentials as connections.
+- **Kubernetes:** the Prometheus operator's `ServiceMonitor`s and `PrometheusRule`s (the alerts and the percentiles' recording rules), Grafana dashboards as ConfigMaps, OpenSearch with OpenSearch Dashboards (by its operator) and an OpenTelemetry collector. Or only the rules and the dashboards, when the cluster has its own stack.
+- **Compose and Linux services:** Prometheus, Alertmanager, Grafana, OpenSearch with OpenSearch Dashboards, and an OpenTelemetry collector, as a dependency `monitoring`, in one instance or several.
+- **A managed stack:** the endpoints and the credentials as connections.
 
-## 7. Stages
+Logs go as JSON to stdout everywhere. The collector ships them, and the traces it receives by OTLP, to OpenSearch: one store for logs and traces, with a retention of its own for each.
+
+## 8. Stages
 
 | Stage | Content | Done when |
 |---|---|---|
-| **O1** | Metrics: the layers of §2 but the business and the interface; lags in seconds; the naming scheme; tenant labels opt-in | Every metric documented; the pilot's environment shows the lags in seconds |
-| **O2** | Logs: the one format, the incoming calls, the integrations, the process status; the sensitive-value check in the conformance suites | No sensitive value of the test models in any log; the pilot's logs in the format |
-| **O3** | Traces: OTLP, propagation from the web and the phone, through the unit of work, the effect stream, the integrations and the bus | A pilot booking followed in one trace from the Rider app to Stripe's answer |
-| **O4** | Business metrics declared in the model; the interface's signals | The pilot's rides booked and payments failed as metrics; a crash on the phone seen |
-| **O5** | SLOs, alerts with runbooks, generated dashboards | `reasonr check` lists the calls without an SLO; an injected failure in C1 fires its alert with its runbook |
-| **O6** | The stack in the three ways; the documentation | C1–C4 watched; an update under load (plan 0046) visible on the dashboards without an alert |
+| **O1** | Metrics: the table of §2, the durations as histograms, the percentiles' recording rules, the lags in seconds, tenant labels opt-in; the audit of the existing metrics | Every metric documented with the alert or runbook that reads it; the pilot's dashboard shows p50, p80, p95 and p99 per command, `prepare` and query |
+| **O2** | Logs: the one format, the levels, `critical` and `fatal` by default, the sensitive-value check in the conformance suites | No sensitive value of the test models in any log at any level; the pilot's logs in the format |
+| **O3** | The run-time switches: the system table in every store, the change notification, the precedence, the expiry, the CLI, the operator API and MCP, the audit | In the pilot, `info` logs and traces turned on for one tenant's method are seen in every process within seconds, survive a restart and turn off by their expiry |
+| **O4** | Traces: OTLP, off by default, propagation from the web and the phone, through the unit of work, the effect stream, the integrations and the bus | A pilot booking followed in one trace from the Rider app to Stripe's answer |
+| **O5** | SLOs, alerts with runbooks, generated dashboards | `reasonr check` lists the calls without an SLO; an injected failure in C1 fires its alert, and its runbook's switch shows the cause |
+| **O6** | The stack in the three ways with OpenSearch; the documentation | C1–C4 watched; an update under load (plan 0046) visible on the dashboards without an alert |
 
-## 8. Decisions (proposed)
+## 9. Decisions
 
-| # | Question | Proposal | Alternatives |
+| # | Question | Decision or proposal | Alternatives |
 |---|---|---|---|
-| D1 | Metrics' format | **Prometheus pull for metrics, OTLP for traces and optionally metrics** | OTLP only (one protocol, but the Prometheus ecosystem is what operators run) |
-| D2 | Business metrics | **Declared in the model over events (`metric`), counted by the effect stream** | Only reports (plan 0047) read by the dashboards: no alerts in seconds |
-| D3 | SLOs | **Declared by `@slo` on a call and by defaults in `engine.yaml`** | Only in the deployment: the model's author would not see them |
-| D4 | The stack | **Shipped by `reasonr-deploy` as a dependency `monitoring`, or an existing one** | Rules and dashboards only: an environment without a stack would have none |
-| D5 | Tenant labels | **Opt-in per environment** | Always: unbounded cardinality with many tenants |
-| D6 | The interface's signals | **Sampled, no entered values, through the app API** | A third-party RUM tool: data outside the perimeter |
-| D7 | Logs | **Loki in the shipped stack; JSON to stdout everywhere** | Elasticsearch/OpenSearch: heavier to run |
+| D1 | Metrics' format | **Proposed:** Prometheus pull for the metrics, OTLP for the traces | OTLP only: one protocol, but the Prometheus ecosystem is what operators run |
+| D2 | What metrics are for | **Decided 2026-12-19:** detecting and investigating critical incidents; few metrics; the analytics are read in the analytics store | Business and interface metrics as well: more series, and a second answer to the analytics' questions |
+| D3 | SLOs | **Proposed:** declared by `@slo` on a call and by defaults in `engine.yaml` | Only in the deployment: the model's author would not see them |
+| D4 | The stack | **Proposed:** shipped by `reasonr-deploy` as a dependency `monitoring`, or an existing one | Rules and dashboards only: an environment without a stack would have none |
+| D5 | Tenant labels | **Proposed:** opt-in per environment | Always: unbounded cardinality with many tenants |
+| D6 | Percentiles | **Proposed:** histograms, and p50, p80, p95 and p99 from the shipped recording rules | Summaries with these quantiles in each process: they cannot be added across processes and tenants |
+| D7 | The store of logs | **Decided 2026-12-19:** OpenSearch. Proposed with it: the traces in OpenSearch too, one store | Loki for logs and Tempo for traces: two stores to run |
+| D8 | Defaults and switching | **Decided 2026-12-19:** logs at `critical` and `fatal` only and traces off, by default (configurable); switched at run time, stored in the main store, the store over the configuration | Fixed by the configuration: a restart for every investigation |
+| D9 | A switch's expiry | **Proposed:** optional `--for`; a switch below `critical` or with traces on, set without it, expires in 24 hours unless set with `--for 0` (never) | No expiry by default: a forgotten `debug` fills the log store |
 
-## 9. The pilot
+## 10. The pilot
 
-The pilot's environments watched in C1–C4: its dashboards, its alerts and runbooks; a booking traced from the Rider app to Stripe; its business metrics (rides booked and completed, payments failed, drivers on duty); an update and a failure seen on the dashboards.
+The pilot's environments watched in C1–C4: its dashboards with the percentiles of its commands and queries; its alerts and runbooks; logs at `critical` by default; an incident investigated by switching one tenant's method to `info` with traces; a booking traced from the Rider app to Stripe; an update and a failure seen on the dashboards.
 
-## 10. Risks
+## 11. Risks
 
 | Risk | Answer |
 |---|---|
-| Tracing costs latency on the command path | Head sampling; spans only at the boundaries of the unit of work; measured against plan 0046's probe (p99 within 5%) |
-| A sensitive value leaks into a log or a span | The logger's allow-list from the compiler, the conformance check of O2, span attributes from the same list |
-| Cardinality explodes with tenants or methods | Tenant labels opt-in; methods bounded by the model |
+| With logs at `critical`, the first occurrence of a problem leaves no log line | Every error is counted by its code in the metrics, and an alert names the method. The runbook's switch turns logs on for that method within seconds |
+| Tracing costs latency on the command path | Off by default; head sampling when on; spans only at the boundaries of the unit of work; measured against plan 0046's probe (p99 within 5%) |
+| A switch left on floods the log store | D9's expiry; a log-volume alert per scope; OpenSearch's retention per index |
+| A sensitive value leaks into a log or a span | The logger's allow-list from the compiler, the conformance check of O2 at every level, span attributes from the same list |
+| Cardinality explodes with tenants or methods | Tenant labels opt-in; methods bounded by the model; only the metrics of §2 |
 | The stack becomes a product to maintain | Upstream charts and images pinned by the support matrix; an existing stack preferred where there is one |
 
-## 11. Progress
+## 12. Progress
 
 Not started.
