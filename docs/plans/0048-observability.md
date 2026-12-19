@@ -119,7 +119,7 @@ Logs go as JSON to stdout everywhere. The collector ships them, and the traces i
 | D4 | The stack | **Proposed:** shipped by `reasonr-deploy` as a dependency `monitoring`, or an existing one | Rules and dashboards only: an environment without a stack would have none |
 | D5 | Tenant labels | **Proposed:** opt-in per environment | Always: unbounded cardinality with many tenants |
 | D6 | Percentiles | **Proposed:** histograms, and p50, p80, p95 and p99 from the shipped recording rules | Summaries with these quantiles in each process: they cannot be added across processes and tenants |
-| D7 | The store of logs | **Decided 2026-12-19:** OpenSearch. Proposed with it: the traces in OpenSearch too, one store | Loki for logs and Tempo for traces: two stores to run |
+| D7 | The store of logs and traces | **Decided 2026-12-19:** OpenSearch for both, one store | Loki for logs and Tempo for traces: two stores to run |
 | D8 | Defaults and switching | **Decided 2026-12-19:** logs at `critical` and `fatal` only and traces off, by default (configurable); switched at run time, stored in the main store, the store over the configuration | Fixed by the configuration: a restart for every investigation |
 | D9 | A switch's expiry | **Decided 2026-12-19:** optional `--for`; a switch below `critical` or with traces on, set without it, expires in 24 hours unless set with `--for 0` (never) | No expiry by default: a forgotten `debug` fills the log store |
 

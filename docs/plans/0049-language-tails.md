@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 2. Plans 0026–0032, approved together on 2026-11-29 for the pilot, were done as far as the pilot needed; their progress files list what was left. This plan finishes it, and the coverage of code (former item 46) with it |
-| **Status** | Draft 2026-12-17; the decisions of §5 are proposals for the author |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §5 as proposed; not started |
 | **Repositories** | `reasonr-compiler`, `reasonr-engine`, `reasonr-postgres`, `reasonr-mongodb`, `reasonr-kafka`, `reasonr-stateless`, `reasonr-docs` |
 
 ---
@@ -53,9 +53,9 @@ The platform UI's remaining parts (plan 0033) are [plan 0053](0053-apps.md)'s.
 | The gateway reads a stale replica | It waits for `after` as queries do; a live query's first result is read from the main store |
 | Branch coverage slows the VM | Counted only with `--coverage branches`; a per-arm bit, no allocation |
 
-## 5. Decisions (proposed)
+## 5. Decisions (taken 2026-12-19)
 
-| # | Question | Proposal | Alternatives |
+| # | Question | Decision | Alternatives |
 |---|---|---|---|
 | D1 | The gateway | **A role of the stateless kind** (`--roles gateway`), deployed apart by `reasonr-deploy` | A separate binary: another artifact to release |
 | D2 | Increments on PostgreSQL | **Yes, `set n = n + $1` for blind writes** | Keep conflicts and retries: the pilot's hot counters conflict under load |
