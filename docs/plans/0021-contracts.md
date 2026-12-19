@@ -131,7 +131,7 @@ Phase C of plan 0020 starts after L8.
 
 ## 8. Not in this plan
 
-- **Feature flags of the framework** (compiler, engine, engine implementations, adapters), set at build time or at run time, so that a breaking change in one repository does not stop parallel work in the others — after phase C (roadmap item 35).
+- **Feature flags of the framework** (compiler, engine, engine implementations, adapters), set at build time or at run time, so that a breaking change in one repository does not stop parallel work in the others — after phase C (roadmap §2 item 10, [plan 0056](0056-framework-flags.md)).
 - **API diff checks** (`apidiff`/`gorelease`) of the four public packages — together with the framework's feature flags.
 
 ## 9. Risks

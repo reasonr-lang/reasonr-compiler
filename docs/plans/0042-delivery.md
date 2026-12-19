@@ -91,7 +91,7 @@ A dependency, placed in any way, produces a **connection**: the addresses, the C
 - the image `<name>-app:<version>`: the platform's image plus the model's program (`reasonr build -o`) as one layer;
 - the archive `<name>-app-<version>-linux-<arch>.tar.gz`: `reasonrd`, the program, the interface's build, the configurations, the systemd units; deb and rpm packages from it later (nfpm).
 
-The release's manifest names both by hash, and an environment names the one its way uses. Until the engine starts from a built program (roadmap item 34.1), both carry the model's sources and the engine compiles them at start.
+The release's manifest names both by hash, and an environment names the one its way uses. Until the engine starts from a built program (roadmap §2 item 5, [plan 0052](0052-performance-at-scale.md)), both carry the model's sources and the engine compiles them at start.
 
 ## 4. Combinations
 
@@ -184,7 +184,7 @@ A configuration's dependencies start as service containers for the run, so a dev
 | Data | Backed up | Why |
 |---|---|---|
 | The main store: entities, timers, the outbox, uniqueness, the wrapped keys of sensitive data | continuously | the system of record |
-| The event store, the audit store | continuously | history; the debugging tools (roadmap item 29) read it |
+| The event store, the audit store | continuously | history; the debugging tools (roadmap §2 item 4, [plan 0051](0051-debugging.md)) read it |
 | The forget journal | continuously, kept longest | replayed after every restore |
 | Uploaded files | S3 versioning and replication | — |
 | The KMS master key | Vault's snapshots, and the unseal keys apart, offline | without it every sensitive value is lost |

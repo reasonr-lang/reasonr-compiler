@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), item 3; DDD (Evans): Bounded Context, Anti-Corruption Layer, Aggregate |
-| **Status** | Accepted 2026-11-12: the decisions of §3 and the proposals in the questions of §4. B1–B5 are done, B6 — partly |
+| **Status** | Accepted 2026-11-12: the decisions of §3 and the proposals in the questions of §4. B1–B5 are done, B6 — partly; on 2026-12-17 B6's rest went to [plan 0050](0050-contexts-as-services.md) |
 | **Branch** | `contexts-acl` |
 
 ---
