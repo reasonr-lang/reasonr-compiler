@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 4 (the former debugging tools, item 27; their monitoring and logging went to [plan 0048](0048-observability.md)). "Why did this happen?" answered from what the engine keeps, without production keys; the operator's and the developer's tools around it |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §9 as proposed. Dead code (§6) and the model's map for agents (§5) added on the author's request the same day, their decisions D6–D10 taken. Not started |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §9 as proposed. Dead code (§6), the model's map for agents and tests as readable scenarios (§5) added on the author's request the same day: D6–D10 taken, D11–D12 proposed. Not started |
 | **Repositories** | `reasonr-compiler` (the VM's replay and stepping, the usage bits and their names, the debug adapter, the LSP, the VS Code extension), `reasonr-engine` (the call journal, `reasonrd replay`, the operator's commands, the usage table and its report), `reasonr-web`, `reasonr-mobile` (the screens and places reached), `reasonr-postgres`, `reasonr-deploy` (the journal's archive on S3), the other engine kind's private repository (its journal and snapshots, by its own plan), the pilot, `reasonr-docs` (the guide, and the evaluations measuring the map) |
 
 ---
@@ -17,6 +17,7 @@
 2. **The operator's tools:** correcting an entity, a custom query, a command or a query sent as someone — today only through a model's own commands.
 3. **The developer's tools:** tests run and debugged from the editor, the LSP's knowledge reachable by agents, a debugger that steps through the model.
 4. **Dead code:** nothing says which commands, rules, screens or branches production never runs.
+5. **Tests a person can read:** a test is readable only in the language; nothing turns it into a scenario to review and approve.
 
 ## 2. The call journal (stateless)
 
@@ -68,6 +69,34 @@ A large model does not fit an agent's context: 20 MB of ReasonR is some 5–6 mi
 
 **The agent's rule** in `reasonr docs` (the agents' documentation, plan 0039): the map first; then the surface of the contexts involved; then the code of the ones to change only; before finishing, `reasonr check` over the whole model, whose errors show what the agent did not see. A model's size does not change the loop, given the incremental check of plan 0052.
 
+### Tests as readable scenarios
+
+The acceptance tests are the specification (RFC §27), but a person who does not read the language cannot review them. Pieces of this exist:
+- the manual driver (plan 0036) words a step live for the tester: "**Rider** (Emma) in **Rider → Home**: `Book` — pickup *110 Congress Ave*";
+- the instructions (plan 0045) are made from tests marked `@lesson` or `@instruction`, by the `##` texts someone wrote.
+
+None turns every test into a scenario a person reads and approves. `reasonr scenarios [--context C] [--lang de] [--format md|gherkin|json] [path]` does, from the sources alone, with no engine running:
+
+- **Each test becomes a scenario** with its name as the title. A `given` step is "Given", a `when` step "When", a `then` check "Then", and each step is said in words from the model's own texts:
+  - the actor's role, and the app and screen where a place calls the command (the manual driver's knowledge);
+  - the command's or query's `@title`, or its text in the language asked;
+  - the arguments by their labels and the values as the test gives them;
+  - enum values, errors and statuses by their texts;
+  - a check said by its kind: shows (`matches`), contains, does not contain, fails with the error's text, emits, a notification sent.
+- **The `##` texts of a step**, where written, take its place, so a lesson reads as its trainee reads it.
+- **For example**, the pilot's first booking test reads:
+
+  > **An operator books a ride: the route and the fare are prepared**
+  > *Given* the administrator sets the rate card *economy*: base fare 3.00, per mile 1.50, per minute 0.30, minimum fare 8.00.
+  > *When* the administrator, in **Office → Book a ride**, books a ride: rider name *Emma Wilson*, rider phone *+15125550123*, pickup *Texas Capitol*, drop-off *Airport*, class *economy*, note *Two suitcases*.
+  > *Then* the ride's details show: pickup *Texas State Capitol, 1100 Congress Ave, Austin, TX*, drop-off *Austin-Bergstrom International Airport*, 10.4 miles, 32 minutes, fare 27.96, status *Booked*.
+  > *And* the booked rides contain this ride with fare 27.96.
+- **The output.** Markdown is a page per bounded context with a contents list, and the source line of each step is linked. Gherkin is a `.feature` per test file, for OpenSpec's scenarios (version 2, item 1) and the factory's gate G1 (plan 0038). JSON serves the tools.
+- **A guarantee.** The text is made only from the test and the model, deterministically, never paraphrased by a language model. It says exactly what the test checks: a check the test does not make cannot appear in its scenario.
+- **One renderer.** The wording moves into the compiler, and the manual driver calls it too, so the checklist and the document say a step the same way.
+- **Checks.** `reasonr check` warns when a step cannot be said in words: a command or an argument without a title in the language asked, beside the missing text of W1303.
+- **Where it is read.** The same scenarios come as an MCP tool of `reasonr mcp --dev`, so an agent shows a person the scenarios of the tests it wrote. In the editor they are a hover on a test and a "Show as scenario" command. With `--affected <rev>`, only the tests a change touches are shown, which is what a reviewer reads.
+
 ## 6. Dead code: what production never used
 
 A model grows; what nobody uses any more stays, costs reading, tests and migrations, and nobody dares remove it. The engine records **which parts of the program ran** in an environment, without costing its commands anything measurable; after a month the report lists what never ran.
@@ -102,6 +131,7 @@ A model grows; what nobody uses any more stays, costs reading, tests and migrati
 | **G4** | Tests in VS Code; the LSP for agents over MCP; the model's map: `model_map`, `context_surface`, `context_files`, `find`, `reasonr map`, the agent's rule | A pilot test run and its failure shown in the editor; an agent asks the callers and the tests of `Ride.Complete`. The documentation's evaluations run with the map and without it: the tokens, the time and the tasks solved compared, the map's run using several times fewer tokens and solving no fewer. A feature of the 10-million-line model of plan 0015 done from the map with only its contexts in full |
 | **G5** | The debugger (DAP) over tests and replays | A pilot test stepped through `Ride.Complete`, a replay stepped the same way |
 | **G6** | Dead code: the usage bits in the VM and both kinds, the hourly flush, the window and the monthly merge, the names across releases, `@rarely`, the report, its MCP tool and the editor's view | The VM's benchmark (plan 0002) and the pilot's p99 under load within 1% with the bits on, no allocation; after its window, the pilot's staging lists its never-used units, a deliberately unused command among them and none of the used ones |
+| **G7** | Tests as readable scenarios: the renderer in the compiler, `reasonr scenarios` in Markdown, Gherkin and JSON, the languages, `--affected`, the check of unwordable steps, the MCP tool and the editor; the manual driver on the same renderer | Every pilot test rendered in English and German with no step left as code; the booking test reads as §5's example; the manual driver's checklist and the document word a step alike |
 
 ## 8. The pilot
 
@@ -121,6 +151,8 @@ A wrong fare investigated end to end: the ride found by its `completed` event, t
 | D8 | The window | **Decided 2026-12-19:** 30 days by default, set per environment; `@rarely` for what runs rarer by design | A fixed month: a yearly procedure would always be reported dead |
 | D9 | On by default | **Decided 2026-12-19:** on, `telemetry.usage: off` to turn it off | Off by default: the month of evidence is missing when someone asks |
 | D10 | A large model for an agent | **Decided 2026-12-19:** three levels built by the compiler on demand (the map, the surfaces, the sources of the contexts changed), a search, the agent's rule | All public signatures at once: 100–150 thousand tokens at 20 MB; a summary kept in git: stale after the next change |
+| D11 | How a test is put into words | **Proposed:** deterministically from the test and the model's texts, `##` texts first; never a language model's paraphrase | A language model's summary: smoother, but it may say what the test does not check |
+| D12 | The scenarios' formats | **Proposed:** Markdown by bounded context, Gherkin for OpenSpec and the factory, JSON; one renderer with the manual driver | Markdown only: OpenSpec and the factory would parse it |
 
 ## 10. Risks
 
