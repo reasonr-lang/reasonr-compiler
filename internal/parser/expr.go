@@ -178,7 +178,7 @@ func (p *parser) parseOperand() ast.Expr {
 			return x
 		}
 		return p.parseIdent()
-	case token.INT, token.DECIMAL, token.DURATION, token.TRUE, token.FALSE, token.NONE:
+	case token.INT, token.DECIMAL, token.DURATION, token.SIZE, token.TRUE, token.FALSE, token.NONE:
 		return p.basicLit()
 	case token.DATE, token.TIMESTAMP, token.ZONE, token.TIME:
 		lit := p.basicLit()
@@ -521,7 +521,7 @@ func (p *parser) oldWord(word, instead string) bool {
 // startsOperand reports whether a token can start an operand.
 func startsOperand(t token.Token) bool {
 	switch t.Kind {
-	case token.IDENT, token.INT, token.DECIMAL, token.DURATION, token.STRING, token.DATE, token.TIMESTAMP, token.ZONE, token.TIME,
+	case token.IDENT, token.INT, token.DECIMAL, token.DURATION, token.SIZE, token.STRING, token.DATE, token.TIMESTAMP, token.ZONE, token.TIME,
 		token.TRUE, token.FALSE, token.NONE, token.NEW, token.LPAREN, token.LBRACK, token.NOT, token.SUB:
 		return true
 	}

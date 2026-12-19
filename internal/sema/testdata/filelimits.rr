@@ -1,0 +1,22 @@
+## @file limits a file (plan 0049): its kind and largest size; on another
+## type, or a size the engine cannot take, it is E1243, as a size literal
+## outside @file.
+role clerk
+
+aggregate Claim
+  id uuid
+  @file(kind: image, max: 2MB) photo file?
+  @file(kind: pdf) papers list<file>
+  @file(max: 10MB) note string  # want "E1243"
+
+  command(clerk) Attach(@file(kind: image, max: 1MB) picture file, @file(max: 9999999999GB) scan file?)  # want "E1243"
+    attached(picture: picture)
+
+  command(clerk) Grow(by int)
+    let limit = 10MB  # want "E1243"
+    grown(by: by)
+
+  event attached(picture file)
+    photo = picture
+
+  event grown(by int)

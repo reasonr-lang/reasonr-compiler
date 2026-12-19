@@ -464,7 +464,7 @@ func (p *parser) parseRequest(body bool) *ast.RequestDecl {
 	return m
 }
 
-// parseField reads a field: [@personal[(subject)]] [@was(old)] name Type [= default].
+// parseField reads a field: [@sensitive[(subject)]] [@file(…)] [@was(old)] name Type [= default].
 func (p *parser) parseField(doc *ast.CommentGroup, anns *annotations) *ast.FieldDecl {
 	if anns == nil {
 		anns = p.parseAnnotations()
@@ -478,6 +478,7 @@ func (p *parser) parseField(doc *ast.CommentGroup, anns *annotations) *ast.Field
 	}
 	p.oldMarks()
 	m.Personal = p.sensitiveOf(anns)
+	m.File = p.fileOf(anns)
 	if w := anns.take("was"); w != nil {
 		m.WasPos = w.Name.Pos()
 		m.Was = p.annIdent(w, 0)

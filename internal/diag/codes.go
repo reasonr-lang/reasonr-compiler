@@ -557,6 +557,9 @@ var (
 	E1242 = errorSpec("E1242",
 		"text index over a field that is not a string",
 		"field %s is %s: a text index searches the words of string fields")
+	E1243 = errorSpec("E1243",
+		"invalid file limits",
+		"%s")
 	E1231 = errorSpec("E1231",
 		"invalid prepare",
 		"%s")

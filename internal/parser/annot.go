@@ -100,7 +100,7 @@ func (a *annotations) take(name string) *ast.Annotation {
 // language are the annotations of the language: misplaced, they are
 // E0023, never the semantic marks of a type or an index.
 var language = map[string]bool{
-	"auto": true, "cache": true, "configurable": true, "slo": true, "create": true, "default": true, "feature": true, "invariant": true, "language": true, "lesson": true,
+	"auto": true, "cache": true, "file": true, "configurable": true, "slo": true, "create": true, "default": true, "feature": true, "invariant": true, "language": true, "lesson": true,
 	"mcp": true, "personal": true, "platforms": true, "sensitive": true, "sorts": true, "text": true, "title": true, "unique": true, "was": true, "when": true,
 }
 
@@ -264,6 +264,41 @@ func (p *parser) sloOf(anns *annotations) *ast.Annotation {
 	}
 	return ann
 }
+
+// fileOf takes @file(kind: image|pdf|any, max: 10MB) (plan 0049): the kind
+// of a file, its largest size, or both, each at most once; anything else is
+// E0012. The checker sees that it stands on a file.
+func (p *parser) fileOf(anns *annotations) *ast.Annotation {
+	ann := anns.take("file")
+	if ann == nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	ok := ann.Args != nil && len(ann.Args.Args) > 0
+	for _, a := range argsOf(ann) {
+		if a.Name == nil || seen[a.Name.Name] {
+			ok = false
+			break
+		}
+		seen[a.Name.Name] = true
+		switch x := a.Value.(type) {
+		case *ast.Ident:
+			ok = ok && a.Name.Name == "kind" && FileKinds[x.Name]
+		case *ast.BasicLit:
+			ok = ok && a.Name.Name == "max" && x.Kind == token.SIZE
+		default:
+			ok = false
+		}
+	}
+	if !ok {
+		p.error(source.Range{Start: ann.Pos(), End: ann.End()}, diag.E0012, wantFile, "@file")
+		return nil
+	}
+	return ann
+}
+
+// FileKinds are the kinds of @file: what a file's media type is.
+var FileKinds = map[string]bool{"image": true, "pdf": true, "any": true}
 
 func argsOf(ann *ast.Annotation) []*ast.Arg {
 	if ann.Args == nil {

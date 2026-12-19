@@ -460,11 +460,14 @@ var (
 	reasonLeadingZero  = "leading zero"
 	reasonUnderscore   = `"_" is allowed only between digits`
 	reasonNoFraction   = "missing digits after the decimal point"
-	reasonSuffix       = "unknown suffix; durations are 500ms, 30s, 5m, 2h, 1d"
+	reasonSuffix       = "unknown suffix; durations are 500ms, 30s, 5m, 2h, 1d, sizes 512KB, 10MB, 1GB"
 	reasonFracDuration = "a duration must be an integer: e.g. 90m instead of 1.5h"
 )
 
 var durationUnits = map[string]bool{"ms": true, "s": true, "m": true, "h": true, "d": true}
+
+// sizeUnits are the suffixes of a size literal (plan 0049): the max of @file.
+var sizeUnits = map[string]bool{"KB": true, "MB": true, "GB": true}
 
 func (s *scanner) scanNumber() token.Token {
 	start := s.off
@@ -499,8 +502,10 @@ func (s *scanner) scanNumber() token.Token {
 			}
 			s.off += n
 		}
-		switch {
-		case !durationUnits[string(s.src[sufStart:s.off])]:
+		switch suf := string(s.src[sufStart:s.off]); {
+		case sizeUnits[suf] && kind == token.INT:
+			kind = token.SIZE
+		case !durationUnits[suf]:
 			if reason == nil {
 				reason = &reasonSuffix
 			}

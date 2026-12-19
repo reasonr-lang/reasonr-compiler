@@ -161,9 +161,10 @@ type Param struct {
 	AnnPos   source.Pos // the first annotation in front of it, or NoPos
 	Name     *Ident
 	Type     TypeExpr
-	Default  Expr      // or nil
-	Personal *Personal // or nil
-	MCP      *MCP      // @mcp("…") for an agent, or nil
+	Default  Expr        // or nil
+	Personal *Personal   // or nil
+	MCP      *MCP        // @mcp("…") for an agent, or nil
+	File     *Annotation // @file(kind: image, max: 10MB), or nil (plan 0049)
 	// Was is the old name of the parameter (cancelReason string was reason):
 	// clients of earlier API versions pass the argument by it
 	// (RFC §31.3.1); nil when none.

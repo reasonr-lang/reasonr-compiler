@@ -172,7 +172,7 @@ var (
 var runtimeProps = map[string]bool{
 	"data": true, "loading": true, "loadMore": true, "hasMore": true, "submit": true, "busy": true,
 	"errors": true, "value": true, "onChange": true, "error": true, "href": true, "go": true,
-	"caption": true, "rr": true, "children": true,
+	"caption": true, "rr": true, "children": true, "uploadFor": true,
 }
 
 func reservedProp(name string) bool {
@@ -180,7 +180,7 @@ func reservedProp(name string) bool {
 }
 
 var (
-	textUIPropList = "data, loading, loadMore, hasMore, submit, busy, errors, value, onChange, error, href, go, caption, rr, children, on…"
+	textUIPropList = "data, loading, loadMore, hasMore, submit, busy, errors, value, onChange, error, href, go, caption, rr, children, uploadFor, on…"
 )
 
 // primitiveDecl checks a primitive declaration and builds a Primitive.

@@ -339,7 +339,31 @@ func (g *gen) field(d *types.Decl, i int, f *types.Var) model.FieldInfo {
 	if f.Personal {
 		out.Personal = g.personal(d, fd.Personal, d)
 	}
+	limitFile(&out.Type, fd.File)
 	return out
+}
+
+// limitFile puts @file's limits on the file type (plan 0049): of the value,
+// or of a list's or a set's elements.
+func limitFile(t *model.Type, ann *ast.Annotation) {
+	if ann == nil || ann.Args == nil {
+		return
+	}
+	for t.Elem != nil && (t.Kind == model.KindList || t.Kind == model.KindSet) {
+		t = t.Elem
+	}
+	l := &model.FileLimit{}
+	for _, a := range ann.Args.Args {
+		switch x := a.Value.(type) {
+		case *ast.Ident:
+			if x.Name != "any" {
+				l.Kind = x.Name
+			}
+		case *ast.BasicLit:
+			l.Max, _ = model.ParseSize(x.Raw)
+		}
+	}
+	t.File = l
 }
 
 // param is a parameter of a method or a view; owner is the type that owns
@@ -355,6 +379,7 @@ func (g *gen) param(owner *types.Decl, i int, p *types.Var) model.FieldInfo {
 	}
 	if n, ok := p.Node.(*ast.Param); ok {
 		out.MCP = n.MCP.Description()
+		limitFile(&out.Type, n.File)
 	}
 	if n, ok := p.Node.(*ast.Param); ok && p.Personal {
 		self := owner

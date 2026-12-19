@@ -200,8 +200,12 @@ func (r *run) validate(v model.Value, t *model.Type) (path, rule string, err err
 			return "", "scope", nil
 		}
 		if t.Format == model.FormatFile {
-			if _, ok := model.ParseFile(r.a.Text(v)); !ok {
+			f, ok := model.ParseFile(r.a.Text(v))
+			if !ok {
 				return "", "file", nil
+			}
+			if !t.File.Allows(f.Media, f.Size) {
+				return "", "limits", nil // @file: another kind, or larger (plan 0049)
 			}
 		}
 	case model.KindTime:

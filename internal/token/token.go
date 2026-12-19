@@ -24,6 +24,7 @@ const (
 	INT       // 42, 1_000_000
 	DECIMAL   // 10.50
 	DURATION  // 500ms, 30s, 5m, 2h, 1d
+	SIZE      // 512KB, 10MB, 1GB: the max of @file (plan 0049)
 	STRING    // "text {expression}"
 	DATE      // date"2026-10-02"
 	TIMESTAMP // timestamp"2026-10-02T12:00:00Z"
@@ -119,6 +120,7 @@ var names = [...]string{
 	INT:       "INT",
 	DECIMAL:   "DECIMAL",
 	DURATION:  "DURATION",
+	SIZE:      "SIZE",
 	STRING:    "STRING",
 	DATE:      "DATE",
 	TIMESTAMP: "TIMESTAMP",

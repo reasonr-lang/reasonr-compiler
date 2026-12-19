@@ -451,6 +451,9 @@ type Type struct {
 	Optional bool    `json:"optional,omitempty"`
 	// Format narrows a kind: FormatZone is a string that is an IANA time zone.
 	Format string `json:"format,omitempty"`
+	// File is the limits of a file (@file, plan 0049); nil — any file the
+	// engine takes.
+	File *FileLimit `json:"file,omitempty"`
 }
 
 // FormatZone is the format of the zone type (plan 0028): an IANA time zone name.

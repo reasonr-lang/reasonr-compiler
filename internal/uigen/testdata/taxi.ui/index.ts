@@ -599,6 +599,7 @@ export interface FileInputProps {
   onChange(value: unknown | undefined): void;
   error?: string;
   type?: string;
+  uploadFor?: string;
   caption?: string;
   children?: Item[];
   rr: RR;
@@ -609,6 +610,7 @@ export interface FilesInputProps {
   onChange(value: Array<unknown> | undefined): void;
   error?: string;
   type?: string;
+  uploadFor?: string;
   caption?: string;
   children?: Item[];
   rr: RR;

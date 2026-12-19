@@ -75,6 +75,10 @@ func (b *body) expr0(x ast.Expr, want types.Type) types.Type {
 	case *ast.Ident:
 		return b.ident(x, want)
 	case *ast.BasicLit:
+		if x.Kind == token.SIZE {
+			b.c.bag.Add(diag.E1243, rangeOf(x), "a size ("+x.Raw+") is only the max of @file")
+			return invalid
+		}
 		return literal(x, want)
 	case *ast.InterpString:
 		for _, p := range x.Parts {

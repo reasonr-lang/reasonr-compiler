@@ -196,6 +196,11 @@ func (r *run) event(fr *frame, s *bytecode.Site, regs []model.Value) error {
 	}
 	r.nevents++
 	args := r.argsRecord(s.Args, regs)
+	if l := r.m.limitedEv[methodKey{e.t, s.Method}]; l != nil {
+		if ok, err := r.fileLimits(args.Value(), r.m.schema.Type(e.t).Methods[s.Method].Params, l); !ok {
+			return err
+		}
+	}
 	if s.Func != bytecode.NoFunc {
 		old := r.a.Elems(e.state)
 		ref, state := r.a.Alloc(len(old))
@@ -203,6 +208,11 @@ func (r *run) event(fr *frame, s *bytecode.Site, regs []model.Value) error {
 		next := model.Value{Kind: model.KindRecord, Type: e.t, Ref: ref}
 		if _, err := r.call(s.Func, r.a.Fields(args), frame{self: next, ent: e, existed: true}); err != nil {
 			return err
+		}
+		if l := r.m.limited[e.t]; l != nil {
+			if ok, err := r.fileLimits(next, r.m.schema.Type(e.t).Fields, l); !ok {
+				return err
+			}
 		}
 		e.state = next
 	}

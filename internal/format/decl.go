@@ -173,7 +173,7 @@ func (p *printer) member(m ast.Member) doc {
 	case *ast.IDDecl:
 		return cat(text("id "), p.typ(m.Type))
 	case *ast.FieldDecl:
-		d := cat(p.marks(m.Personal, m.Was), p.ident(m.Name), text(" "), p.typ(m.Type))
+		d := cat(p.marks(m.Personal, m.Was), p.fileMark(m.File), p.ident(m.Name), text(" "), p.typ(m.Type))
 		if m.Default != nil {
 			d = cat(d, text(" = "), p.expr(m.Default))
 		}
@@ -320,11 +320,19 @@ func (p *printer) params(l *ast.ParamList) doc {
 }
 
 func (p *printer) param(prm *ast.Param) doc {
-	d := cat(p.marks(prm.Personal, prm.Was), p.mcp(prm.MCP, text(" ")), p.ident(prm.Name), text(" "), p.typ(prm.Type))
+	d := cat(p.marks(prm.Personal, prm.Was), p.mcp(prm.MCP, text(" ")), p.fileMark(prm.File), p.ident(prm.Name), text(" "), p.typ(prm.Type))
 	if prm.Default != nil {
 		d = cat(d, text(" = "), p.expr(prm.Default))
 	}
 	return d
+}
+
+// fileMark prints @file(…) in front of a field or a parameter.
+func (p *printer) fileMark(ann *ast.Annotation) doc {
+	if ann == nil {
+		return nil
+	}
+	return cat(text("@file"), p.markArgs(ann.Args), text(" "))
 }
 
 // marks prints the annotations in front of a field or a parameter: @sensitive, @was(old);

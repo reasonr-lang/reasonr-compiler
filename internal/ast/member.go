@@ -15,8 +15,9 @@ type FieldDecl struct {
 	Doc      *CommentGroup
 	Name     *Ident
 	Type     TypeExpr
-	Default  Expr      // or nil
-	Personal *Personal // or nil
+	Default  Expr        // or nil
+	Personal *Personal   // or nil
+	File     *Annotation // @file(kind: image, max: 10MB), or nil (plan 0049)
 	WasPos   source.Pos
 	Was      *Ident // or nil
 }

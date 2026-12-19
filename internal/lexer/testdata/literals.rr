@@ -10,3 +10,4 @@ let i = "braces {{ and }}"
 let j = "{name ?? "—"}"
 let k = ""
 let l = 1.times
+let m = [512KB, 10MB, 1GB]
