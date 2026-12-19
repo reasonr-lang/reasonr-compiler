@@ -151,9 +151,15 @@ func (r *run) exec(f *bytecode.Func, code []instr, base int, fr *frame) (model.V
 			if regs[in.A].Lo != 0 {
 				next = int(in.B)
 			}
+			if c := r.m.cover.Load(); c != nil {
+				c.mark(f, pc, regs[in.A].Lo != 0)
+			}
 		case bytecode.OpBrFalse:
 			if regs[in.A].Lo == 0 {
 				next = int(in.B)
+			}
+			if c := r.m.cover.Load(); c != nil {
+				c.mark(f, pc, regs[in.A].Lo == 0)
 			}
 		case bytecode.OpRet:
 			return model.None, nil

@@ -17,6 +17,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/tycheg/reasonr-compiler/internal/model"
 	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
@@ -58,6 +59,7 @@ type Machine struct {
 	limited   map[model.TypeRef][]int
 	limitedEv map[methodKey][]int
 	sharded   map[model.TypeRef][]model.FieldRef // the @sharded counters of a type (plan 0049)
+	cover     atomic.Pointer[Branches]           // the branches' counts (--coverage branches); nil — not counted
 	code      [][]instr                          // the decoded code of functions by address
 	defaults  map[methodKey][]model.Value        // default values of parameters (the static arena)
 	inner     map[model.TypeRef]*innerInfo       // inner entities of aggregates (inner.go)

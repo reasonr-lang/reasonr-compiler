@@ -275,6 +275,11 @@ func (m *Model) RunScenario(ctx context.Context, name string, d Driver, o TestOp
 	return m.mach.RunTestWith(ctx, name, d, o)
 }
 
+// CoverBranches starts counting the arms of the model's branches the tests
+// take (reasonrd test --coverage branches, plan 0049): RunScenario marks
+// them, Branches.Untaken lists the arms none took.
+func (m *Model) CoverBranches() *Branches { return m.mach.CoverBranches() }
+
 // Files maps the paths of the model's files relative to the module (as
 // test failures name them) to their paths as the module was loaded.
 func (m *Model) Files() map[string]string { return maps.Clone(m.files) }

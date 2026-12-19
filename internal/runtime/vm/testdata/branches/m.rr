@@ -1,0 +1,21 @@
+role admin
+
+aggregate Order
+  id uuid
+  total int
+  rush bool
+
+  command(admin) Place(amount int, fast bool)
+    if amount <= 0
+      badAmount()
+      return
+    if fast && amount > 100
+      placed(amount: amount, isRush: true)
+    else
+      placed(amount: amount, isRush: false)
+
+  event placed(amount int, isRush bool)
+    total = amount
+    rush = isRush
+
+  error badAmount

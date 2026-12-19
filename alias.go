@@ -713,6 +713,12 @@ const FileSigned = model.FileSigned
 // ParseFile reads the string of a file value.
 func ParseFile(s string) (File, bool) { return model.ParseFile(s) }
 
+// Branches are the counts of a model's branches (--coverage branches, plan 0049).
+type Branches = vm.Branches
+
+// BranchArm is an arm of a branch no test took.
+type BranchArm = vm.Arm
+
 // FileLimit is @file(kind:, max:) of a field or a parameter (plan 0049).
 type FileLimit = model.FileLimit
 
