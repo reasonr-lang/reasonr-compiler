@@ -196,7 +196,14 @@ func (b *body) testAs(call *ast.TestCall) {
 		}
 		c.info.Uses[id] = o
 		if t, ok := types.Unwrap(o.Type).(*types.ID); ok && t.Owner.Kind == types.ActorDecl {
-			c.info.TestAs[call] = Access{Kind: AccessActor, Actor: t.Owner}
+			as := Access{Kind: AccessActor, Actor: t.Owner}
+			if call.AsRole != nil {
+				// An actor with a role besides its own (plan 0049).
+				if as.Role = c.role(call.AsRole, call.AsRole.Name); as.Role == nil {
+					c.bag.Add(diag.E0803, rangeOf(call.AsRole), c.quote(call.AsRole))
+				}
+			}
+			c.info.TestAs[call] = as
 			return
 		}
 		if !types.IsInvalid(o.Type) {
@@ -205,6 +212,9 @@ func (b *body) testAs(call *ast.TestCall) {
 		return
 	}
 	if r := c.role(id, id.Name); r != nil {
+		if call.AsRole != nil {
+			c.bag.Add(diag.E0803, rangeOf(call.AsRole), c.quote(call.AsRole)) // a role holds no other role
+		}
 		c.info.TestAs[call] = Access{Kind: AccessRole, Role: r}
 		return
 	}

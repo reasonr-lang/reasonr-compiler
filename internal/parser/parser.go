@@ -472,9 +472,10 @@ func (p *parser) parseArgs() *ast.ArgList {
 			a.Name = p.parseIdent()
 			a.Colon = p.tok.Pos
 			p.next()
-		case (p.at(token.IF) || p.at(token.RULE)) && p.peek(1).Kind == token.COLON:
+		case (p.at(token.IF) || p.at(token.RULE) || p.at(token.ROLE)) && p.peek(1).Kind == token.COLON:
 			// An aggregate's condition: count(if: late) (plan 0047); the
-			// rule of invalidArgument(path:, rule:) a test expects.
+			// rule of invalidArgument(path:, rule:) a test expects, the role
+			// of .as(e1, role: r) (plan 0049).
 			a.Name = &ast.Ident{NamePos: p.tok.Pos, Name: p.tok.Text}
 			p.next()
 			a.Colon = p.tok.Pos

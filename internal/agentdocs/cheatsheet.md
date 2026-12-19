@@ -454,7 +454,7 @@ test "A ride nobody takes is cancelled after 10 minutes"
 ```
 
 - `given`: public commands, `clock(±d)`, `let`, `for`, `while`, `if`; `when`: one command, one query or `clock`; `then`: `error(e(...))` (the set must match exactly), `notification(n(...), to: x)`, `request(System.req(...))` (contains), `Query(...).as(who).matches(field: v)`, `.contains(…)` / `.excludes(…)` over rows (a page, a list, a stream's items); after a `when` query — bare `matches`/`contains`. A query in an expression is a step with its caller: `let all = Ride.All().as(admin)` (E0808 without `.as`).
-- `.as(role | actorIdVariable)`; a fake is set up without `.as`: `Matching.Setup(…)`. A create command's id is the test's: `[r1].Book(…)`.
+- `.as(role | actorIdVariable)`, `.as(e1, role: dispatcher)` — an actor with a role besides its own (plan 0049); a fake is set up without `.as`: `Matching.Setup(…)`. A create command's id is the test's: `[r1].Book(…)`.
 - Top-level `let`s are shared by the module's test files, which load in path order: a fixture can use only lets of earlier files (E0201) — put shared ones in an early file.
 - Helpers: `file(name: "a.jpg", media: "image/jpeg", size: 1000)`, `faker.name()`, `.phone()`, `.pick(list)`, `.int(a, b)`, `.date(from, to)`; `range(n)`.
 - `@invariant` above an error: it guards an invariant no public calls break; `--coverage model` asks no test for it (and lists it if a test gets it).

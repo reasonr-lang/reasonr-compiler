@@ -489,7 +489,10 @@ func (p *printer) timeOffset(s *ast.TimeOffset) doc {
 
 func (p *printer) testCall(c *ast.TestCall) doc {
 	d := p.expr(c.Call)
-	if c.As != nil {
+	switch {
+	case c.As != nil && c.AsRole != nil:
+		d = cat(d, text(".as("), p.ident(c.As), text(", role: "), p.ident(c.AsRole), text(")"))
+	case c.As != nil:
 		d = cat(d, text(".as("), p.ident(c.As), text(")"))
 	}
 	return d

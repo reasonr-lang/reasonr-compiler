@@ -6,6 +6,7 @@ import (
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
+	"github.com/tycheg/reasonr-compiler/internal/parser"
 	"github.com/tycheg/reasonr-compiler/internal/module"
 	"github.com/tycheg/reasonr-compiler/internal/types"
 )
@@ -602,18 +603,18 @@ func (c *checker) nativeType(t *ast.NamedType) string {
 // testQueryAs is a test's query in an expression with its caller,
 // Q(…).as(who): the step Q(…) as who, its result the query's (RFC §27.1).
 func (b *body) testQueryAs(x *ast.CallExpr, fun *ast.SelectorExpr) (types.Type, bool) {
-	if b.kind != ctxTest || fun.Sel.Name != "as" || x.Args == nil || len(x.Args.Args) != 1 || x.Args.Args[0].Name != nil {
+	if b.kind != ctxTest || fun.Sel.Name != "as" {
 		return nil, false
 	}
 	inner, ok := fun.X.(*ast.CallExpr)
 	if !ok {
 		return nil, false
 	}
-	who, ok := x.Args.Args[0].Value.(*ast.Ident)
-	if !ok {
+	who, role := parser.AsArgs(x.Args)
+	if who == nil {
 		return nil, false
 	}
-	tc := &ast.TestCall{Call: inner, AsPos: fun.Sel.Pos(), As: who}
+	tc := &ast.TestCall{Call: inner, AsPos: fun.Sel.Pos(), As: who, AsRole: role}
 	m := b.testCall(tc)
 	if k := b.c.info.Calls[inner]; m == nil || k == nil || k.Kind != CallQuery {
 		return invalid, true

@@ -106,6 +106,9 @@ func (f *fn) testCall(s *ast.TestCall) ir.Operand {
 		switch as.Kind {
 		case sema.AccessActor:
 			actor = f.expr(s.As)
+			if as.Role != nil {
+				role = f.l.info.RoleNames[as.Role] // an extra role (plan 0049)
+			}
 		case sema.AccessRole:
 			role = f.l.info.RoleNames[as.Role]
 		}
