@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 4 (the former debugging tools, item 27; their monitoring and logging went to [plan 0048](0048-observability.md)). "Why did this happen?" answered from what the engine keeps, without production keys; the operator's and the developer's tools around it |
-| **Status** | Draft 2026-12-17; the decisions of §8 are proposals for the author |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §8 as proposed; not started |
 | **Repositories** | `reasonr-compiler` (the VM's replay and stepping, the debug adapter, the LSP, the VS Code extension), `reasonr-engine` (the call journal, `reasonrd replay`, the operator's commands), `reasonr-postgres`, `reasonr-deploy` (the journal's archive on S3), the other engine kind's private repository (its journal and snapshots, by its own plan), the pilot, `reasonr-docs` |
 
 ---
@@ -58,9 +58,9 @@ Fast and approximate: from the events and the call alone (no snapshot), the stat
 
 A wrong fare investigated end to end: the ride found by its `completed` event, the call replayed on the version of the day, the cause found in the rate card's change, the ride corrected by the operator with its reason; the same in the editor's debugger.
 
-## 8. Decisions (proposed)
+## 8. Decisions (taken 2026-12-19)
 
-| # | Question | Proposal | Alternatives |
+| # | Question | Decision | Alternatives |
 |---|---|---|---|
 | D1 | The call journal | **Kept by the stateless kind in the event store, archived with it** | Only in logs: not replayable |
 | D2 | Its retention | **Set per environment (default 90 days), forgetting always wins** | Kept forever: storage and the right to be forgotten |
