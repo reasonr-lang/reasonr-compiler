@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 10 (the former item 35). The framework's repositories release together under one version (plan 0043); a breaking change in one — a port's method, a bytecode instruction, a store's table — must not stop the others' work until all are ready. The contracts it guards are [plan 0021](0021-contracts.md)'s |
-| **Status** | Draft 2026-12-17; the decisions of §6 are proposals for the author |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed; not started |
 | **Repositories** | every Go repository of the framework (`reasonr-compiler`, `reasonr-engine` and its `port`, the kinds, the adapters, `reasonr-dist`), `reasonr-web` and `reasonr-mobile` (their packages' public API), `reasonr-release` (the checks before a release) |
 
 ---
@@ -43,9 +43,9 @@ The pilot runs on a release whose new store method was shipped switched off one 
 | Flags accumulate | The removal rule and the release plan's list; each flag has an owner |
 | Two paths double the tests | The conformance suites run both only for the flags of the current and the next release |
 
-## 6. Decisions (proposed)
+## 6. Decisions (taken 2026-12-19)
 
-| # | Question | Proposal | Alternatives |
+| # | Question | Decision | Alternatives |
 |---|---|---|---|
 | D1 | Run time or build time | **Run time by default, build tags only where code must not compile in** | Build tags only: every combination a build |
 | D2 | API diff | **`apidiff` and API Extractor in CI, breaking changes listed by the release plan** | Review by eye |
