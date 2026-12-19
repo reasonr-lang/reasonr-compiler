@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 7 (the former item 23, "a local model to protect sensitive data sent to external APIs"). The compiler guards the fields a model marks `@sensitive`; free text a user types — a note, a chat message, a description — may hold a phone, a name or a card number nobody marked, and it reaches external models through the apps' assistant, the agents over MCP and the analysis of version 2 |
-| **Status** | Draft 2026-12-17. The author chose Microsoft Presidio for the recognizer on 2026-12-19 (D1, D5); the other decisions of §6 are proposals |
+| **Status** | Approved by the author on 2026-12-19: Microsoft Presidio for the recognizer (D1, D5), D2–D4 as proposed; not started |
 | **Repositories** | `reasonr-engine` (the egress guard, the assistant, MCP, the recognizer's port and its Presidio adapter), `reasonr-compiler` (the free-text marking, the checks), `reasonr-deploy` (Presidio's analyzer as a dependency in the three ways), the pilot, `reasonr-docs` |
 
 ---
@@ -59,9 +59,9 @@ Policies per environment: `egress: {mode: mask|block|allow, kinds: [phone, email
 
 Its assistant and its agents work through the guard with Presidio in every environment; its dispatch notes and rider messages masked on the way out; the record shows what was masked in a week.
 
-## 6. Decisions (proposed)
+## 6. Decisions (taken 2026-12-19)
 
-| # | Question | Proposal | Alternatives |
+| # | Question | Decision | Alternatives |
 |---|---|---|---|
 | D1 | What the recognizer is | **Decided 2026-12-19: Microsoft Presidio** — rules, checksums, context and NER (spaCy, a transformers model optionally) | A recognizer of our own; a local LLM only: heavier, slower, harder to test |
 | D2 | Masking | **Reversible placeholders kept locally for the conversation** | Irreversible redaction: the answer cannot refer to the value |
