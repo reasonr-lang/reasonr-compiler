@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 1. An environment says how it is doing and why, before its users do: a system goes into operation only when it is watched |
-| **Status** | Approved by the author on 2026-12-19: D2, D7, D8 and D9 as the author set them, the others as proposed; not started |
+| **Status** | Approved by the author on 2026-12-19: D2, D7, D8 and D9 as the author set them, the others as proposed. The memory of the in-memory engine kind (§2) added on the author's request the same day: its decisions D10–D13 are proposals. Not started |
 | **Repositories** | `reasonr-engine` (metrics, logs, traces, the run-time switches, the SLO definitions, the dashboards' source), `reasonr-compiler` (SLOs from the model, `reasonr check` of them, the values a log may carry), the other engine kind's private repository (its own metrics through the same names), `reasonr-postgres`, `reasonr-mongodb`, `reasonr-clickhouse`, `reasonr-kafka`, `reasonr-vault` (their spans and store metrics; the switches' table), `reasonr-web`, `reasonr-mobile` (the screens' counts, `traceparent` from the apps), `reasonr-deploy` (the monitoring stack in the three ways), the pilot, `reasonr-docs` |
 
 ---
@@ -25,6 +25,7 @@
 - **Service levels and alerts.** No SLO is declared, no alert exists, no runbook says what to do.
 - **The stack.** `reasonr-deploy` deploys no Prometheus, no log and trace store, no dashboards, no alert routing.
 - **Logs' safety.** No check guarantees that a sensitive value never enters a log.
+- **The memory of the in-memory engine kind.** How full a node's memory is, which contexts and aggregates fill it, when it runs out, how often eviction must run and what it costs.
 
 ## 2. Metrics: for incidents, not for analytics
 
@@ -50,6 +51,25 @@ Metrics exist to **detect a critical incident and investigate it**; the question
 **Percentiles.** The durations are histograms. Prometheus recording rules shipped with the stack give **p50, p80, p95 and p99** for each command, its `prepare`, each query, each external request, each screen's time to first data and each notification's delivery. The dashboards and the alerts read those rules: a histogram adds up across processes and tenants, while a percentile a process computes does not.
 
 The existing metrics are audited against this table in O1. A metric stays if an alert or a runbook reads it. Otherwise it is removed, or its question moves to a report.
+
+### The memory of the engine kind that keeps the state in memory
+
+The other engine kind holds a shard's state in each node's memory: with `entities: memory` all of it, so memory is the system's hard limit; with `entities: memory+db` the entities accessed recently, while a periodic eviction (`evict.every`, a journal entry every replica applies in its one business-logic thread) drops the clean ones not accessed since the previous eviction, and a miss stops the command until the leader hydrates the entity from the database. Today nothing says how full the memory is, what fills it, when it ends, nor what an eviction costs. A shard's node reports:
+
+| Area | Metrics |
+|---|---|
+| **What fills the memory** | The bytes and the count of rows by bounded context and aggregate (entities, their unique and search indexes apart); projections by projection; timers; the outbox and the effect stream's units not yet consumed; the working set's own accounting; the journal's tail in memory. The bytes are the rows' encoded sizes, kept up to date on every write and eviction without a scan and recounted exactly at each snapshot, which walks the state anyway |
+| **The process** | The Go heap in use and its limit (`GOMEMLIMIT`, else the container's limit); the share of the limit used; the ratio of the heap to the accounted bytes, so that the accounting can be trusted for a forecast |
+| **Eviction** | Runs and failed runs; the duration of each run, which is the business-logic thread's pause for commands; the rows and bytes evicted by context and aggregate; the memory before and after |
+| **Misses** | Misses by context and aggregate (each a command repeated); the hydration's duration from the miss to the entity in memory; timers waiting for a hydration; unique keys checked against the database; **rehydrations**: rows hydrated again within one eviction interval of being evicted, the sign of an eviction too frequent |
+| **Snapshots** | Their size, their duration and the journal entries since the last one: how long a node would take to restore |
+
+From these, the recording rules shipped with the stack derive:
+- **The forecast.** With `entities: memory`, the date the memory runs out: `predict_linear` of the accounted bytes against the limit over 1 day and 7 days, and the context and aggregate that grow fastest. With `memory+db` the memory is a sawtooth, so two forecasts: the **floor** after each eviction (the hot set) reaching the limit — eviction no longer helps, the shard must grow or split — and the **peak** before the next eviction reaching it.
+- **The interval eviction needs.** The longest `evict.every` that keeps the peak under a target share of the limit (80% by default): (target − floor) ÷ the growth between evictions. Shown beside the configured interval: shorter than it means memory runs out before the next eviction; a high share of rehydrations means evicting too often.
+- **Capacity:** the bytes per row by aggregate, and per tenant where tenants are labelled, for planning how many more fit on a shard.
+
+Alerts, each with its runbook: the memory over 80% of the limit; the memory forecast to run out within 7 days (warning) or 24 hours (critical); the floor forecast to reach the limit (split or grow the shard: plan 0047's tenant move, plan 0046's context move); the configured eviction interval longer than the needed one; an eviction's pause over the commands' SLO; rehydrations over 10% of the evicted rows; a failed eviction; the heap drifting from the accounted bytes by more than half.
 
 ## 3. Logs
 
@@ -108,6 +128,7 @@ Logs go as JSON to stdout everywhere. The collector ships them, and the traces i
 | **O4** | The apps: the screens' counts from the web and the phone; traces: OTLP, off by default, propagation from the apps, through the unit of work, the effect stream, the integrations and the bus | The Rider's screens opened and their errors counted; a pilot booking followed in one trace from the Rider app to Stripe's answer |
 | **O5** | SLOs, alerts with runbooks, generated dashboards | `reasonr check` lists the calls without an SLO; an injected failure in C1 fires its alert, and its runbook's switch shows the cause |
 | **O6** | The stack in the three ways with OpenSearch; the documentation | C1–C4 watched; an update under load (plan 0046) visible on the dashboards without an alert |
+| **O7** | The memory of the in-memory kind: the accounting by context and aggregate, its recount at snapshots, the eviction's and the misses' metrics, the forecasts, the needed interval, the alerts; D12's threshold and D13's batches if taken | On the pilot's environment of that kind with `memory+db`, the memory shown by context and aggregate, its exhaustion forecast, each eviction's pause and freed bytes; a load that outgrows the configured interval fires its alert before the memory runs out |
 
 ## 9. Decisions
 
@@ -123,9 +144,14 @@ Logs go as JSON to stdout everywhere. The collector ships them, and the traces i
 | D8 | Defaults and switching | **Decided 2026-12-19:** logs at `critical` and `fatal` only and traces off, by default (configurable); switched at run time, stored in the main store, the store over the configuration | Fixed by the configuration: a restart for every investigation |
 | D9 | A switch's expiry | **Decided 2026-12-19:** optional `--for`; a switch below `critical` or with traces on, set without it, expires in 24 hours unless set with `--for 0` (never) | No expiry by default: a forgotten `debug` fills the log store |
 
+| D10 | How memory is measured | **Proposed:** the rows' encoded sizes kept by context and aggregate on every write and eviction, recounted at each snapshot, beside the Go heap | Heap profiles by type: costly, and they do not know the model's contexts and aggregates |
+| D11 | Where the forecasts are made | **Proposed:** in the shipped recording rules (`predict_linear` over the floor and the peak) | In the engine: a model of growth to maintain, not adjustable per environment |
+| D12 | What starts an eviction | **Proposed:** the interval, and also a memory threshold (`evict: {every: 24h, above: 80%}`): the leader proposes an eviction when the accounted memory crosses it | The interval only: a surge between evictions runs the memory out |
+| D13 | The eviction's pause | **Proposed:** an eviction whose run would exceed the commands' SLO goes in batches over several journal entries, each within the budget | One entry always: a large eviction stops the shard's commands for its whole run |
+
 ## 10. The pilot
 
-The pilot's environments watched in C1–C4: its dashboards with the counts and percentiles of its commands, queries, errors, screens, notifications, timers and external requests; its alerts and runbooks; logs at `critical` by default; an incident investigated by switching one tenant's method to `info` with traces; a booking traced from the Rider app to Stripe; an update and a failure seen on the dashboards.
+The pilot's environments watched in C1–C4: its dashboards with the counts and percentiles of its commands, queries, errors, screens, notifications, timers and external requests; its alerts and runbooks; logs at `critical` by default; an incident investigated by switching one tenant's method to `info` with traces; on its environment of the in-memory kind, the memory by context and aggregate, its forecast and the evictions; a booking traced from the Rider app to Stripe; an update and a failure seen on the dashboards.
 
 ## 11. Risks
 
@@ -135,6 +161,7 @@ The pilot's environments watched in C1–C4: its dashboards with the counts and 
 | Tracing costs latency on the command path | Off by default; head sampling when on; spans only at the boundaries of the unit of work; measured against plan 0046's probe (p99 within 5%) |
 | A switch left on floods the log store | D9's expiry; a log-volume alert per scope; OpenSearch's retention per index |
 | A sensitive value leaks into a log or a span | The logger's allow-list from the compiler, the conformance check of O2 at every level, span attributes from the same list |
+| The accounting slows the business-logic thread | A row's size is known when it is encoded for the journal; one addition per write; the exact recount only at snapshots |
 | Cardinality explodes with tenants, methods or screens | Tenant labels opt-in; labels only from the model's names, which the model bounds; no business dimension; only the metrics of §2 |
 | The stack becomes a product to maintain | Upstream charts and images pinned by the support matrix; an existing stack preferred where there is one |
 
