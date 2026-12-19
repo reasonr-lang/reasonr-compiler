@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 1. An environment says how it is doing and why, before its users do: a system goes into operation only when it is watched |
-| **Status** | Draft 2026-12-17. The author decided D2, D7, D8 and D9 on 2026-12-19; the other decisions of §9 are proposals |
+| **Status** | Approved by the author on 2026-12-19: D2, D7, D8 and D9 as the author set them, the others as proposed; not started |
 | **Repositories** | `reasonr-engine` (metrics, logs, traces, the run-time switches, the SLO definitions, the dashboards' source), `reasonr-compiler` (SLOs from the model, `reasonr check` of them, the values a log may carry), the other engine kind's private repository (its own metrics through the same names), `reasonr-postgres`, `reasonr-mongodb`, `reasonr-clickhouse`, `reasonr-kafka`, `reasonr-vault` (their spans and store metrics; the switches' table), `reasonr-web`, `reasonr-mobile` (the screens' counts, `traceparent` from the apps), `reasonr-deploy` (the monitoring stack in the three ways), the pilot, `reasonr-docs` |
 
 ---
@@ -111,14 +111,14 @@ Logs go as JSON to stdout everywhere. The collector ships them, and the traces i
 
 ## 9. Decisions
 
-| # | Question | Decision or proposal | Alternatives |
+| # | Question | Decision | Alternatives |
 |---|---|---|---|
-| D1 | Metrics' format | **Proposed:** Prometheus pull for the metrics, OTLP for the traces | OTLP only: one protocol, but the Prometheus ecosystem is what operators run |
+| D1 | Metrics' format | **Decided 2026-12-19:** Prometheus pull for the metrics, OTLP for the traces | OTLP only: one protocol, but the Prometheus ecosystem is what operators run |
 | D2 | What metrics are for | **Decided 2026-12-19:** detecting and investigating critical incidents: counts, outcomes and durations of what the application and the engine do (commands, queries, errors, screens, notifications, timers, external requests and the rest of §2), by the model's names; business values and dimensions are read in the analytics store | Business metrics as well: more series, and a second answer to the analytics' questions |
-| D3 | SLOs | **Proposed:** declared by `@slo` on a call and by defaults in `engine.yaml` | Only in the deployment: the model's author would not see them |
-| D4 | The stack | **Proposed:** shipped by `reasonr-deploy` as a dependency `monitoring`, or an existing one | Rules and dashboards only: an environment without a stack would have none |
-| D5 | Tenant labels | **Proposed:** opt-in per environment | Always: unbounded cardinality with many tenants |
-| D6 | Percentiles | **Proposed:** histograms, and p50, p80, p95 and p99 from the shipped recording rules | Summaries with these quantiles in each process: they cannot be added across processes and tenants |
+| D3 | SLOs | **Decided 2026-12-19:** declared by `@slo` on a call and by defaults in `engine.yaml` | Only in the deployment: the model's author would not see them |
+| D4 | The stack | **Decided 2026-12-19:** shipped by `reasonr-deploy` as a dependency `monitoring`, or an existing one | Rules and dashboards only: an environment without a stack would have none |
+| D5 | Tenant labels | **Decided 2026-12-19:** opt-in per environment | Always: unbounded cardinality with many tenants |
+| D6 | Percentiles | **Decided 2026-12-19:** histograms, and p50, p80, p95 and p99 from the shipped recording rules | Summaries with these quantiles in each process: they cannot be added across processes and tenants |
 | D7 | The store of logs and traces | **Decided 2026-12-19:** OpenSearch for both, one store | Loki for logs and Tempo for traces: two stores to run |
 | D8 | Defaults and switching | **Decided 2026-12-19:** logs at `critical` and `fatal` only and traces off, by default (configurable); switched at run time, stored in the main store, the store over the configuration | Fixed by the configuration: a restart for every investigation |
 | D9 | A switch's expiry | **Decided 2026-12-19:** optional `--for`; a switch below `critical` or with traces on, set without it, expires in 24 hours unless set with `--for 0` (never) | No expiry by default: a forgotten `debug` fills the log store |

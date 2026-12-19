@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 3: the former items 3 (B6 of [plan 0011](0011-contexts-acl-aggregates.md)), 29 (a bounded context's own unit of work and store), 30 (finishing the extraction), 31 (moving a bounded context between processes) and 49 (separate databases for the engine kinds). Plan 0011's goal: move a bounded context into a separate service without rewriting the model |
-| **Status** | Draft 2026-12-17; the decisions of §7 are proposals for the author |
+| **Status** | Approved by the author on 2026-12-19: D1–D5 as proposed, D6 the other way (one database format for both engine kinds); not started |
 | **Repositories** | `reasonr-compiler` (the reaction analysis, `acl` to external systems, actors by a field, `reasonr extract`), `reasonr-engine` (a context's store, ACL reactions across stores, `reasonrd context move`, the test runner on split processes), `reasonr-stateless`, `reasonr-postgres`, `reasonr-kafka`, `reasonr-deploy` (processes per context), the other engine kind's private repository (its shards already serve contexts and move them), the pilot, `reasonr-docs` |
 
 ---
@@ -19,7 +19,7 @@
 4. **Translation to external systems by `acl`** (from the API governance design): external systems are declared `external` inside a context today.
 5. **An actor by a unique field** (`actor Auth.User as Customer by account`) when a user of another context maps to an actor not 1:1.
 6. **Moving a context between processes and stores** for the stateless kind: by hand today (`contexts:` changed, processes restarted); `reasonr extract` only shows what changes.
-7. **Separate databases for the engine kinds** (parked by the author on 2026-12-15): the other kind's `memory+db` mode writes the stateless tables, and moving between kinds relies on it.
+7. ~~Separate databases for the engine kinds~~ — decided against on 2026-12-19 (D6, §5).
 
 ## 2. A context's own store
 
@@ -43,9 +43,9 @@
 
 `reasonr extract <Context>` prints the plan: the reactions that become asynchronous, the units of work that split, what the model must withstand.
 
-## 5. Separate databases for the engine kinds
+## 5. One database format for both engine kinds
 
-The other kind's `memory+db` gets tables of its own (a schema or a database), and a move between the kinds becomes a migration by `reasonrd export` and `import` (RFC §32) — entities, timers, sequences, the subjects' keys — or by the tenant move of plan 0047 across kinds. Parked by the author; the plan's decision D6 takes it up or keeps it parked.
+The database format stays one for the stateless kind and the other kind (the author's decision D6 of 2026-12-19): the other kind's `memory+db` writes the stateless tables, and a tenant or a context moves between the kinds without a migration. A context's own store (§2) has the same format whichever kind runs it. A change of the format is a change of both kinds, released together, and the conformance suites run both on the same tables.
 
 ## 6. Stages
 
@@ -56,18 +56,17 @@ The other kind's `memory+db` gets tables of its own (a schema or a database), an
 | **C3** | The test runner on split processes: after each step, waiting for the reactions to cross | The pilot's acceptance tests green on split processes |
 | **C4** | `acl` to external systems; an actor by a unique field | The pilot's Stripe declared through `acl`; a pilot user mapped to an actor by its account |
 | **C5** | `reasonrd context move` and `reasonr extract`'s plan | The pilot's `Billing` moved to its own store and process under load, no failed action (plan 0046's probe) |
-| **C6** | Separate databases for the engine kinds (if D6 takes it) | A tenant moved from the stateless kind to the other one by `export` and `import`, the drill green |
 
-## 7. Decisions (proposed)
+## 7. Decisions (taken 2026-12-19)
 
-| # | Question | Proposal | Alternatives |
+| # | Question | Decision | Alternatives |
 |---|---|---|---|
 | D1 | Where a context's store is named | **`contexts.<C>.main` in `engine.yaml`** | In the model: the model would decide its deployment |
 | D2 | Reactions across stores | **The effect stream delivers them, idempotent by the source position; through Kafka between hosts** | Always Kafka: a broker required even for two processes on one host |
 | D3 | A unit of work spanning contexts | **Allowed only when they share a store**; the reaction analysis warns where moving apart splits a unit | Forbidden always: today's models in one process would change their behaviour |
 | D4 | The move | **The tenant move's procedure (copy, catch-up, hold, switch) by context** | Restart-based moves: seconds to minutes of downtime per context |
 | D5 | An actor by a field | **`actor Auth.User as Customer by account`**, resolved by a unique index | A mapping projection in the model: boilerplate in every model |
-| D6 | Separate databases for the kinds | **Keep parked; take up when a deployment runs both kinds** | Do it in this plan |
+| D6 | The database format of the kinds | **One format for both kinds** (the author, against the proposal to keep separate databases parked): a move between the kinds needs no migration | Separate databases per kind, a move by `export` and `import` |
 
 ## 8. The pilot
 
