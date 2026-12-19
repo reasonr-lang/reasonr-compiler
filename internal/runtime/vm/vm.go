@@ -57,9 +57,10 @@ type Machine struct {
 	// by them, and the state its apply makes.
 	limited   map[model.TypeRef][]int
 	limitedEv map[methodKey][]int
-	code      [][]instr                    // the decoded code of functions by address
-	defaults  map[methodKey][]model.Value  // default values of parameters (the static arena)
-	inner     map[model.TypeRef]*innerInfo // inner entities of aggregates (inner.go)
+	sharded   map[model.TypeRef][]model.FieldRef // the @sharded counters of a type (plan 0049)
+	code      [][]instr                          // the decoded code of functions by address
+	defaults  map[methodKey][]model.Value        // default values of parameters (the static arena)
+	inner     map[model.TypeRef]*innerInfo       // inner entities of aggregates (inner.go)
 	// aclContext is the receiving bounded context of an ACL reaction by function number.
 	aclContext map[int32]string
 	regexps    sync.Map // string → *regexp.Regexp (or error)
@@ -69,6 +70,15 @@ type Machine struct {
 // initLimited finds the fields and the event parameters with @file limits.
 func (m *Machine) initLimited() {
 	m.limited, m.limitedEv = map[model.TypeRef][]int{}, map[methodKey][]int{}
+	m.sharded = map[model.TypeRef][]model.FieldRef{}
+	for i := range m.schema.Types {
+		ti := &m.schema.Types[i]
+		for j := range ti.Fields {
+			if ti.Fields[j].Shards > 1 {
+				m.sharded[ti.Ref] = append(m.sharded[ti.Ref], ti.Fields[j].Ref)
+			}
+		}
+	}
 	limitedOf := func(fs []model.FieldInfo) []int {
 		var out []int
 		for i := range fs {
