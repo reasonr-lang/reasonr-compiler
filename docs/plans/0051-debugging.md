@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 4 (the former debugging tools, item 27; their monitoring and logging went to [plan 0048](0048-observability.md)). "Why did this happen?" answered from what the engine keeps, without production keys; the operator's and the developer's tools around it |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §9 as proposed. Dead code (§6), the model's map for agents and tests as readable scenarios (§5) added on the author's request the same day: D6–D10 taken, D11–D12 proposed. Not started |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §9 as proposed. Dead code (§6), the model's map for agents and tests as readable scenarios (§5) added on the author's request the same day, their decisions D6–D12 taken. Not started |
 | **Repositories** | `reasonr-compiler` (the VM's replay and stepping, the usage bits and their names, the debug adapter, the LSP, the VS Code extension), `reasonr-engine` (the call journal, `reasonrd replay`, the operator's commands, the usage table and its report), `reasonr-web`, `reasonr-mobile` (the screens and places reached), `reasonr-postgres`, `reasonr-deploy` (the journal's archive on S3), the other engine kind's private repository (its journal and snapshots, by its own plan), the pilot, `reasonr-docs` (the guide, and the evaluations measuring the map) |
 
 ---
@@ -151,8 +151,8 @@ A wrong fare investigated end to end: the ride found by its `completed` event, t
 | D8 | The window | **Decided 2026-12-19:** 30 days by default, set per environment; `@rarely` for what runs rarer by design | A fixed month: a yearly procedure would always be reported dead |
 | D9 | On by default | **Decided 2026-12-19:** on, `telemetry.usage: off` to turn it off | Off by default: the month of evidence is missing when someone asks |
 | D10 | A large model for an agent | **Decided 2026-12-19:** three levels built by the compiler on demand (the map, the surfaces, the sources of the contexts changed), a search, the agent's rule | All public signatures at once: 100–150 thousand tokens at 20 MB; a summary kept in git: stale after the next change |
-| D11 | How a test is put into words | **Proposed:** deterministically from the test and the model's texts, `##` texts first; never a language model's paraphrase | A language model's summary: smoother, but it may say what the test does not check |
-| D12 | The scenarios' formats | **Proposed:** Markdown by bounded context, Gherkin for OpenSpec and the factory, JSON; one renderer with the manual driver | Markdown only: OpenSpec and the factory would parse it |
+| D11 | How a test is put into words | **Decided 2026-12-19:** deterministically from the test and the model's texts, `##` texts first; never a language model's paraphrase | A language model's summary: smoother, but it may say what the test does not check |
+| D12 | The scenarios' formats | **Decided 2026-12-19:** Markdown by bounded context, Gherkin for OpenSpec and the factory, JSON; one renderer with the manual driver | Markdown only: OpenSpec and the factory would parse it |
 
 ## 10. Risks
 

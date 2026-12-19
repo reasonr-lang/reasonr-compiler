@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 8 (the former item 25). The author's request of 2026-12-09: a plan for building a software factory. It builds on the release automation and delivery (plans [0043](0043-release-automation.md) and [0042](0042-delivery.md)), both done |
-| **Status** | Approved by the author on 2026-12-19: F1, F2 and F6 the author's way (the factory's own application from the first day with an API, its own runner from the start, the models set per project), the others as recommended. Not started; the project template is done (`reasonr new`) |
-| **Repositories** | a new `reasonr-factory` (the factory's application in ReasonR, its API, the orchestrator, the runner), `reasonr-deploy` (the runner and the preview environments in Kubernetes), `reasonr-compiler` (`reasonr impact`, the scenarios' checks of §4, `reasonr scenarios` of plan 0051), `reasonr-skills`, the pilot, `reasonr-docs` |
+| **Status** | Approved by the author on 2026-12-19: F1, F2 and F6 the author's way (the factory's own application from the first day with an API, its own runner from the start, in Kubernetes, in Docker or locally, the models and the agents' harness set per project), the others as recommended. Not started; the project template is done (`reasonr new`) |
+| **Repositories** | a new `reasonr-factory` (the factory's application in ReasonR, its API, the orchestrator, the runner), `reasonr-deploy` (the runner in its three ways and the preview environments), `reasonr-compiler` (`reasonr impact`, the scenarios' checks of §4, `reasonr scenarios` of plan 0051), `reasonr-skills`, the pilot, `reasonr-docs` |
 
 ---
 
@@ -55,8 +55,17 @@ The gates are where people spend their time: reading tests and trying the result
 - **The factory's own application, from the first day** (F1), written in ReasonR: orders, projects, stations, gates, agents' runs and their costs, measurements, the people who approve. Orders are made in it, and the gates are answered in it.
 - **Its API** extends it: orders created and read, gates answered, the runs and the measurements read, and events sent out (webhooks). GitHub Issues, Jira, a chat bot or another system plug in through it, without the factory knowing them.
 - **The orchestrator:** it moves an order from station to station, starts the agents with the right skills and context, and retries or escalates a station that fails.
-- **The factory's own runner, from the start** (F2): agents run in Kubernetes, each in a pod of its own with minimal rights (as the test workers of plan 0018), a checkout of the project, the tools and a budget of time and money; the runner scales by the queue. A project's CI still runs its own checks on the pull request.
-- **The models, set per project** (F6): for each station, which provider and model run its agent and with what limits, e.g. Claude Opus 5.5 for the change and the review, a faster model for intake's questions, or a model of OpenAI or another provider. Providers come through adapters: Anthropic, OpenAI, and any OpenAI-compatible endpoint, a local model among them. The keys are in the secrets' store. The latest Claude models are the default of a new project. The measurements show each model's cost and results per station, so a project can compare them.
+- **The factory's own runner, from the start** (F2), in one of three ways, as the framework deploys:
+  - **Kubernetes:** each agent in a pod of its own with minimal rights (as the test workers of plan 0018), scaled by the queue;
+  - **Docker:** each agent in a container of its own on one host, for a team's server;
+  - **locally:** each agent in a process of its own on a developer's machine, in a working copy of its own (a git worktree), for one person's factory.
+
+  In every way an agent gets a checkout of the project, the tools and a budget of time and money. A project's CI still runs its own checks on the pull request.
+- **The models and the agents, set per project** (F6). For each station, the project sets which agent runs it, on which model, with what limits: for example, Claude Opus 5.5 for the change and GPT-6.3 Astra (`gpt-6.3-astra`) for the review, or a faster model for intake's questions. An agent runs in one of two ways:
+  - **through a coding agent's harness:** the local **Claude Code** or **Codex**, signed in with their own accounts, which the runner starts with the station's prompt, skills and tools (`reasonr mcp --dev`);
+  - **through a model's API**, with the factory's own agent loop: Anthropic, OpenAI, or any OpenAI-compatible endpoint, a local model among them.
+
+  The keys are in the secrets' store. A new project gets the latest Claude models by default. The measurements show each agent's and model's cost and results per station, so a project can compare them.
 - **Preview environments:** per change, in Kubernetes with minimal rights (as the test workers of plan 0018). Each has a namespace, `reasonrd` with a demo tenant, an ephemeral Keycloak realm and a link to the manual driver. They come from delivery (plan 0042), which is done first.
 - **A project template** for the second kind of order: *done*, `reasonr new` makes the four parts in one repository or four, each with its CI. Left for the factory: the environments and the release process (plan 0042), sign-in through the authentication module.
 - **The measurements**, the pilot's metrics continued: the time from a requirement to production; the share of the work done by agents; the people's time at the gates; defects after release; the cost per order, by station and by model.
@@ -111,11 +120,11 @@ The line is built on the pilot first, by hand, and automated station by station.
 | # | Question | Decision | Alternative |
 |---|---|---|---|
 | F1 | Where requirements come in | **The factory's own application from the first day, extended through its API** (the author's decision) | GitHub Issues of the project, a label starts the line: now one of the systems plugged in through the API |
-| F2 | Where agents run | **The factory's own runner in Kubernetes from the start** (the author's decision) | CI (GitHub Actions with Claude Code) first, the runner later |
+| F2 | Where agents run | **The factory's own runner from the start, in Kubernetes, in Docker or locally** (the author's decision) | CI (GitHub Actions with Claude Code) first, the runner later |
 | F3 | Mandatory gates | **G1 (tests) and G2 (acceptance) always;** a person's review only by risk: personal data, money, access, the API contract | A person's review of every change |
 | F4 | Whom the factory serves | **Our own projects first** (the pilot, then a new one); a product for others later | A product from the start |
 | F5 | The factory's application | **Written in ReasonR**; from the first day (F1), maintained by the factory once the line works | A general-purpose dashboard |
-| F6 | Models | **Set per project and per station** (the author's decision): any provider through an adapter (Anthropic, OpenAI, an OpenAI-compatible endpoint), the latest Claude models by default, their costs and results measured | One model everywhere; the latest Claude models fixed |
+| F6 | Models and agents | **Set per project and per station** (the author's decision): the local Claude Code or Codex as the agent's harness, or a model's API (Anthropic, OpenAI, an OpenAI-compatible endpoint) under the factory's loop; any model, e.g. Claude Opus 5.5 or GPT-6.3 Astra; the latest Claude models by default, their costs and results measured | One model everywhere; the latest Claude models fixed |
 | F7 | The specification's form | **OpenSpec in the model's repository** (§4), a scenario per acceptance test | Issues and tests only |
 | F8 | The migration factory's match | **Recorded behavior replayed against both systems** (§5) | The inventory's checklist alone |
 
@@ -123,11 +132,11 @@ The line is built on the pilot first, by hand, and automated station by station.
 
 | Stage | Result | Done when |
 |---|---|---|
-| **F0. The application, the API and the runner; the line by hand** | The factory's application with its orders, projects, gates and the models' settings; its API; the runner running an agent with a project's model. Then ten requirements of the pilot go through the stations, recorded in the application, with an agent at each and the gates kept | An order made in the application and one through the API both reach station 2 and an agent runs on the runner with the model the project set; the baseline of §3's measurements |
+| **F0. The application, the API and the runner; the line by hand** | The factory's application with its orders, projects, gates and the models' settings; its API; the runner in its three ways, running an agent through Claude Code, Codex or a model's API as the project set. Then ten requirements of the pilot go through the stations, recorded in the application, with an agent at each and the gates kept | An order made in the application and one through the API both reach station 2 and an agent runs locally, in Docker and in Kubernetes with the harness and the model the project set; the baseline of §3's measurements |
 | **F1. Tests first, automated** | An order in the application, or through its API, starts station 2; the agent opens a pull request with the tests | G1 approves the tests of five requirements without rewriting them by hand |
 | **F2. The change and the review, automated** | After G1 the agent makes the change and the reviewer reviews it on the runner; the checks of station 3 run there and in the project's CI | Five requirements reach G2 with no person writing code |
 | **F3. Preview environments** | A URL per pull request with the demo tenant, sign-in and the manual driver | G2 is done in the preview environment |
-| **F4. The factory's measurements** | The measurements by station and by model, their dashboards in the application, the comparison of models on a project | The measurements of F1–F3 come from it; two models compared on the same orders |
+| **F4. The factory's measurements** | The measurements by station and by model, their dashboards in the application, the comparison of models on a project | The measurements of F1–F3 come from it; two agents or models compared on the same orders |
 | **F5. A new application** | The project template; the line for a new project | A new small application in another domain goes from its description to production through the factory |
 | **F6. Many projects** | A queue, budgets, priorities and the factory's own release | Two projects run through the factory at once |
 | **F7. Specifications** | OpenSpec changes at intake, the scenarios traced to the tests, the archive on release | Ten requirements go through as OpenSpec changes, every scenario with its test |
