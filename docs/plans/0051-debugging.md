@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 4 (the former debugging tools, item 27; their monitoring and logging went to [plan 0048](0048-observability.md)). "Why did this happen?" answered from what the engine keeps, without production keys; the operator's and the developer's tools around it |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §9 as proposed. Dead code (§6) added on the author's request the same day, its decisions D6–D9 taken as proposed. Not started |
-| **Repositories** | `reasonr-compiler` (the VM's replay and stepping, the usage bits and their names, the debug adapter, the LSP, the VS Code extension), `reasonr-engine` (the call journal, `reasonrd replay`, the operator's commands, the usage table and its report), `reasonr-web`, `reasonr-mobile` (the screens and places reached), `reasonr-postgres`, `reasonr-deploy` (the journal's archive on S3), the other engine kind's private repository (its journal and snapshots, by its own plan), the pilot, `reasonr-docs` |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §9 as proposed. Dead code (§6) and the model's map for agents (§5) added on the author's request the same day, their decisions D6–D10 taken. Not started |
+| **Repositories** | `reasonr-compiler` (the VM's replay and stepping, the usage bits and their names, the debug adapter, the LSP, the VS Code extension), `reasonr-engine` (the call journal, `reasonrd replay`, the operator's commands, the usage table and its report), `reasonr-web`, `reasonr-mobile` (the screens and places reached), `reasonr-postgres`, `reasonr-deploy` (the journal's archive on S3), the other engine kind's private repository (its journal and snapshots, by its own plan), the pilot, `reasonr-docs` (the guide, and the evaluations measuring the map) |
 
 ---
 
@@ -45,6 +45,29 @@ Fast and approximate: from the events and the call alone (no snapshot), the stat
 - **A debugger:** a Debug Adapter Protocol server in the compiler: breakpoints on a model's line, stepping through a test's command, the arena's values watched; the same over a replay of §3.
 - **The LSP for agents:** the compiler's semantic knowledge over MCP — the callers of a command, the effects of a unit, the invariants and the tests of an entity, what a change affects — as tools of `reasonr mcp --dev`.
 
+### The model's map for agents
+
+A large model does not fit an agent's context: 20 MB of ReasonR is some 5–6 million tokens, while the pilot's 1.2 MB is some 350 thousand and its context map 1.5 thousand. A feature needs only a few bounded contexts in full. **The language guarantees that the rest is enough at its public surface:** a command cannot read another context's entities and reaches it only through its ACL and its public commands and queries, so the compiler, not discipline, makes the surface sufficient. The compiler gives the model to an agent in three levels, as tools of `reasonr mcp --dev` (and `reasonr map` in the terminal), built on demand from the current sources, never a file kept in git:
+
+1. **`model_map`**, loaded first, always:
+   - the bounded contexts and their ACL edges;
+   - each context's aggregates by name, with its public commands, queries and events counted;
+   - a line describing each context and aggregate (its `@title`, `@mcp` or documentation comment);
+   - the apps and the contexts they act in.
+
+   For 250 contexts, some 10–20 thousand tokens.
+2. **`context_surface(C…)`**, for the contexts the feature touches or calls:
+   - the public commands and queries with their signatures and descriptions;
+   - the events with their fields, and the errors;
+   - the ACLs the context holds;
+   - who reacts to its events, which matters when the feature changes an event;
+   - the tenants' extensions of it.
+3. **The full sources** of only the contexts the feature changes, with their tests and the extensions that touch them: the files listed by `context_files(C)`.
+
+**`find(text)`** searches the model by name and by meaning: names, titles, descriptions and comments ("where is a booking made", "who emits `Ride.completed`"). The agent chooses the contexts to open, rather than loading what it may not need.
+
+**The agent's rule** in `reasonr docs` (the agents' documentation, plan 0039): the map first; then the surface of the contexts involved; then the code of the ones to change only; before finishing, `reasonr check` over the whole model, whose errors show what the agent did not see. A model's size does not change the loop, given the incremental check of plan 0052.
+
 ## 6. Dead code: what production never used
 
 A model grows; what nobody uses any more stays, costs reading, tests and migrations, and nobody dares remove it. The engine records **which parts of the program ran** in an environment, without costing its commands anything measurable; after a month the report lists what never ran.
@@ -76,7 +99,7 @@ A model grows; what nobody uses any more stays, costs reading, tests and migrati
 | **G1** | The call journal: written, archived, forgotten | Every pilot unit of work's call in the journal on PostgreSQL; a forgotten rider's calls unreadable |
 | **G2** | Replay, approximate and exact, with and without keys | A pilot ride's `completed` replayed to the same events; a package without keys stops at its first sensitive dependency |
 | **G3** | The operator's tools: correct, query, call | A pilot ride corrected with its audit event; a dispatcher's query and command run as an operator |
-| **G4** | Tests in VS Code; the LSP for agents over MCP | A pilot test run and its failure shown in the editor; an agent asks the callers and the tests of `Ride.Complete` |
+| **G4** | Tests in VS Code; the LSP for agents over MCP; the model's map: `model_map`, `context_surface`, `context_files`, `find`, `reasonr map`, the agent's rule | A pilot test run and its failure shown in the editor; an agent asks the callers and the tests of `Ride.Complete`. The documentation's evaluations run with the map and without it: the tokens, the time and the tasks solved compared, the map's run using several times fewer tokens and solving no fewer. A feature of the 10-million-line model of plan 0015 done from the map with only its contexts in full |
 | **G5** | The debugger (DAP) over tests and replays | A pilot test stepped through `Ride.Complete`, a replay stepped the same way |
 | **G6** | Dead code: the usage bits in the VM and both kinds, the hourly flush, the window and the monthly merge, the names across releases, `@rarely`, the report, its MCP tool and the editor's view | The VM's benchmark (plan 0002) and the pilot's p99 under load within 1% with the bits on, no allocation; after its window, the pilot's staging lists its never-used units, a deliberately unused command among them and none of the used ones |
 
@@ -97,6 +120,7 @@ A wrong fare investigated end to end: the ride found by its `completed` event, t
 | D7 | Where the bits are kept | **Decided 2026-12-19:** a system table of the main store, OR-ed hourly, days merged into months past the window | Prometheus counters: a series per unit, and months of retention; the analytics store: heavier, and not every environment has one |
 | D8 | The window | **Decided 2026-12-19:** 30 days by default, set per environment; `@rarely` for what runs rarer by design | A fixed month: a yearly procedure would always be reported dead |
 | D9 | On by default | **Decided 2026-12-19:** on, `telemetry.usage: off` to turn it off | Off by default: the month of evidence is missing when someone asks |
+| D10 | A large model for an agent | **Decided 2026-12-19:** three levels built by the compiler on demand (the map, the surfaces, the sources of the contexts changed), a search, the agent's rule | All public signatures at once: 100–150 thousand tokens at 20 MB; a summary kept in git: stale after the next change |
 
 ## 10. Risks
 
