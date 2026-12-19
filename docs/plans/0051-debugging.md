@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 4 (the former debugging tools, item 27; their monitoring and logging went to [plan 0048](0048-observability.md)). "Why did this happen?" answered from what the engine keeps, without production keys; the operator's and the developer's tools around it |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §9 as proposed. Dead code (§6) added on the author's request the same day, its decisions D6–D9 proposals. Not started |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §9 as proposed. Dead code (§6) added on the author's request the same day, its decisions D6–D9 taken as proposed. Not started |
 | **Repositories** | `reasonr-compiler` (the VM's replay and stepping, the usage bits and their names, the debug adapter, the LSP, the VS Code extension), `reasonr-engine` (the call journal, `reasonrd replay`, the operator's commands, the usage table and its report), `reasonr-web`, `reasonr-mobile` (the screens and places reached), `reasonr-postgres`, `reasonr-deploy` (the journal's archive on S3), the other engine kind's private repository (its journal and snapshots, by its own plan), the pilot, `reasonr-docs` |
 
 ---
@@ -93,10 +93,10 @@ A wrong fare investigated end to end: the ride found by its `completed` event, t
 | D3 | Replay without keys | **Opaque values, a stop at the first dependency** | Production keys in the debugging environment: refused |
 | D4 | Correcting an entity | **A system event `corrected`, forbidden per type by `@nocorrect`** | Direct row edits: the history stops being the truth |
 | D5 | The debugger | **DAP in the compiler**, used by VS Code and agents | A debugger of the engine process: the model's lines lost |
-| D6 | What dead code is measured on | **Proposed:** declarations, events, errors, screens, enum values and the arms of `if` and `match`, a bit each | Declarations only: a dead arm inside a used command stays unseen |
-| D7 | Where the bits are kept | **Proposed:** a system table of the main store, OR-ed hourly, days merged into months past the window | Prometheus counters: a series per unit, and months of retention; the analytics store: heavier, and not every environment has one |
-| D8 | The window | **Proposed:** 30 days by default, set per environment; `@rarely` for what runs rarer by design | A fixed month: a yearly procedure would always be reported dead |
-| D9 | On by default | **Proposed:** on, `telemetry.usage: off` to turn it off | Off by default: the month of evidence is missing when someone asks |
+| D6 | What dead code is measured on | **Decided 2026-12-19:** declarations, events, errors, screens, enum values and the arms of `if` and `match`, a bit each | Declarations only: a dead arm inside a used command stays unseen |
+| D7 | Where the bits are kept | **Decided 2026-12-19:** a system table of the main store, OR-ed hourly, days merged into months past the window | Prometheus counters: a series per unit, and months of retention; the analytics store: heavier, and not every environment has one |
+| D8 | The window | **Decided 2026-12-19:** 30 days by default, set per environment; `@rarely` for what runs rarer by design | A fixed month: a yearly procedure would always be reported dead |
+| D9 | On by default | **Decided 2026-12-19:** on, `telemetry.usage: off` to turn it off | Off by default: the month of evidence is missing when someone asks |
 
 ## 10. Risks
 
