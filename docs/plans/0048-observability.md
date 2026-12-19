@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 1. An environment says how it is doing and why, before its users do: a system goes into operation only when it is watched |
-| **Status** | Approved by the author on 2026-12-19: D2, D7, D8 and D9 as the author set them, the others as proposed. The memory of the in-memory engine kind (§2) added on the author's request the same day: its decisions D10–D13 are proposals. Not started |
+| **Status** | Approved by the author on 2026-12-19: D2, D7, D8 and D9 as the author set them, the others as proposed. The memory of the in-memory engine kind (§2) added on the author's request the same day, its decisions D10–D13 taken as proposed. Not started |
 | **Repositories** | `reasonr-engine` (metrics, logs, traces, the run-time switches, the SLO definitions, the dashboards' source), `reasonr-compiler` (SLOs from the model, `reasonr check` of them, the values a log may carry), the other engine kind's private repository (its own metrics through the same names), `reasonr-postgres`, `reasonr-mongodb`, `reasonr-clickhouse`, `reasonr-kafka`, `reasonr-vault` (their spans and store metrics; the switches' table), `reasonr-web`, `reasonr-mobile` (the screens' counts, `traceparent` from the apps), `reasonr-deploy` (the monitoring stack in the three ways), the pilot, `reasonr-docs` |
 
 ---
@@ -128,7 +128,7 @@ Logs go as JSON to stdout everywhere. The collector ships them, and the traces i
 | **O4** | The apps: the screens' counts from the web and the phone; traces: OTLP, off by default, propagation from the apps, through the unit of work, the effect stream, the integrations and the bus | The Rider's screens opened and their errors counted; a pilot booking followed in one trace from the Rider app to Stripe's answer |
 | **O5** | SLOs, alerts with runbooks, generated dashboards | `reasonr check` lists the calls without an SLO; an injected failure in C1 fires its alert, and its runbook's switch shows the cause |
 | **O6** | The stack in the three ways with OpenSearch; the documentation | C1–C4 watched; an update under load (plan 0046) visible on the dashboards without an alert |
-| **O7** | The memory of the in-memory kind: the accounting by context and aggregate, its recount at snapshots, the eviction's and the misses' metrics, the forecasts, the needed interval, the alerts; D12's threshold and D13's batches if taken | On the pilot's environment of that kind with `memory+db`, the memory shown by context and aggregate, its exhaustion forecast, each eviction's pause and freed bytes; a load that outgrows the configured interval fires its alert before the memory runs out |
+| **O7** | The memory of the in-memory kind: the accounting by context and aggregate, its recount at snapshots, the eviction's and the misses' metrics, the forecasts, the needed interval, the alerts; D12's threshold and D13's batches, by the kind's own plan | On the pilot's environment of that kind with `memory+db`, the memory shown by context and aggregate, its exhaustion forecast, each eviction's pause and freed bytes; a load that outgrows the configured interval fires its alert before the memory runs out |
 
 ## 9. Decisions
 
@@ -144,10 +144,10 @@ Logs go as JSON to stdout everywhere. The collector ships them, and the traces i
 | D8 | Defaults and switching | **Decided 2026-12-19:** logs at `critical` and `fatal` only and traces off, by default (configurable); switched at run time, stored in the main store, the store over the configuration | Fixed by the configuration: a restart for every investigation |
 | D9 | A switch's expiry | **Decided 2026-12-19:** optional `--for`; a switch below `critical` or with traces on, set without it, expires in 24 hours unless set with `--for 0` (never) | No expiry by default: a forgotten `debug` fills the log store |
 
-| D10 | How memory is measured | **Proposed:** the rows' encoded sizes kept by context and aggregate on every write and eviction, recounted at each snapshot, beside the Go heap | Heap profiles by type: costly, and they do not know the model's contexts and aggregates |
-| D11 | Where the forecasts are made | **Proposed:** in the shipped recording rules (`predict_linear` over the floor and the peak) | In the engine: a model of growth to maintain, not adjustable per environment |
-| D12 | What starts an eviction | **Proposed:** the interval, and also a memory threshold (`evict: {every: 24h, above: 80%}`): the leader proposes an eviction when the accounted memory crosses it | The interval only: a surge between evictions runs the memory out |
-| D13 | The eviction's pause | **Proposed:** an eviction whose run would exceed the commands' SLO goes in batches over several journal entries, each within the budget | One entry always: a large eviction stops the shard's commands for its whole run |
+| D10 | How memory is measured | **Decided 2026-12-19:** the rows' encoded sizes kept by context and aggregate on every write and eviction, recounted at each snapshot, beside the Go heap | Heap profiles by type: costly, and they do not know the model's contexts and aggregates |
+| D11 | Where the forecasts are made | **Decided 2026-12-19:** in the shipped recording rules (`predict_linear` over the floor and the peak) | In the engine: a model of growth to maintain, not adjustable per environment |
+| D12 | What starts an eviction | **Decided 2026-12-19:** the interval, and also a memory threshold (`evict: {every: 24h, memory: 80%}`, an amount or a share of the limit; the kind's plan had the key, not built): the leader proposes an eviction when the accounted memory crosses it | The interval only: a surge between evictions runs the memory out |
+| D13 | The eviction's pause | **Decided 2026-12-19:** an eviction whose run would exceed the commands' SLO goes in batches over several journal entries, each within the budget | One entry always: a large eviction stops the shard's commands for its whole run |
 
 ## 10. The pilot
 

@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 4 (the former debugging tools, item 27; their monitoring and logging went to [plan 0048](0048-observability.md)). "Why did this happen?" answered from what the engine keeps, without production keys; the operator's and the developer's tools around it |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §8 as proposed; not started |
-| **Repositories** | `reasonr-compiler` (the VM's replay and stepping, the debug adapter, the LSP, the VS Code extension), `reasonr-engine` (the call journal, `reasonrd replay`, the operator's commands), `reasonr-postgres`, `reasonr-deploy` (the journal's archive on S3), the other engine kind's private repository (its journal and snapshots, by its own plan), the pilot, `reasonr-docs` |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §9 as proposed. Dead code (§6) added on the author's request the same day, its decisions D6–D9 proposals. Not started |
+| **Repositories** | `reasonr-compiler` (the VM's replay and stepping, the usage bits and their names, the debug adapter, the LSP, the VS Code extension), `reasonr-engine` (the call journal, `reasonrd replay`, the operator's commands, the usage table and its report), `reasonr-web`, `reasonr-mobile` (the screens and places reached), `reasonr-postgres`, `reasonr-deploy` (the journal's archive on S3), the other engine kind's private repository (its journal and snapshots, by its own plan), the pilot, `reasonr-docs` |
 
 ---
 
@@ -16,6 +16,7 @@
 1. **The flow of a past command:** which command made an event, with which arguments, on which state, by which version of the program — and replaying it to see why.
 2. **The operator's tools:** correcting an entity, a custom query, a command or a query sent as someone — today only through a model's own commands.
 3. **The developer's tools:** tests run and debugged from the editor, the LSP's knowledge reachable by agents, a debugger that steps through the model.
+4. **Dead code:** nothing says which commands, rules, screens or branches production never runs.
 
 ## 2. The call journal (stateless)
 
@@ -44,7 +45,31 @@ Fast and approximate: from the events and the call alone (no snapshot), the stat
 - **A debugger:** a Debug Adapter Protocol server in the compiler: breakpoints on a model's line, stepping through a test's command, the arena's values watched; the same over a replay of §3.
 - **The LSP for agents:** the compiler's semantic knowledge over MCP — the callers of a command, the effects of a unit, the invariants and the tests of an entity, what a change affects — as tools of `reasonr mcp --dev`.
 
-## 6. Stages
+## 6. Dead code: what production never used
+
+A model grows; what nobody uses any more stays, costs reading, tests and migrations, and nobody dares remove it. The engine records **which parts of the program ran** in an environment, without costing its commands anything measurable; after a month the report lists what never ran.
+
+- **What is recorded:** a bit per unit of the program, set the first time it runs. The units are:
+  - commands, queries, reactions (`on`), rules, timers, projections' handlers;
+  - the events a unit emitted and the errors a call raised;
+  - the screens opened and the places of an app reached (from the runtimes' counts of plan 0048);
+  - the values of an enum ever written;
+  - each arm of `if` and `match`, by the branch table of plan 0049's coverage.
+
+  No value, no caller and no count is recorded, only "it ran".
+- **The cost.** The VM checks the unit's bit and sets it the first time; after that it is one load and one branch, with no lock and no allocation. Every process keeps its bits in a table of its own per program. The bits are flushed hourly in the background, never on the command path, only those set since the last flush, OR-ed into a system table of the main store: `(program, tenant, day) → bits`. In the other engine kind the bits are set in its business-logic thread and the leader flushes them. `telemetry.usage: off` turns it off; it is on by default.
+- **Accumulated, then aggregated.** The daily rows are kept for the window (`telemetry.usage.window`, 30 days by default). Each night the days older than the window are merged into one row per month and deleted, so the table stays a few rows per program and tenant.
+- **Across releases.** A unit is identified by its declaration's qualified name (`Booking.Ride.Accept`, `Dispatch.offerTimeout`) and, for an arm, its ordinal within the declaration and the declaration's body hash. The bits of every program version that ran in the window are read through the programs in the artifact store (plan 0042) and merged by these names. A declaration whose body changed starts its arms afresh.
+- **The report:**
+  - `reasonrd usage report [--window 30d] [--tenant t] [--format json]` lists the units that **never ran in the whole window** on any process, any tenant or any version, by bounded context and file and line;
+  - a unit younger than the window is listed as "too young to tell", not as dead;
+  - a base unit is used if any tenant used it, and a tenant's extension is reported per tenant;
+  - a declaration marked `@rarely("the year-end closing")` is listed apart with its reason, not as dead.
+- **Where it is read:**
+  - the same report as an MCP tool of `reasonr mcp --dev`, so an agent proposes the removal with the tests and the migrations it affects;
+  - in the editor, `reasonr usage import report.json` greys the dead declarations and arms through the LSP, with "not used in production for 30 days".
+
+## 7. Stages
 
 | Stage | Content | Done when |
 |---|---|---|
@@ -53,12 +78,13 @@ Fast and approximate: from the events and the call alone (no snapshot), the stat
 | **G3** | The operator's tools: correct, query, call | A pilot ride corrected with its audit event; a dispatcher's query and command run as an operator |
 | **G4** | Tests in VS Code; the LSP for agents over MCP | A pilot test run and its failure shown in the editor; an agent asks the callers and the tests of `Ride.Complete` |
 | **G5** | The debugger (DAP) over tests and replays | A pilot test stepped through `Ride.Complete`, a replay stepped the same way |
+| **G6** | Dead code: the usage bits in the VM and both kinds, the hourly flush, the window and the monthly merge, the names across releases, `@rarely`, the report, its MCP tool and the editor's view | The VM's benchmark (plan 0002) and the pilot's p99 under load within 1% with the bits on, no allocation; after its window, the pilot's staging lists its never-used units, a deliberately unused command among them and none of the used ones |
 
-## 7. The pilot
+## 8. The pilot
 
-A wrong fare investigated end to end: the ride found by its `completed` event, the call replayed on the version of the day, the cause found in the rate card's change, the ride corrected by the operator with its reason; the same in the editor's debugger.
+A wrong fare investigated end to end: the ride found by its `completed` event, the call replayed on the version of the day, the cause found in the rate card's change, the ride corrected by the operator with its reason; the same in the editor's debugger. After a month, the pilot's dead code listed and the parts it confirms removed.
 
-## 8. Decisions (taken 2026-12-19)
+## 9. Decisions (taken 2026-12-19)
 
 | # | Question | Decision | Alternatives |
 |---|---|---|---|
@@ -67,15 +93,21 @@ A wrong fare investigated end to end: the ride found by its `completed` event, t
 | D3 | Replay without keys | **Opaque values, a stop at the first dependency** | Production keys in the debugging environment: refused |
 | D4 | Correcting an entity | **A system event `corrected`, forbidden per type by `@nocorrect`** | Direct row edits: the history stops being the truth |
 | D5 | The debugger | **DAP in the compiler**, used by VS Code and agents | A debugger of the engine process: the model's lines lost |
+| D6 | What dead code is measured on | **Proposed:** declarations, events, errors, screens, enum values and the arms of `if` and `match`, a bit each | Declarations only: a dead arm inside a used command stays unseen |
+| D7 | Where the bits are kept | **Proposed:** a system table of the main store, OR-ed hourly, days merged into months past the window | Prometheus counters: a series per unit, and months of retention; the analytics store: heavier, and not every environment has one |
+| D8 | The window | **Proposed:** 30 days by default, set per environment; `@rarely` for what runs rarer by design | A fixed month: a yearly procedure would always be reported dead |
+| D9 | On by default | **Proposed:** on, `telemetry.usage: off` to turn it off | Off by default: the month of evidence is missing when someone asks |
 
-## 9. Risks
+## 10. Risks
 
 | Risk | Answer |
 |---|---|
 | The journal doubles the event store's size | Arguments only (the state is folded), compressed, a retention |
 | A replay differs because of a nondeterministic input not journaled | Every input of a unit is journaled by construction (the clock, `prepare`, the external answers, the identifiers' randomness seeded per unit); a difference is reported, never hidden |
 | The operator's correction is abused | A permission of its own, audited, forbidden per type |
+| The usage bits cost the command path | Set once per unit, then one load and branch; flushed in the background; G6's criterion measures it on the VM's benchmark and the pilot's p99 |
+| Something rare is reported dead and removed | "Too young" for units newer than the window, `@rarely` with its reason, and the removal stays a person's decision with its tests |
 
-## 10. Progress
+## 11. Progress
 
 Not started.
