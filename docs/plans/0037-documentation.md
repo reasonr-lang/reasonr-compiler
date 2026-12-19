@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Basis** | [Roadmap](../roadmap.md), item 14. The author's requirements of 2026-12-09:<ul><li>the language specification;</li><li>every feature of the language and the engine described;</li><li>why each decision was made;</li><li>English and Russian, in separate repositories, private for now;</li><li>every standard module;</li><li>the pilot's own documentation, in English only: the domain in brief, the language's features in depth.</li></ul> |
+| **Basis** | [Roadmap](../roadmap.md), item 14. The author's requirements of 2026-12-09:<ul><li>the language specification;</li><li>every feature of the language and the engine described;</li><li>why each decision was made;</li><li>English, and translations in separate repositories, private for now;</li><li>every standard module;</li><li>the pilot's own documentation, in English only: the domain in brief, the language's features in depth.</li></ul> |
 | **Status** | W0-W6 done 2026-12-10, W7 partly: [progress](0037-documentation-progress.md); the decisions of §6 taken as recommended |
-| **Repositories** | `reasonr-docs` (English), `reasonr-docs-ru` (Russian), `pilot-docs` (the pilot, English); all private |
+| **Repositories** | `reasonr-docs` (English), a repository per translation, `pilot-docs` (the pilot, English); all private |
 
 ---
 
@@ -25,7 +25,7 @@ The plan turns these sources into documentation. It writes no new design: where 
 
 ## 2. The framework documentation
 
-One structure in both languages. **The English repository is the source**, and the Russian one follows it page by page.
+One structure in every language. **The English repository is the source**, and a translation follows it page by page.
 
 | Part | Contents | Built from |
 |---|---|---|
@@ -50,11 +50,11 @@ Every page of the language and engine parts has the same shape:
 
 **Every code sample is checked.** A ReasonR sample compiles with the released `reasonr`, and a sample marked as a test passes with `reasonrd test`; shell commands with a marked output are run. CI fails on a broken sample, as the compiler's `TestRFCSync` does for the RFC today.
 
-## 3. Russian
+## 3. Translations
 
-- **Two repositories,** the author's requirement: `reasonr-docs-ru` mirrors the structure of `reasonr-docs`.
-- **Each Russian page names the English commit it translates.** CI lists the pages whose English source changed since then, and a release lists the stale pages.
-- **A glossary** fixes the terms once: bounded context, unit of work, aggregate, actor, projection and so on. The Russian pages use only its terms, and a check finds terms outside it.
+- **A repository per language,** the author's requirement: it mirrors the structure of `reasonr-docs`.
+- **Each translated page names the English commit it translates.** CI lists the pages whose English source changed since then, and a release lists the stale pages.
+- **A glossary** fixes the terms once: bounded context, unit of work, aggregate, actor, projection and so on. The translated pages use only its terms, and a check finds terms outside it.
 - An agent drafts the translation, and a person reviews it. The code samples are the English ones: identifiers stay in English.
 
 ## 4. The pilot's documentation
@@ -68,7 +68,7 @@ The legacy system the pilot replaced is not named.
 
 ## 5. Process
 
-- **A release is done when its documentation is.** The release (its order is in plan 0020 §3) gets a step: the English pages of every changed feature are updated, the generated references are regenerated, and the stale Russian pages are listed.
+- **A release is done when its documentation is.** The release (its order is in plan 0020 §3) gets a step: the English pages of every changed feature are updated, the generated references are regenerated, and the stale translated pages are listed.
 - **Each version has its documentation:** a tag `vX.Y.Z` in the docs repositories with every framework release; `main` is the latest release plus what is coming.
 - **The skills point to the documentation** instead of repeating it, so an agent and a person read the same text.
 
@@ -78,7 +78,7 @@ The legacy system the pilot replaced is not named.
 |---|---|---|---|
 | D1 | How the documentation is read while the repositories are private | **Markdown rendered by GitHub**, with a table of contents per part. A site comes when the documentation becomes public | A static site (Astro Starlight, MkDocs Material) hosted privately: it needs hosting with sign-in |
 | D2 | Where the specification lives | The RFC stays in the compiler as the normative source the compiler checks; the docs repositories take a copy at each release | **Decided 2026-12-10: the RFC moves into `reasonr-docs`**, a file per section; the compiler keeps the example models, against which the documentation checks the RFC's blocks |
-| D3 | The Russian translation | **An agent drafts it, a person reviews it,** through the glossary | Written by people only |
+| D3 | The translation | **An agent drafts it, a person reviews it,** through the glossary | Written by people only |
 | D4 | The pilot's documentation | **Its own repository `pilot-docs`** | `pilot-model/docs` |
 | D5 | The decisions' part | **Written from the plans once, then kept by the plans:** a new plan's decisions go into part 7 with its stage | Links to the plans only |
 
@@ -86,12 +86,12 @@ The legacy system the pilot replaced is not named.
 
 | Stage | Result | Done when |
 |---|---|---|
-| **W0. Repositories** | `reasonr-docs`, `reasonr-docs-ru` and `pilot-docs`, private; the structure of §2; CI: links, the samples' check, the Russian pages' freshness, the glossary | An empty page in each part passes CI |
+| **W0. Repositories** | `reasonr-docs`, its translation and `pilot-docs`, private; the structure of §2; CI: links, the samples' check, the translated pages' freshness, the glossary | An empty page in each part passes CI |
 | **W1. The language** | Parts 1, 2 and 6 in English; the diagnostics list | Every RFC section is linked from a page of part 2; every sample compiles |
 | **W2. The engine and the tools** | Parts 3 and 4; the generated references | Every `engine.yaml` key and every command flag has its generated reference |
 | **W3. The modules** | Part 5, every standard module | Each module's README links its page, and its configuration is described there |
 | **W4. Why** | Part 7 from the plans 0001–0036 | Every decision of a plan is in part 7, and every feature page links its own |
-| **W5. Russian** | `reasonr-docs-ru` for W1–W4 | No stale page; the glossary check passes |
+| **W5. The translation** | The translation of W1–W4 | No stale page; the glossary check passes |
 | **W6. The pilot** | `pilot-docs` | Every language feature the pilot uses has its page with the pilot's code |
 | **W7. Into the releases** | The release step of §5, the version tags, the skills pointing to the docs | The next release (0.7.x) ships with its documentation |
 

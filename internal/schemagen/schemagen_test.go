@@ -127,7 +127,7 @@ func TestBlind(t *testing.T) {
 // in one line with a capital letter; a group without one has none.
 func TestGroupTitles(t *testing.T) {
 	s := schemaOf(t, filepath.Join("testdata", "grouptitles", "src"), "")
-	if g := s.PermissionGroup("DealsWrite"); g == nil || g.Title != "Читать и вести сделки: свойства и названия" {
+	if g := s.PermissionGroup("DealsWrite"); g == nil || g.Title != "Ändern und führen: Geschäfte und Namen" {
 		t.Fatalf("DealsWrite: %+v", g)
 	}
 	if g := s.PermissionGroup("Bare"); g == nil || g.Title != "" {

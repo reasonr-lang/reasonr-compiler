@@ -4,7 +4,7 @@
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), item 14, after [plan 0037](0037-documentation.md). The author's request of 2026-12-10: analysts and product managers become product engineers; the documentation of plan 0037 suits programmers, but for them it is "a nightmare". They need a simple guide built on examples, from the simple to the complex, that explains every feature of the language with its limits and their reasons; and the way of working: who answers for what, the order of steps, what happens when the platform, an integration or a new interface element is needed. The author also asked whether agents need documentation of their own |
 | **Status** | Approved 2026-12-10: the decisions of §8 as recommended, but G6 (no playground); [progress](0039-guide-process-agents-progress.md) |
-| **Repositories** | `reasonr-docs`, `reasonr-docs-ru` (plan 0037); the compiler for `reasonr docs` (§7) |
+| **Repositories** | `reasonr-docs` and its translation (plan 0037); the compiler for `reasonr docs` (§7) |
 
 ---
 
@@ -198,7 +198,7 @@ Pages 4–6 answer the open questions of RFC [§37.2](https://github.com/tycheg/
 
 - The guide is part 8 of `reasonr-docs` (decision G1), with its own entry page. `doccheck` checks it as every page: links, samples, exercises (`rr test`), the running example (`examples/clinic`, built and tested).
 - A lesson links the engineering page of its feature, and each feature page of part 2 links its lesson back, so a reader goes deeper in one click and the check finds a feature without a lesson.
-- The Russian follows as in plan 0037: a page per page, the glossary, the freshness marks.
+- The translation follows as in plan 0037: a page per page, the glossary, the freshness marks.
 
 ## 7. The documentation for agents
 
@@ -222,9 +222,9 @@ Most of it exists: the cheat sheet, `AGENTS.md`, the skills, `reasonr check --fo
 
 | # | Question | Recommendation | Alternative |
 |---|---|---|---|
-| G1 | Where the guide lives | **Part 8 of `reasonr-docs` and `reasonr-docs-ru`, with its own entry page**: one checker, one release, one translation process, and links both ways | Repositories of its own (`reasonr-guide`, `-ru`): a separate entry, but the tools and the links duplicated |
+| G1 | Where the guide lives | **Part 8 of `reasonr-docs` and of its translation, with its own entry page**: one checker, one release, one translation process, and links both ways | Repositories of its own (`reasonr-guide` and a translation): a separate entry, but the tools and the links duplicated |
 | G2 | The running example | **A clinic**: everyone knows it, and it needs every feature (§3) | The taxi of the specification: one example everywhere, but complex from the first lesson and tied to the pilot |
-| G3 | Which language is the source | **English, as for the rest**; the Russian follows at once, since the first readers are Russian-speaking | Russian first for the guide: faster for the first readers, but the freshness check runs the other way |
+| G3 | Which language is the source | **English, as for the rest**; the translation follows at once | The translation first for the guide: faster for its readers, but the freshness check runs the other way |
 | G4 | The documentation for agents | **Generated from the guide and the engineering documentation, embedded in the compiler (`reasonr docs`)** | A third hand-written documentation: it would drift from the other two |
 | G5 | Is the pack for agents public | **Yes, inside the open compiler**: it holds the cheat sheet and the recipes, which are about the open language; nothing of the private modules | Private until the documentation is public: then agents outside cannot use it |
 | G6 | A playground in the browser | Later, with the public site (D1 of plan 0037): the compiler in WebAssembly, the lesson's exercise checked in the page | **Decided 2026-12-10: not needed**; the reader runs `reasonr` and `reasonrd` |
@@ -241,6 +241,6 @@ Most of it exists: the cheat sheet, `AGENTS.md`, the skills, `reasonr check --fo
 | **R4. The interface, the outside world, growth, quality** | Parts 5–8 | The clinic is complete in `examples/clinic` and its tests pass on `memory`, `api` and `web` |
 | **R5. The appendices** | A–E | Every feature page of part 2 has its lesson, and appendix A covers every task of both documentations |
 | **R6. For agents** | §7: the recipes, the pack, `reasonr docs`, the skills linked, the evaluations | The pass rate of the evaluations is measured on a release |
-| **R7. Russian** | Each stage in `reasonr-docs-ru` as it is done | No stale page |
+| **R7. The translation** | Each stage translated as it is done | No stale page |
 
 R1 comes first because the way of working is needed by every team now, before the rest of the guide.

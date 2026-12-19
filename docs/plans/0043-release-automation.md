@@ -76,7 +76,7 @@ The order of the tags is the graph of `needs`; the pins are the edges made concr
 | `plan` | per repository: the commits since its last tag, the branches to merge, the pins to move, the artifacts to publish; the release notes drafted from the commits and the plans' progress | every branch named merges cleanly; every repository's `main` is green |
 | `prepare` | a `release-X.Y.Z` branch per repository with the merges and the pins moved | the forbidden words in every public repository's files, commit messages and branch names; each repository's CI targets, the service-backed tests included (PostgreSQL, MongoDB, Kafka in containers) |
 | `run` | in the graph's order: merge, tag, wait, publish | a module is served by the Go proxy (`proxy.golang.org/<module>/@v/<version>.info`) before any dependant builds; an npm version is visible in the registry before the web builds use it; a GitHub release's binaries exist before the private kind's release builds |
-| `docs` | the documentation's pins moved, its references regenerated from the released tools, its checks run; the Russian markers' report | `doccheck` and `refgen -check` with no problem |
+| `docs` | the documentation's pins moved, its references regenerated from the released tools, its checks run; the translation markers' report | `doccheck` and `refgen -check` with no problem |
 | `verify` | from a clean machine: `go install` of each command at the version, `reasonr new` of both layouts and `make check` in each part, the official image's smoke test, the pilot's matrix | all green |
 | `finish` | the release's table in the pilot's progress, the merged branches deleted, the next version's pins prepared | — |
 

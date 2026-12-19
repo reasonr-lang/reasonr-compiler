@@ -4,7 +4,7 @@
 |---|---|
 | **Basis** | The author's review of the guide (plan 0039), 2026-12-11: product engineers who come from analysis will struggle with the terminal, so `reasonr`, `reasonrd` and a platform's own engine need an MCP server, its connection must be described, and every lesson of the guide must show the MCP way first, with a link to the terminal way; MCP descriptions in comments are a bad idea, they should be annotations; `@personal` should become `@sensitive`, because a field may hold a token, not only personal data |
 | **Status** | Done 2026-12-11 (unreleased, for 0.7.4): the decisions as recommended but M6, the `pii` commands renamed; progress in [0040-tools-mcp-annotations-progress.md](0040-tools-mcp-annotations-progress.md) |
-| **Repositories** | `reasonr-compiler`, `reasonr-engine`, `reasonr-docs`, `reasonr-docs-ru`, `reasonr-skills`, `pilot-model`, `pilot-docs`, `reasonr-auth`, `reasonr-dist`, the private engine kind |
+| **Repositories** | `reasonr-compiler`, `reasonr-engine`, `reasonr-docs` and its translation, `reasonr-skills`, `pilot-model`, `pilot-docs`, `reasonr-auth`, `reasonr-dist`, the private engine kind |
 
 ---
 
@@ -80,8 +80,8 @@ The compiler warns (a new W code) about a public command or query an agent can r
 
 | Stage | What | Repositories |
 |---|---|---|
-| T1 | `@sensitive`: the compiler, the LSP, the grammar's sample; the clinic, the pilot's model, the documentation, the skills | compiler, docs, docs-ru, pilot-model, skills |
+| T1 | `@sensitive`: the compiler, the LSP, the grammar's sample; the clinic, the pilot's model, the documentation, the skills | compiler, docs, pilot-model, skills |
 | T2 | `@mcp`: the annotation, the schema's descriptions, the warning and its fix; the engine's `tools/list`; the clinic and the pilot annotated | compiler, engine, docs, pilot-model |
 | T3 | `reasonrd mcp --dev`: the compiler's exports, the tools, their tests over stdio | compiler, engine |
-| T4 | The guide by MCP: the tools page, 0.3, every lesson, the checker's rule; Russian | docs, docs-ru |
+| T4 | The guide by MCP: the tools page, 0.3, every lesson, the checker's rule; the translation | docs |
 | T5 | Released with 0.7.4 | all |

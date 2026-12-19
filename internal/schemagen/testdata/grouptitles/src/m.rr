@@ -21,8 +21,8 @@ aggregate Deal
   event renamed(to string)
     title = to
 
-## читать и вести сделки:
-## свойства и названия
+## ändern und führen:
+## Geschäfte und Namen
 permissions(DealsWrite, [Deal.Rename])
 
 permissions(Bare, [Deal.Rename])
