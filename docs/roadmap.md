@@ -57,7 +57,7 @@ Restructured on 2026-12-17: what is done went to §1; what is left is grouped by
 6. **Apps: languages, brands and the desktop** — [plan 0053](plans/0053-apps.md), *approved 2026-12-19*. The languages of a model's texts and formats on the web and the phone (the runtime speaks English, German and more already), a brand's theme per tenant and app, the platform UI's remaining parts, and a desktop app from the same runtime. Former items 21, 22, 24 and 45.
 7. **Sensitive data and external models** — [plan 0054](plans/0054-local-model.md), *draft*. Free text sent to an external model or API — the assistant's, the agents', an integration's — checked and masked by a local model first, so a sensitive value the model did not mark never leaves. Former item 23.
 8. **Software factory** — [plan 0038](plans/0038-software-factory.md), *draft of 2026-12-09*. Agents build and change ReasonR applications from requirements to production; spec-driven development on OpenSpec; the migration factory. Former item 25.
-9. **Compiling to Go** — [plan 0055](plans/0055-compiling-to-go.md), *draft*. A model compiled to Go and linked into the engine, its units of work equal to the interpreter's on every test. Former item 26.
+9. **Compiling to Go** — [plan 0055](plans/0055-compiling-to-go.md), *approved 2026-12-19*. A model compiled to Go and linked into the engine, its units of work equal to the interpreter's on every test. Former item 26.
 10. **Feature flags of the framework** — [plan 0056](plans/0056-framework-flags.md), *draft*. Flags in the compiler, the engine, the kinds and the adapters, set at build or at run time, and API diff checks of the public packages, so a breaking change in one repository does not stop the others. Former item 35.
 
 ---

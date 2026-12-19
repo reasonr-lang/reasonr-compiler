@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 9 (the former item 26; the RFC's former stage 10). A model compiled to Go and linked into the engine, for the models whose commands are bound by the interpreter rather than the store. The criterion: units of work equal to the interpreter's on every test |
-| **Status** | Draft 2026-12-17; the decisions of §6 are proposals for the author. Stage G0 may show that it is not worth building yet |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed; not started. Stage G0 may show that it is not worth building yet |
 | **Repositories** | `reasonr-compiler` (the Go backend, the differential runner), `reasonr-engine` (loading a compiled program as a plugin), `reasonr-build` (linking it), the other engine kind (its processor runs the same interface), the pilot |
 
 ---
@@ -44,9 +44,9 @@ Its model compiled and run in staging, every test equal on both, its latency and
 | The gain is small (commands bound by the store) | G0 measures first; the plan stops there if so |
 | A compiled program cannot change in place | It is chosen per tenant; a tenant that needs in-place changes keeps the interpreter |
 
-## 6. Decisions (proposed)
+## 6. Decisions (taken 2026-12-19)
 
-| # | Question | Proposal | Alternatives |
+| # | Question | Decision | Alternatives |
 |---|---|---|---|
 | D1 | Go source or a JIT | **Generated Go source, linked** | A JIT in the VM: complex, platform-specific |
 | D2 | The interpreter | **Stays the reference and the default** | Replaced: loses in-place changes and extensions at run time |
