@@ -44,3 +44,22 @@ aggregate Patient
 
   @text
   index byName(name)  # want "E1241"
+
+## A text index over several string fields searches them as one text
+## (plan 0049); a key that is not a string is E1242.
+aggregate Visitor
+  id uuid
+  person string
+  phone string?
+  visits int
+
+  @text
+  index lookup(person, phone)
+
+  @text
+  index byVisits(person, visits)  # want "E1242"
+
+  query(clerk) Find(term string?) list<Visitor>
+    return [Visitor]
+      .where(lookup.matches(term))
+      .limit(10)

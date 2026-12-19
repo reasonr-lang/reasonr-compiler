@@ -276,7 +276,7 @@ func decompose(pass *Pass, x ast.Expr, out *[]cond) bool {
 		}
 		return addCond(pass, e, e.X, op, nil, out)
 	case *ast.CallExpr:
-		if ix := pass.Info.TextMatches[e]; ix != nil && len(ix.Node.Keys) == 1 {
+		if ix := pass.Info.TextMatches[e]; ix != nil && len(ix.Node.Keys) > 0 {
 			key := ix.Node.Keys[0].Path
 			*out = append(*out, cond{path: key.String(), op: token.EQ, node: e, value: e.Args.Args[0].Value, optional: true, match: true})
 			return true

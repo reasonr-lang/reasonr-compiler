@@ -554,6 +554,9 @@ var (
 	E1241 = errorSpec("E1241",
 		"sensitive field in a text index",
 		"field %s is sensitive: it is searched only by blind equality, so it is not in a text index")
+	E1242 = errorSpec("E1242",
+		"text index over a field that is not a string",
+		"field %s is %s: a text index searches the words of string fields")
 	E1231 = errorSpec("E1231",
 		"invalid prepare",
 		"%s")
