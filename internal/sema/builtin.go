@@ -408,6 +408,10 @@ var historyFields = map[string]types.Type{
 	"text": tString, // the event's @title with its arguments, or its name in words
 	"at":   tTimestamp,
 	"args": &types.Map{Key: tString, Elem: tString},
+	// by is who made the event's unit of work (plan 0049): an actor
+	// (Context.Type:id), a role (role admin), an external system's answer
+	// (system Stripe), a timer; "" for an event recorded before it was kept.
+	"by": tString,
 }
 
 // history(id, pageReq) is a page of the events of an aggregate, newest first,

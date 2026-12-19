@@ -60,6 +60,8 @@ func (r *run) history(owner model.TypeRef, s *bytecode.Site, regs []model.Value)
 				a.Push(a.String(eventText(r.m.schema.Type(owner), e)))
 			case "at":
 				a.Push(model.Timestamp(e.At))
+			case "by":
+				a.Push(a.String(e.By))
 			case "args":
 				m := a.Mark()
 				for _, arg := range e.Args {
