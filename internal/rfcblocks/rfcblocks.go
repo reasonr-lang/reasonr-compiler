@@ -229,9 +229,12 @@ func writeExamples() (string, error) {
 	// directory) and the layout version: bump it when writeExamples changes.
 	h.Write([]byte(source() + layout))
 	dir := filepath.Join(os.TempDir(), "reasonr-examples-"+hex.EncodeToString(h.Sum(nil)[:8]))
-	if _, err := os.Stat(dir); err == nil {
+	// The system's cleaning of its temporary directory deletes old files and
+	// may leave the directories: a directory without every file is written again.
+	if complete(dir, keys) {
 		return dir, nil
 	}
+	os.RemoveAll(dir)
 	tmp, err := os.MkdirTemp(os.TempDir(), "reasonr-examples-")
 	if err != nil {
 		return "", err
@@ -256,6 +259,19 @@ func writeExamples() (string, error) {
 		}
 	}
 	return dir, nil
+}
+
+// complete reports whether dir holds every example file of keys.
+func complete(dir string, keys []string) bool {
+	if _, err := os.Stat(dir); err != nil {
+		return false
+	}
+	for _, k := range keys {
+		if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(k))); err != nil {
+			return false
+		}
+	}
+	return true
 }
 
 // projectFiles copies reasonr.yaml and reasonr.lock of compiler/examples

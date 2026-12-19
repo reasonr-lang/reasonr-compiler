@@ -15,6 +15,7 @@ import (
 	"github.com/tycheg/reasonr-compiler/internal/module"
 	"github.com/tycheg/reasonr-compiler/internal/parser"
 	"github.com/tycheg/reasonr-compiler/internal/pipeline"
+	"github.com/tycheg/reasonr-compiler/internal/schemagen"
 	"github.com/tycheg/reasonr-compiler/internal/source"
 )
 
@@ -25,6 +26,7 @@ func checkCmd(args []string, stdout, stderr io.Writer) int {
 	format := fl.String("format", "text", "output format: text or json")
 	ext := fl.String("extension", "", "check only the model with an extension (the base model and extensions/<name>/), or base for the base one only; all by default")
 	againstPath := fl.String("against", "", "compare the model with the schema of a previous version (reasonr build --dump-schema)")
+	sloList := fl.Bool("slo", false, "list the public commands and queries without an objective (@slo): the environment's default applies to them")
 	var againstUI []releaseUI
 	fl.Func("against-ui", "compare the model's primitives with a previous release's UI (reasonr build --dump-ui), whose apps phones still run (compiler plan 0046); repeated for each release, the file's name naming it", func(path string) error {
 		data, err := os.ReadFile(path)
@@ -109,6 +111,9 @@ func checkCmd(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	diag.Sort(all)
+	if *sloList && !diag.HasErrors(all) {
+		return listSLO(paths, *ext, *format, stdout, stderr)
+	}
 
 	var err error
 	if *format == "json" {
@@ -184,4 +189,45 @@ func dedupe(list []*diag.Diagnostic) []*diag.Diagnostic {
 		}
 	}
 	return out
+}
+
+// listSLO prints the public commands and queries without @slo (compiler
+// plan 0048, §6): the alerts of the environment's default watch them.
+func listSLO(paths []string, ext, format string, stdout, stderr io.Writer) int {
+	type call struct {
+		Method string `json:"method"`
+		Kind   string `json:"kind"`
+	}
+	var missing []call
+	total := 0
+	for _, path := range paths {
+		m, code := loadModel(path, ext, false, stderr)
+		if m == nil {
+			return code
+		}
+		s := schemagen.Generate(m.Program, m.Info)
+		for i := range s.Types {
+			ti := &s.Types[i]
+			for j := range ti.Methods {
+				mi := &ti.Methods[j]
+				if !mi.Public || mi.Generated || mi.Kind != model.MethodCommand && mi.Kind != model.MethodQuery {
+					continue
+				}
+				total++
+				if len(mi.SLO) == 0 {
+					missing = append(missing, call{ti.Name + "." + mi.Name, mi.Kind.String()})
+				}
+			}
+		}
+	}
+	if format == "json" {
+		data, _ := json.MarshalIndent(map[string]any{"calls": total, "withoutSLO": missing}, "", "  ")
+		_, _ = stdout.Write(append(data, '\n'))
+		return 0
+	}
+	fmt.Fprintf(stdout, "%d of %d public commands and queries have no @slo (the environment's default applies):\n", len(missing), total)
+	for _, c := range missing {
+		fmt.Fprintf(stdout, "  %s %s\n", c.Kind, c.Method)
+	}
+	return 0
 }

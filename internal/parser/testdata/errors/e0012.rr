@@ -1,4 +1,10 @@
 aggregate A
+  @slo(p90: 10ms)       # want "E0012"
+  command s1()
+    ok()
+  @slo(p99: 10)         # want "E0012"
+  query s2() int
+    return 1
   command c(x int)
     if x >              # want "E0012"
       ok()

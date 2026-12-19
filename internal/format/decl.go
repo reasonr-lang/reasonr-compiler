@@ -200,6 +200,9 @@ func (p *printer) member(m ast.Member) doc {
 			anns = cat(anns, text("@was("), p.ident(m.Was), text(")"), hardline)
 		}
 		anns = cat(anns, p.title(m.Title), p.mcp(m.MCP, hardline))
+		if m.SLO != nil {
+			anns = cat(anns, text("@slo"), p.markArgs(m.SLO.Args), hardline)
+		}
 		head := cat(anns, text("command"), p.access(m.Access), text(" "), p.ident(m.Name), p.params(m.Params))
 		return cat(head, p.trailing(m.Params.End()), p.stmts(m.Body))
 	case *ast.NativeFunc:
@@ -236,6 +239,9 @@ func (p *printer) member(m ast.Member) doc {
 			anns = cat(anns, text("@was("), p.ident(m.Was), text(")"), hardline)
 		}
 		anns = cat(anns, p.mcp(m.MCP, hardline))
+		if m.SLO != nil {
+			anns = cat(anns, text("@slo"), p.markArgs(m.SLO.Args), hardline)
+		}
 		head := cat(anns, text("query"), p.access(m.Access), text(" "), p.ident(m.Name), p.params(m.Params),
 			text(" "), p.typ(m.Result))
 		if m.Body == nil {

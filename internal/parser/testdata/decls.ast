@@ -121,6 +121,16 @@ File
                   - self
                   - support
               Name: Forget
+              SLO: Annotation
+                Name: slo
+                Args: ArgList
+                  Args:
+                    - Arg
+                        Name: p95
+                        Value: BasicLit DURATION 5ms
+                    - Arg
+                        Name: p99
+                        Value: BasicLit DURATION 20ms
               Params: ParamList
               Body: Block
                 List:
@@ -167,6 +177,13 @@ File
                       Name: currentStatus
                       Type: NamedType OrderStatus
           - QueryDecl
+              SLO: Annotation
+                Name: slo
+                Args: ArgList
+                  Args:
+                    - Arg
+                        Name: p99
+                        Value: BasicLit DURATION 100ms
               Access: AccessList
                 Names:
                   - Customer

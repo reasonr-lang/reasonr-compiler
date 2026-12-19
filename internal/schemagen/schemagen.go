@@ -471,6 +471,7 @@ func (g *gen) methods(d *types.Decl) []model.MethodInfo {
 		case *ast.CommandDecl:
 			mi.Access = g.access(n.Access, mi.Public)
 			mi.Create = n.Create.IsValid()
+			mi.SLO = slo(n.SLO)
 			if mi.Public {
 				mi.Doc = n.Doc.Text()
 				mi.MCP, mi.MCPHidden = n.MCP.Description(), n.MCP.IsHidden()
@@ -486,6 +487,7 @@ func (g *gen) methods(d *types.Decl) []model.MethodInfo {
 			}
 		case *ast.QueryDecl:
 			mi.Access = g.access(n.Access, mi.Public)
+			mi.SLO = slo(n.SLO)
 			if n.Cache != nil && n.Cache.Args != nil && len(n.Cache.Args.Args) == 1 {
 				if lit, ok := n.Cache.Args.Args[0].Value.(*ast.BasicLit); ok {
 					if ns, ok := ir.ParseDuration(lit.Raw); ok {
@@ -666,6 +668,23 @@ func (g *gen) rollups(s *model.Schema) []model.RollupInfo {
 			info.Measures = append(info.Measures, ms)
 		}
 		out = append(out, info)
+	}
+	return out
+}
+
+// slo is the objective of @slo(p99: 10ms) by percentile (compiler plan
+// 0048, §6); nil without one.
+func slo(ann *ast.Annotation) map[string]time.Duration {
+	if ann == nil || ann.Args == nil {
+		return nil
+	}
+	out := map[string]time.Duration{}
+	for _, a := range ann.Args.Args {
+		if lit, ok := a.Value.(*ast.BasicLit); ok && a.Name != nil {
+			if ns, ok := ir.ParseDuration(lit.Raw); ok {
+				out[a.Name.Name] = time.Duration(ns)
+			}
+		}
 	}
 	return out
 }

@@ -22,6 +22,7 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 | `@mcp("…")`, `@mcp(hidden)` | public commands, queries and their parameters: the description for an agent, or kept from agents (§31.3.2) |
 | `@sorts(name: [keys], …)` | a query: the orders a caller picks |
 | `@cache(1h)` | an external query |
+| `@slo(p99: 10ms)` | a command or a query: its objective by percentile (p50, p80, p95, p99); its alert fires over it, `reasonr check --slo` lists the calls without one (plan 0048) |
 | `@was(old)` | a renamed published name (§31.3.1) |
 | `@default` | a scope applied to every caller |
 | `@configurable` | an actor whose permissions are data |

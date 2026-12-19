@@ -61,8 +61,10 @@ type CommandDecl struct {
 	When *Annotation
 	// Title is @title("…"): the call as people read it, its parameters in
 	// braces; a *BasicLit or an *InterpString, nil when none.
-	Title  Expr
-	MCP    *MCP // @mcp("…") or @mcp(hidden), or nil
+	Title Expr
+	MCP   *MCP // @mcp("…") or @mcp(hidden), or nil
+	// SLO is @slo(p99: 10ms): the call's objective (compiler plan 0048, §6), or nil.
+	SLO    *Annotation
 	Params *ParamList
 	Body   *Block
 }
@@ -103,6 +105,8 @@ type ErrorDecl struct {
 type QueryDecl struct {
 	AnnPos source.Pos // the first annotation above it, or NoPos
 	Doc    *CommentGroup
+	// SLO is @slo(p99: 100ms): the query's objective (compiler plan 0048, §6), or nil.
+	SLO    *Annotation
 	Query  source.Pos
 	Access *AccessList // or nil
 	Name   *Ident

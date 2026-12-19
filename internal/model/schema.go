@@ -630,6 +630,10 @@ type MethodInfo struct {
 	// Cache, for an external query (plan 0026), is how long the engine
 	// keeps an answer per tenant and arguments (@cache); 0 — not cached.
 	Cache time.Duration `json:"cache,omitempty"`
+	// SLO is the objective of a command or a query by percentile, @slo(p99:
+	// 10ms) (compiler plan 0048, §6): its alert fires when the percentile is
+	// over it; nil — the environment's default for its kind of call.
+	SLO map[string]time.Duration `json:"slo,omitempty"`
 	// Reads is the read set of a query (plan 0027): the stored types it
 	// reads, by full name, so a live screen rereads only on their changes
 	// and the engine drops cached grants and scopes (plan 0029).

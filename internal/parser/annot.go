@@ -100,7 +100,7 @@ func (a *annotations) take(name string) *ast.Annotation {
 // language are the annotations of the language: misplaced, they are
 // E0023, never the semantic marks of a type or an index.
 var language = map[string]bool{
-	"auto": true, "cache": true, "configurable": true, "create": true, "default": true, "feature": true, "invariant": true, "language": true, "lesson": true,
+	"auto": true, "cache": true, "configurable": true, "slo": true, "create": true, "default": true, "feature": true, "invariant": true, "language": true, "lesson": true,
 	"mcp": true, "personal": true, "platforms": true, "sensitive": true, "sorts": true, "text": true, "title": true, "unique": true, "was": true, "when": true,
 }
 
@@ -234,6 +234,42 @@ func (p *parser) mcpOf(anns *annotations) *ast.MCP {
 	}
 	p.error(source.Range{Start: ann.Pos(), End: ann.End()}, diag.E0012, wantMCP, "@mcp")
 	return nil
+}
+
+// sloOf takes @slo(p99: 10ms): percentiles p50, p80, p95 and p99, each
+// at most once, by duration literals; anything else is E0012.
+func (p *parser) sloOf(anns *annotations) *ast.Annotation {
+	ann := anns.take("slo")
+	if ann == nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	ok := ann.Args != nil && len(ann.Args.Args) > 0
+	for _, a := range argsOf(ann) {
+		lit, isLit := a.Value.(*ast.BasicLit)
+		if a.Name == nil || seen[a.Name.Name] || !isLit || lit.Kind != token.DURATION {
+			ok = false
+			break
+		}
+		switch a.Name.Name {
+		case "p50", "p80", "p95", "p99":
+			seen[a.Name.Name] = true
+		default:
+			ok = false
+		}
+	}
+	if !ok {
+		p.error(source.Range{Start: ann.Pos(), End: ann.End()}, diag.E0012, wantSLO, "@slo")
+		return nil
+	}
+	return ann
+}
+
+func argsOf(ann *ast.Annotation) []*ast.Arg {
+	if ann.Args == nil {
+		return nil
+	}
+	return ann.Args.Args
 }
 
 // exprPath turns a name or a chain of selectors into a path, or nil.
