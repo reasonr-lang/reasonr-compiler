@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 10 (the former item 35). The framework's repositories release together under one version (plan 0043); a breaking change in one — a port's method, a bytecode instruction, a store's table — must not stop the others' work until all are ready. The contracts it guards are [plan 0021](0021-contracts.md)'s |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed; not started |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed. F1–F3 built 2026-12-20, unreleased (§7); the flag turned on in the next release is left to it |
 | **Repositories** | every Go repository of the framework (`reasonr-compiler`, `reasonr-engine` and its `port`, the kinds, the adapters, `reasonr-dist`), `reasonr-web` and `reasonr-mobile` (their packages' public API), `reasonr-release` (the checks before a release) |
 
 ---
@@ -53,4 +53,12 @@ The pilot runs on a release whose new store method was shipped switched off one 
 
 ## 7. Progress
 
-Not started.
+Built 2026-12-20, nothing released: branches `framework-flags` of the compiler, the engine, the PostgreSQL, MongoDB, ClickHouse, Kafka, Vault and stateless repositories, `reasonr-web`, `reasonr-mobile`, `reasonr-auth`, `pilot-geo`, `reasonr-dist` and `reasonr-release`.
+
+| Stage | Done | Shown |
+|---|---|---|
+| F1 | `reasonr-engine/port/flags`: a flag declared once (`Name`, `Owner`, `Doc`, `Since`, `On`, `Remove`), on by default from `On`; `framework.flags` in `engine.yaml`, `REASONR_FLAGS` after it; a name the binary lacks reported, not refused; `reasonrd flags [--config] [--format json] [--flipped]`. `porttest.RunStore` runs every suite at the defaults and once more with each flag set the other way (`porttest.EachFlag`); `make test-flags` in `reasonr-dist` runs the end-to-end tests so. The first flag, `port.loadRows` (off): `port.RowBatchReader.LoadRows` in PostgreSQL (a statement per thousand ids) and MongoDB (`$in`), `kind.BatchReader` and `kind.LoadMany` in the engine, used by a tenant's and a bounded context's move | Both adapters' suites pass on both paths; the distribution's end-to-end tests pass with it on, PostgreSQL and MongoDB. A tenant of the pilot moved between PostgreSQL databases: 19,926 entities copied in 4.40 s off, 2.49 s on; 27,432 in 5.48 s and 3.19 s (−43 % on a local database, more over a network). Turning it on is the next release's (`On: "0.7.12"`) |
+| F2 | Build tags `reasonr_<name>`; `reasonr-build`'s manifest takes `flags: [brnone]` (a binary plugin must take its binary's); `reasonrd flags` names a binary's. The instructions `br.none` and `br.some` (opt.isnone and the branch after it in one) appended after the typed operations: every VM reads them, the compiler writes them only with `-tags reasonr_brnone`; `make test-flags` in the compiler runs its tests with each build flag, in CI too | The compiler's tests pass with the tag (the goldens are the default build's); the pilot's 1,404 tests and its branch coverage report are the same with a `reasonrd` built with it. It fuses 2.8 % of the pilot's instructions and is not measurably faster (G0 of plan 0055 said why) |
+| F3 | `ci/api-diff.sh` and `make api-diff` in every public Go repository and its CI: `apidiff` of each module against its last tag, an incompatible change failing unless a commit since says `Breaks-API: <why>`; API Extractor's reports of the npm packages (`etc/<package>.api.md`, `npm run api`, in `make check`) in `reasonr-web` and `reasonr-mobile`; `reasonr-release plan` lists each Go module's changes (the new one built at the release's revision of every repository, in a go.work of their worktrees; `--no-api` skips it), the npm reports changed, and the framework flags with the removal rule (due two releases after `On`, a problem after it); `prepare` stops on an incompatible change nobody accepted | The plan of 0.7.11 (18 s): 16 changes of the compiler, 30 of `port`, 72 of the engine with 2 incompatible (`kind.MemoryStore` gained `EvictBatch` and `Usage`, plans 0051–0052), 1 incompatible of Kafka (`Publisher` no longer comparable); `port.loadRows` "ships switched off" |
+
+Deviations: the conformance suites run every declared flag both ways (there is one); the npm API reports are reviewed, not classified as breaking (API Extractor does not classify); the pilot's own release with the flag turned on by default is 0.7.12's.
