@@ -6,8 +6,8 @@ import (
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/parser"
 	"github.com/tycheg/reasonr-compiler/internal/module"
+	"github.com/tycheg/reasonr-compiler/internal/parser"
 	"github.com/tycheg/reasonr-compiler/internal/types"
 )
 
