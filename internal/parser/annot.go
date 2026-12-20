@@ -83,6 +83,19 @@ func (a *annotations) pos() source.Pos {
 	return a.start
 }
 
+// has reports whether an annotation with the name is there.
+func (a *annotations) has(name string) bool {
+	if a == nil {
+		return false
+	}
+	for _, ann := range a.list {
+		if ann.Name.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
 // take removes and returns the first annotation with the name, or nil.
 func (a *annotations) take(name string) *ast.Annotation {
 	if a == nil {
@@ -100,7 +113,7 @@ func (a *annotations) take(name string) *ast.Annotation {
 // language are the annotations of the language: misplaced, they are
 // E0023, never the semantic marks of a type or an index.
 var language = map[string]bool{
-	"auto": true, "cache": true, "file": true, "sharded": true, "configurable": true, "slo": true, "create": true, "default": true, "feature": true, "invariant": true, "language": true, "lesson": true,
+	"auto": true, "cache": true, "file": true, "freetext": true, "sharded": true, "configurable": true, "slo": true, "create": true, "default": true, "feature": true, "invariant": true, "language": true, "lesson": true,
 	"mcp": true, "personal": true, "platforms": true, "rarely": true, "sensitive": true, "sorts": true, "text": true, "title": true, "unique": true, "was": true, "when": true,
 }
 
@@ -293,6 +306,49 @@ func (p *parser) fileOf(anns *annotations) *ast.Annotation {
 	if !ok {
 		p.error(source.Range{Start: ann.Pos(), End: ann.End()}, diag.E0012, wantFile, "@file")
 		return nil
+	}
+	return ann
+}
+
+// freeTextOf takes @freetext, @freetext(sensitive) and @freetext(patterns:
+// ["BK-[0-9]{{6}}"]) (plan 0054): text a person types, scanned for personal
+// data on its way out, sensitive too, with the model's own formats;
+// anything else is E0012.
+func (p *parser) freeTextOf(anns *annotations) *ast.Annotation {
+	ann := anns.take("freetext")
+	if ann == nil {
+		return nil
+	}
+	ok := true
+	seen := map[string]bool{}
+	for _, a := range argsOf(ann) {
+		switch {
+		case a.Name == nil:
+			id, isID := a.Value.(*ast.Ident)
+			ok = ok && isID && id.Name == "sensitive" && !seen["sensitive"]
+			seen["sensitive"] = true
+		case a.Name.Name == "patterns" && !seen["patterns"]:
+			seen["patterns"] = true
+			list, isList := a.Value.(*ast.BracketExpr)
+			ok = ok && isList && len(list.Elems) > 0
+			if isList {
+				for _, e := range list.Elems {
+					lit, isLit := e.(*ast.BasicLit)
+					ok = ok && isLit && lit.Kind == token.STRING
+				}
+			}
+		default:
+			ok = false
+		}
+	}
+	if !ok {
+		p.error(source.Range{Start: ann.Pos(), End: ann.End()}, diag.E0012, wantFreeText, "@freetext")
+		return nil
+	}
+	// @freetext(sensitive) is sensitive as @sensitive is: the parser gives
+	// the node, the checker and the schema the rest.
+	if seen["sensitive"] && !anns.has("sensitive") {
+		anns.list = append(anns.list, &ast.Annotation{At: ann.At, Name: &ast.Ident{NamePos: ann.Name.Pos(), Name: "sensitive"}})
 	}
 	return ann
 }

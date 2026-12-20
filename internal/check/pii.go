@@ -17,7 +17,7 @@ import (
 var PII = &Analyzer{
 	Name:  "pii",
 	Doc:   "personal data goes only into personal places of the same subject",
-	Codes: []diag.Code{"E0901", "E0902", "E0903", "E0904", "E0906", "E0908", "E0909", "W1020", "W1021"},
+	Codes: []diag.Code{"E0901", "E0902", "E0903", "E0904", "E0906", "E0908", "E0909", "W1020", "W1021", "W1022"},
 	Run:   runPII,
 }
 
@@ -397,6 +397,9 @@ func (p *piiPass) call(x *ast.CallExpr, inCommand bool, cmd *ast.CommandDecl) {
 				p.site(x, prm.Name, a.Value, l.add(p.label(a.Value)))
 			}
 		}
+		if kind == FlowRequest && !prm.Personal {
+			p.freeTextOut(a.Value, target, prm.Name)
+		}
 	}
 	if kind == FlowUpsert {
 		p.upsertSubjects(x, c.Decl)
@@ -436,6 +439,31 @@ func (p *piiPass) sink(value ast.Expr, name string, personal bool, subject *type
 		return false
 	}
 	return true
+}
+
+// freeTextOut: free text a person typed (@freetext) goes to an external
+// system's request into a parameter that is not sensitive (plan 0054, W1022).
+func (p *piiPass) freeTextOut(value ast.Expr, target, name string) {
+	ast.Inspect(value, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok {
+			if o := p.Info.Uses[id]; o != nil && o.Var != nil && freeText(o.Var) {
+				p.Report(diag.W1022, rangeOf(id), id.Name, target, name)
+				return false
+			}
+		}
+		return true
+	})
+}
+
+// freeText reports whether a field or a parameter is marked @freetext.
+func freeText(v *types.Var) bool {
+	switch n := v.Node.(type) {
+	case *ast.FieldDecl:
+		return n.FreeText != nil
+	case *ast.Param:
+		return n.FreeText != nil
+	}
+	return false
 }
 
 // plainParam: a non-personal command parameter in a personal place (W1021).

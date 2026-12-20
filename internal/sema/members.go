@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
@@ -178,6 +179,7 @@ func (c *checker) typeMembers(d *types.Decl, members []ast.Member) {
 			}
 			t := c.resolveType(m.Type)
 			c.fileLimits(m.File, m.Name.Name, t)
+			c.freeText(m.FreeText, m.Name.Name, t)
 			if declare(fields, m.Name, memberField) {
 				d.AddField(&types.Var{Name: m.Name.Name, Node: m, Type: t, Personal: m.Personal != nil})
 			}
@@ -337,9 +339,51 @@ func (c *checker) params(l *ast.ParamList) []*types.Var {
 		c.oldSensitive(p.Personal)
 		t := c.resolveType(p.Type)
 		c.fileLimits(p.File, p.Name.Name, t)
+		c.freeText(p.FreeText, p.Name.Name, t)
 		out = append(out, &types.Var{Name: p.Name.Name, Node: p, Type: t, Personal: p.Personal != nil})
 	}
 	return out
+}
+
+// freeText checks @freetext of a field or a parameter (plan 0054): it
+// stands on text — a string, maybe optional, or a list of them — and its
+// patterns are regular expressions (E1244).
+func (c *checker) freeText(ann *ast.Annotation, name string, t types.Type) {
+	if ann == nil {
+		return
+	}
+	e := t
+	for {
+		switch x := e.(type) {
+		case *types.Optional:
+			e = x.Elem
+			continue
+		case *types.List:
+			e = x.Elem
+			continue
+		}
+		break
+	}
+	if !isBasic(e, types.String) {
+		c.bag.Add(diag.E1244, rangeOf(ann), "@freetext marks text a person types: "+name+" is "+t.String()+", not a string")
+		return
+	}
+	if ann.Args == nil {
+		return
+	}
+	for _, a := range ann.Args.Args {
+		list, ok := a.Value.(*ast.BracketExpr)
+		if !ok {
+			continue
+		}
+		for _, el := range list.Elems {
+			if lit, ok := el.(*ast.BasicLit); ok {
+				if _, err := regexp.Compile(lit.Value); err != nil {
+					c.bag.Add(diag.E1244, rangeOf(lit), "the pattern "+lit.Raw+" is not a regular expression: "+err.Error())
+				}
+			}
+		}
+	}
 }
 
 // fileLimits checks @file of a field or a parameter (plan 0049): it stands

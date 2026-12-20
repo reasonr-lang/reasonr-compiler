@@ -482,6 +482,7 @@ func (p *parser) parseField(doc *ast.CommentGroup, anns *annotations) *ast.Field
 		m.Default = p.parseExpr()
 	}
 	p.oldMarks()
+	m.FreeText = p.freeTextOf(anns)
 	m.Personal = p.sensitiveOf(anns)
 	m.File = p.fileOf(anns)
 	m.Sharded = p.shardedOf(anns)

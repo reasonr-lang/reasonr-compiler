@@ -350,6 +350,9 @@ var (
 	W1021 = warningSpec("W1021",
 		"non-sensitive parameter with sensitive data",
 		"parameter %q flows into sensitive %q: mark it @sensitive so the engine does not log it")
+	W1022 = warningSpec("W1022",
+		"free text to an external system",
+		"the free text %s, which may hold personal data nobody marked, goes to %s as %s: mark the request's parameter @sensitive, or send less")
 	W1003 = warningSpec("W1003",
 		"while without an exit",
 		"the while loop changes no condition variables and has no break or return: it may never end")
@@ -562,6 +565,9 @@ var (
 		"field %s is %s: a text index searches the words of string fields")
 	E1243 = errorSpec("E1243",
 		"invalid file limits",
+		"%s")
+	E1244 = errorSpec("E1244",
+		"invalid free text mark",
 		"%s")
 	E1231 = errorSpec("E1231",
 		"invalid prepare",

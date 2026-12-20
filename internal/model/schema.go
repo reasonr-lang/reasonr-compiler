@@ -517,6 +517,9 @@ type FieldInfo struct {
 	// caller's app (plan 0047).
 	CallerZone bool   `json:"callerZone,omitempty"`
 	MCP        string `json:"mcp,omitempty"` // a parameter's @mcp("…"): its description for an agent
+	// FreeText is @freetext (plan 0054): text a person types, which the
+	// egress guard scans for personal data; nil — a field of another kind.
+	FreeText *FreeText `json:"freetext,omitempty"`
 	// Shards is a hot counter's @sharded(n) (plan 0049): the rows its
 	// blind writes spread over, summed on read; 0 — one row.
 	Shards    int    `json:"shards,omitempty"`
@@ -524,6 +527,12 @@ type FieldInfo struct {
 	// Inner is an aggregate field with the records of the inner entity of
 	// this type (a map id → state); 0 for a regular field.
 	Inner TypeRef `json:"inner,omitempty"`
+}
+
+// FreeText is a free-text field's marking: the model's own formats the
+// guard masks too, regular expressions.
+type FreeText struct {
+	Patterns []string `json:"patterns,omitempty"`
 }
 
 // Personal is the personal data subject of a field or parameter.

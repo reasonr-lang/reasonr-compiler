@@ -103,3 +103,24 @@ aggregate Courier
 
 external Phone
   request dial(@sensitive number string?)
+
+external Mailer
+  request send(to string, text string, @sensitive secret string?)
+
+aggregate Note
+  id uuid
+  @freetext body string
+  plain string
+
+  @create
+  command(admin) Write(@freetext what string, title string)
+    written(what: what, title: title)
+    Mailer.send(to: "office@example.com", text: what, secret: none)  # want "W1022"
+    Mailer.send(to: title, text: "Written", secret: what)  # want "W1021"
+
+  command(admin) Forward()
+    Mailer.send(to: plain, text: body, secret: none)  # want "W1022"
+
+  event written(what string, title string)
+    body = what
+    plain = title

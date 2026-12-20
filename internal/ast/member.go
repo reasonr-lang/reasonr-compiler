@@ -19,6 +19,10 @@ type FieldDecl struct {
 	Personal *Personal   // or nil
 	File     *Annotation // @file(kind: image, max: 10MB), or nil (plan 0049)
 	Sharded  *Annotation // @sharded(8): a hot counter spread over rows, or nil (plan 0049)
+	// FreeText is @freetext[(sensitive, patterns: ["…"])]: text a person
+	// types, scanned for personal data on its way to an external model
+	// (plan 0054); nil — none.
+	FreeText *Annotation
 	WasPos   source.Pos
 	Was      *Ident // or nil
 }

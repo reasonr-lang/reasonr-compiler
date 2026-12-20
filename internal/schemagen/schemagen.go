@@ -351,12 +351,33 @@ func (g *gen) field(d *types.Decl, i int, f *types.Var) model.FieldInfo {
 		out.Personal = g.personal(d, fd.Personal, d)
 	}
 	limitFile(&out.Type, fd.File)
+	out.FreeText = freeText(fd.FreeText)
 	if fd.Sharded != nil && fd.Sharded.Args != nil && len(fd.Sharded.Args.Args) == 1 {
 		if lit, ok := fd.Sharded.Args.Args[0].Value.(*ast.BasicLit); ok {
 			out.Shards, _ = strconv.Atoi(strings.ReplaceAll(lit.Raw, "_", ""))
 		}
 	}
 	return out
+}
+
+// freeText is @freetext's marking (plan 0054), its patterns; nil — none.
+func freeText(ann *ast.Annotation) *model.FreeText {
+	if ann == nil {
+		return nil
+	}
+	ft := &model.FreeText{}
+	if ann.Args != nil {
+		for _, a := range ann.Args.Args {
+			if list, ok := a.Value.(*ast.BracketExpr); ok {
+				for _, e := range list.Elems {
+					if lit, ok := e.(*ast.BasicLit); ok {
+						ft.Patterns = append(ft.Patterns, lit.Value)
+					}
+				}
+			}
+		}
+	}
+	return ft
 }
 
 // limitFile puts @file's limits on the file type (plan 0049): of the value,
@@ -396,6 +417,7 @@ func (g *gen) param(owner *types.Decl, i int, p *types.Var) model.FieldInfo {
 	if n, ok := p.Node.(*ast.Param); ok {
 		out.MCP = n.MCP.Description()
 		limitFile(&out.Type, n.File)
+		out.FreeText = freeText(n.FreeText)
 	}
 	if n, ok := p.Node.(*ast.Param); ok && p.Personal {
 		self := owner

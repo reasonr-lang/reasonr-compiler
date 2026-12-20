@@ -1,0 +1,21 @@
+role clerk
+
+value NoteRow
+  @freetext text string
+  author string
+
+aggregate Claim
+  id uuid
+  @freetext note string?
+  @freetext(sensitive) story string?
+  @freetext(patterns: ["CL-[0-9]{{6}}", "MB[0-9]+"]) remarks list<string>
+  @freetext amount int  # want "E1244"
+  @freetext(patterns: ["CL-[0-9"]) code string  # want "E1244"
+
+  @create
+  @mcp(hidden)
+  command(clerk) File(@freetext what string, @freetext(sensitive) who string)
+    filed(what: what, who: who)
+
+  event filed(what string, @sensitive who string)
+    note = what

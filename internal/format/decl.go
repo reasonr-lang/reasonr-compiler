@@ -173,7 +173,7 @@ func (p *printer) member(m ast.Member) doc {
 	case *ast.IDDecl:
 		return cat(text("id "), p.typ(m.Type))
 	case *ast.FieldDecl:
-		d := cat(p.marks(m.Personal, m.Was), p.fileMark(m.File), p.shardedMark(m.Sharded), p.ident(m.Name), text(" "), p.typ(m.Type))
+		d := cat(p.freeTextMark(m.FreeText), p.marks(ownSensitive(m.Personal, m.FreeText), m.Was), p.fileMark(m.File), p.shardedMark(m.Sharded), p.ident(m.Name), text(" "), p.typ(m.Type))
 		if m.Default != nil {
 			d = cat(d, text(" = "), p.expr(m.Default))
 		}
@@ -329,7 +329,7 @@ func (p *printer) params(l *ast.ParamList) doc {
 }
 
 func (p *printer) param(prm *ast.Param) doc {
-	d := cat(p.marks(prm.Personal, prm.Was), p.mcp(prm.MCP, text(" ")), p.fileMark(prm.File), p.ident(prm.Name), text(" "), p.typ(prm.Type))
+	d := cat(p.freeTextMark(prm.FreeText), p.marks(ownSensitive(prm.Personal, prm.FreeText), prm.Was), p.mcp(prm.MCP, text(" ")), p.fileMark(prm.File), p.ident(prm.Name), text(" "), p.typ(prm.Type))
 	if prm.Default != nil {
 		d = cat(d, text(" = "), p.expr(prm.Default))
 	}
@@ -345,6 +345,25 @@ func (p *printer) shardedMark(ann *ast.Annotation) doc {
 }
 
 // fileMark prints @file(…) in front of a field or a parameter.
+// freeTextMark prints @freetext(…) (plan 0054).
+func (p *printer) freeTextMark(ann *ast.Annotation) doc {
+	if ann == nil {
+		return nil
+	}
+	if ann.Args == nil {
+		return text("@freetext ")
+	}
+	return cat(text("@freetext"), p.markArgs(ann.Args), text(" "))
+}
+
+// ownSensitive is a field's @sensitive unless @freetext(sensitive) gave it.
+func ownSensitive(pers *ast.Personal, ft *ast.Annotation) *ast.Personal {
+	if pers != nil && ft != nil && pers.PersonalPos == ft.Name.Pos() {
+		return nil
+	}
+	return pers
+}
+
 func (p *printer) fileMark(ann *ast.Annotation) doc {
 	if ann == nil {
 		return nil

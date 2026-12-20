@@ -400,6 +400,7 @@ func (p *parser) parseParam() *ast.Param {
 		prm.Default = p.parseExpr()
 	}
 	p.oldMarks()
+	prm.FreeText = p.freeTextOf(anns)
 	prm.Personal = p.sensitiveOf(anns)
 	prm.MCP = p.mcpOf(anns)
 	prm.File = p.fileOf(anns)
