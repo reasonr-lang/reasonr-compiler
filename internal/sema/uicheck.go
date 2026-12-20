@@ -9,12 +9,12 @@ import (
 )
 
 // App platforms (RFC §22.2).
-var platforms = map[string]bool{"web": true, "mobile": true}
+var platforms = map[string]bool{"web": true, "mobile": true, "desktop": true}
 
 var (
 	textUILangTwice  = "language is given twice"
 	textUIPlatTwice  = "platforms is given twice"
-	textUIPlatform   = "unknown platform %q: web or mobile"
+	textUIPlatform   = "unknown platform %q: web, mobile or desktop"
 	textUIPlatRepeat = "platform %q is repeated"
 	textUIAutoNodes  = "an auto app has no layout: the engine builds it (RFC §22.9)"
 	textUIDefNoPrim  = "no primitive %q"
