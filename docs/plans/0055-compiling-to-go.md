@@ -52,6 +52,12 @@ Its model compiled and run in staging, every test equal on both, its latency and
 | D2 | The interpreter | **Stays the reference and the default** | Replaced: loses in-place changes and extensions at run time |
 | D3 | Starting | **Only after G0's measurement shows the gain** | Build at once |
 
+## 6a. The author's decision of 2026-12-20
+
+**Build it** — not for speed (G0 shows a few per cent at most), but for the distribution: a compiled program carries the model's logic as machine code, not as a documented bytecode a disassembler reads (`reasonr build --dump-bytecode`).
+
+**The approach:** the backend specializes the interpreter itself. A generator reads the VM's instruction cases (`vm/exec.go`, by `go/ast`) and writes, for each function of the program, a Go function whose body is those cases for its instructions in order, their operands constants, a jump a `goto` to its label, a branch an `if`. The interpreter stays the one source of the semantics: an instruction's compiled code is its case's code, so the two cannot drift by construction, and the differential runner (G1) checks it on every test. The compiled package lives beside the VM (it needs its registers, its arena and its helpers): `reasonr build --go` writes it into the binary's build by `reasonr-build`, with the program's hash; a tenant whose model's hash differs runs the interpreter.
+
 ## 7. Progress
 
 G0 done 2026-12-20, nothing released: the compiler and the engine on their branches `compiled` (after item 8). The machine: 12 cores, 16 GB. A CPU profile's samples are given to the nearest owner from the leaf: the interpreter (the VM, the arena, the values), the engine, the store's driver, HTTP and JSON, the load generator, the garbage collector's workers.
