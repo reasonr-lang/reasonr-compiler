@@ -164,11 +164,13 @@ type Diagnostic struct {
 	Source             string               `json:"source"`
 	Message            string               `json:"message"`
 	RelatedInformation []relatedInformation `json:"relatedInformation,omitempty"`
+	Tags               []int                `json:"tags,omitempty"` // 1 — unnecessary: the editor greys it
 }
 
 const (
 	severityError   = 1
 	severityWarning = 2
+	severityHint    = 4
 )
 
 type relatedInformation struct {

@@ -162,8 +162,10 @@ func (g *gen) typeInfo(d *types.Decl) model.TypeInfo {
 		t.Owner = g.refs[d.Owner]
 	}
 	g.innerParts(d, &t)
-	if _, ok := d.Node.(*ast.EntityDecl); ok && d.Owner == nil && !slices.Contains(t.Marks, "nocorrect") {
-		// An operator's correction (plan 0051), after every other method.
+	if _, ok := d.Node.(*ast.EntityDecl); ok && d.Owner == nil {
+		// An operator's correction (plan 0051), after every other method;
+		// a type marked @nocorrect keeps the event too — marking it removes
+		// no event the store may keep — and the engine refuses it.
 		t.Methods = append(t.Methods, corrected(model.MethodRef(len(t.Methods))))
 	}
 	for _, from := range d.Callers {
@@ -511,6 +513,7 @@ func (g *gen) methods(d *types.Decl) []model.MethodInfo {
 			mi.Access = g.access(n.Access, mi.Public)
 			mi.Create = n.Create.IsValid()
 			mi.SLO = slo(n.SLO)
+			mi.Rarely = rarely(n.Rarely)
 			if mi.Public {
 				mi.Doc = n.Doc.Text()
 				mi.MCP, mi.MCPHidden = n.MCP.Description(), n.MCP.IsHidden()
@@ -527,6 +530,7 @@ func (g *gen) methods(d *types.Decl) []model.MethodInfo {
 		case *ast.QueryDecl:
 			mi.Access = g.access(n.Access, mi.Public)
 			mi.SLO = slo(n.SLO)
+			mi.Rarely = rarely(n.Rarely)
 			if n.Cache != nil && n.Cache.Args != nil && len(n.Cache.Args.Args) == 1 {
 				if lit, ok := n.Cache.Args.Args[0].Value.(*ast.BasicLit); ok {
 					if ns, ok := ir.ParseDuration(lit.Raw); ok {
@@ -737,4 +741,19 @@ func corrected(ref model.MethodRef) model.MethodInfo {
 		{Ref: 1, Name: "reason", Type: str},
 		{Ref: 2, Name: "set", Type: model.Type{Kind: model.KindMap, Key: &model.Type{Kind: model.KindString}, Elem: &model.Type{Kind: model.KindString}}},
 	}}
+}
+
+// rarely is the reason of @rarely("…"); "rarely" without one.
+func rarely(ann *ast.Annotation) string {
+	if ann == nil {
+		return ""
+	}
+	if ann.Args != nil && len(ann.Args.Args) > 0 {
+		if lit, ok := ann.Args.Args[0].Value.(*ast.BasicLit); ok {
+			if s, err := strconv.Unquote(lit.Raw); err == nil {
+				return s
+			}
+		}
+	}
+	return "rarely"
 }

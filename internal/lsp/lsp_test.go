@@ -516,3 +516,26 @@ func TestTestsCommand(t *testing.T) {
 		}
 	}
 }
+
+func TestUsageHints(t *testing.T) {
+	dir := copyModule(t, "shop")
+	if err := os.MkdirAll(filepath.Join(dir, ".reasonr"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	report := `{"window":"720h0m0s","unused":[{"name":"Customer.SignUp","kind":"command","file":"order.rr","line":17}]}`
+	if err := os.WriteFile(filepath.Join(dir, ".reasonr", "usage.json"), []byte(report), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := start(t)
+	path := filepath.Join(dir, "order.rr")
+	uri := c.open(path, read(t, path))
+	var hint *Diagnostic
+	for _, d := range c.waitDiags(uri) {
+		if d.Source == "reasonr usage" {
+			hint = &d
+		}
+	}
+	if hint == nil || hint.Range.Start.Line != 16 || hint.Severity != severityHint || len(hint.Tags) != 1 || !strings.Contains(hint.Message, "Customer.SignUp") {
+		t.Fatalf("the hint: %+v", hint)
+	}
+}

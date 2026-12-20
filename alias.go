@@ -410,6 +410,11 @@ const OpEq = model.OpEq
 // Debugger stops a run at the model's lines (plan 0051, G5); DebugFrame
 // is where it stopped, DebugVar a variable there.
 type (
+	// Usage are the bits of the parts of a program that ran (plan 0051,
+	// G6); UsageUnit is a part by its name across releases.
+	Usage     = vm.Usage
+	UsageUnit = vm.UsageUnit
+
 	Debugger   = vm.Debugger
 	DebugFrame = vm.DebugFrame
 	DebugVar   = vm.DebugVar

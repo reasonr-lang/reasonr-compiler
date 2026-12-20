@@ -556,6 +556,7 @@ func (p *parser) parseCommand(doc *ast.CommentGroup, anns *annotations) *ast.Com
 	m.Title = p.memberTitle(anns)
 	m.MCP = p.mcpOf(anns)
 	m.SLO = p.sloOf(anns)
+	m.Rarely = anns.take("rarely")
 	if p.atWord("create") && p.peek(1).Kind == token.IDENT {
 		p.error(p.tokRange(), diag.E0022, "command create", "@create above the command")
 		p.next()
@@ -586,7 +587,7 @@ func (p *parser) parseEvent(doc *ast.CommentGroup) *ast.EventDecl {
 }
 
 func (p *parser) parseQuery(doc *ast.CommentGroup, anns *annotations) *ast.QueryDecl {
-	m := &ast.QueryDecl{AnnPos: anns.pos(), Doc: doc, Query: p.tok.Pos, Sorts: anns.take("sorts"), MCP: p.mcpOf(anns), SLO: p.sloOf(anns)}
+	m := &ast.QueryDecl{AnnPos: anns.pos(), Doc: doc, Query: p.tok.Pos, Sorts: anns.take("sorts"), MCP: p.mcpOf(anns), SLO: p.sloOf(anns), Rarely: anns.take("rarely")}
 	p.next()
 	m.Access = p.parseAccess()
 	m.Name = p.parseIdent()

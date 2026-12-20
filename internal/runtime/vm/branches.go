@@ -44,6 +44,15 @@ func (m *Machine) CoverBranches() *Branches {
 	if b := m.cover.Load(); b != nil {
 		return b
 	}
+	b := m.newBranches()
+	if !m.cover.CompareAndSwap(nil, b) {
+		return m.cover.Load()
+	}
+	return b
+}
+
+// newBranches is the table of the model's branches, none marked.
+func (m *Machine) newBranches() *Branches {
 	b := &Branches{prog: m.prog, index: map[*bytecode.Func][]int32{}}
 	for i := range m.prog.Funcs {
 		f := &m.prog.Funcs[i]
@@ -74,9 +83,6 @@ func (m *Machine) CoverBranches() *Branches {
 		}
 	}
 	b.marks = make([]atomic.Uint32, len(b.list))
-	if !m.cover.CompareAndSwap(nil, b) {
-		return m.cover.Load()
-	}
 	return b
 }
 

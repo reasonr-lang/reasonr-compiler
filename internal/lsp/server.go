@@ -326,13 +326,26 @@ func (s *server) check(m *moduleState) *snapshot {
 	}
 	m.snap, m.dirty = snap, false
 	publish := map[string]bool{}
+	outs := map[string][]Diagnostic{}
 	for path, list := range snap.diagnostics() {
-		publish[path] = true
 		f := snap.files[path].Src
 		out := make([]Diagnostic, 0, len(list))
 		for _, d := range list {
 			out = append(out, s.lspDiagnostic(snap, f, d))
 		}
+		outs[path] = out
+	}
+	// The parts production did not use (reasonr usage import, plan 0051):
+	// greyed at their lines.
+	if u := loadUsage(m.dir); u != nil {
+		for path := range snap.files {
+			for _, h := range u.at(path) {
+				outs[path] = append(outs[path], h)
+			}
+		}
+	}
+	for path, out := range outs {
+		publish[path] = true
 		s.notify("textDocument/publishDiagnostics", publishDiagnosticsParams{URI: uriFromPath(path), Diagnostics: out})
 	}
 	// Files no longer in the module: remove their diagnostics.

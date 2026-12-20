@@ -451,8 +451,8 @@ func (t *TypeInfo) By(caller TypeRef) *CallerBy {
 // CorrectedEvent is the event an operator's correction of a record makes
 // (reasonrd entity correct, plan 0051): by the operator, why, and the
 // fields set — by name, each value as canonical JSON. Every aggregate and
-// actor has it but those marked @nocorrect; folding the history sets the
-// fields.
+// actor has it; the engine corrects none of a type marked @nocorrect.
+// Folding the history sets the fields.
 const CorrectedEvent = "_corrected"
 
 // ActsAs reports whether calling actor caller acts as actor t: it is t
@@ -671,6 +671,9 @@ type MethodInfo struct {
 	// 10ms) (compiler plan 0048, §6): its alert fires when the percentile is
 	// over it; nil — the environment's default for its kind of call.
 	SLO map[string]time.Duration `json:"slo,omitempty"`
+	// Rarely is the reason a command or a query runs rarer than the usage
+	// window (@rarely, plan 0051, G6): the usage report lists it apart.
+	Rarely string `json:"rarely,omitempty"`
 	// Reads is the read set of a query (plan 0027): the stored types it
 	// reads, by full name, so a live screen rereads only on their changes
 	// and the engine drops cached grants and scopes (plan 0029).

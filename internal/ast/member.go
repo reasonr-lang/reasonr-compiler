@@ -66,7 +66,10 @@ type CommandDecl struct {
 	Title Expr
 	MCP   *MCP // @mcp("…") or @mcp(hidden), or nil
 	// SLO is @slo(p99: 10ms): the call's objective (compiler plan 0048, §6), or nil.
-	SLO    *Annotation
+	SLO *Annotation
+	// Rarely is @rarely("the year-end closing"): it runs rarer than the
+	// usage window by design (plan 0051, G6), or nil.
+	Rarely *Annotation
 	Params *ParamList
 	Body   *Block
 }
@@ -108,7 +111,9 @@ type QueryDecl struct {
 	AnnPos source.Pos // the first annotation above it, or NoPos
 	Doc    *CommentGroup
 	// SLO is @slo(p99: 100ms): the query's objective (compiler plan 0048, §6), or nil.
-	SLO    *Annotation
+	SLO *Annotation
+	// Rarely is @rarely("…"), as a command's (plan 0051, G6), or nil.
+	Rarely *Annotation
 	Query  source.Pos
 	Access *AccessList // or nil
 	Name   *Ident

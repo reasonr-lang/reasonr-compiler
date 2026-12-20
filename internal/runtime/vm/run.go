@@ -17,6 +17,8 @@ import (
 // Function frames are windows of a shared register stack.
 type run struct {
 	m       *Machine
+	dbg     *debugger // the machine's debugger at the run's start (plan 0051, G5)
+	use     *Usage    // its usage bits (plan 0051, G6)
 	ctx     context.Context
 	env     model.Env
 	a       *model.Arena
@@ -63,6 +65,7 @@ type run struct {
 func (m *Machine) start(ctx context.Context, env model.Env, caller model.Caller, src *model.Arena, now time.Time) *run {
 	r := m.runs.Get().(*run)
 	r.ctx, r.env = ctx, env
+	r.dbg, r.use = m.debug.Load(), m.usage.Load()
 	r.a = model.GetArena()
 	r.a.SetStatic(m.static)
 	r.caller = caller
@@ -291,7 +294,10 @@ func (r *run) call(fi int32, args []model.Value, fr frame) (model.Value, error) 
 		regs[len(f.Regs)+i] = r.m.consts[k]
 	}
 	emitStart := len(r.emitted)
-	res, err := r.exec(f, r.m.code[fi], base, &fr)
+	if r.use != nil {
+		r.use.ranFunc(int(fi))
+	}
+	res, err := r.exec(f, fi, r.m.code[fi], base, &fr)
 	r.emitted = r.emitted[:emitStart]
 	clear(r.stack[base:])
 	r.stack = r.stack[:base]

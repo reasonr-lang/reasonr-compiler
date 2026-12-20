@@ -12,7 +12,7 @@ import (
 // exec runs function f whose registers start at base on the stack. On
 // return it removes the events the function emitted from the reaction list
 // of call: the react instruction has already called the reactions to them.
-func (r *run) exec(f *bytecode.Func, code []instr, base int, fr *frame) (model.Value, error) {
+func (r *run) exec(f *bytecode.Func, fi int32, code []instr, base int, fr *frame) (model.Value, error) {
 	n := f.Frame()
 	regs := r.stack[base : base+n : base+n]
 	a := r.a
@@ -27,7 +27,11 @@ func (r *run) exec(f *bytecode.Func, code []instr, base int, fr *frame) (model.V
 		}
 		start, t.resume = t.resume.pc, nil
 	}
-	dbg, dline := r.m.debug.Load(), 0 // a debugger stops at lines (plan 0051)
+	dbg, dline, use := r.dbg, 0, r.use // a debugger, the usage bits (plan 0051)
+	var arms []int32
+	if use != nil {
+		arms = use.armAt[fi]
+	}
 	for pc := start; ; {
 		if dbg != nil {
 			r.debugLine(dbg, f, pc, &dline, regs, self)
@@ -158,12 +162,18 @@ func (r *run) exec(f *bytecode.Func, code []instr, base int, fr *frame) (model.V
 			if c := r.m.cover.Load(); c != nil {
 				c.mark(f, pc, regs[in.A].Lo != 0)
 			}
+			if use != nil {
+				use.ranArm(arms, pc, regs[in.A].Lo != 0)
+			}
 		case bytecode.OpBrFalse:
 			if regs[in.A].Lo == 0 {
 				next = int(in.B)
 			}
 			if c := r.m.cover.Load(); c != nil {
 				c.mark(f, pc, regs[in.A].Lo == 0)
+			}
+			if use != nil {
+				use.ranArm(arms, pc, regs[in.A].Lo == 0)
 			}
 		case bytecode.OpRet:
 			return model.None, nil
@@ -174,6 +184,9 @@ func (r *run) exec(f *bytecode.Func, code []instr, base int, fr *frame) (model.V
 			// to programs without loop.guard too.
 		case bytecode.OpError:
 			s := &f.Sites[in.B]
+			if use != nil {
+				use.ranMethod(s.Type, s.Method)
+			}
 			r.errors = append(r.errors, model.BusinessError{
 				Owner: s.Type, Name: r.m.schema.Type(s.Type).Methods[s.Method].Name, Args: r.argsRecord(s.Args, regs),
 				Subjects: r.argSubjects(s, fr, regs),
@@ -281,6 +294,9 @@ func (r *run) exec(f *bytecode.Func, code []instr, base int, fr *frame) (model.V
 			}
 			a.Elems(self)[in.A] = regs[in.B]
 		case bytecode.OpEvent:
+			if use != nil {
+				use.ranMethod(f.Sites[in.B].Type, f.Sites[in.B].Method)
+			}
 			err = r.event(fr, &f.Sites[in.B], regs)
 			refresh()
 		case bytecode.OpReact:

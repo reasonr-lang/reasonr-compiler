@@ -7,6 +7,8 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/tycheg/reasonr-compiler/internal/tools"
@@ -104,6 +106,7 @@ var devTools = []map[string]any{
 		map[string]any{"command": map[string]any{"type": "string"}}, "command"),
 	tool("tests_of", "The tests that name a type or a member (Context.Type or Context.Type.member)",
 		map[string]any{"name": map[string]any{"type": "string"}}, "name"),
+	tool("unused", "The parts of the model production did not use in the usage window (reasonr usage import): candidates to remove, with the tests and migrations they affect", nil),
 }
 
 func tool(name, desc string, props map[string]any, required ...string) map[string]any {
@@ -220,6 +223,25 @@ func callDevTool(path, name string, args map[string]any) (string, error) {
 		for _, c := range tools.TestsOf(m.Program, str("name")) {
 			fmt.Fprintln(&b, c)
 		}
+	case "unused":
+		data, err := os.ReadFile(filepath.Join(moduleRoot(path), ".reasonr", "usage.json"))
+		if err != nil {
+			return "", fmt.Errorf("no usage report in the module: reasonrd usage report --format json, then reasonr usage import")
+		}
+		var rep struct {
+			Window string `json:"window"`
+			Unused []struct {
+				Name, Kind, File string
+				Line             int
+			} `json:"unused"`
+		}
+		if err := json.Unmarshal(data, &rep); err != nil {
+			return "", err
+		}
+		fmt.Fprintf(&b, "Never ran in production in %s:\n", rep.Window)
+		for _, u := range rep.Unused {
+			fmt.Fprintf(&b, "%s:%d %s %s\n", u.File, u.Line, u.Kind, u.Name)
+		}
 	default:
 		return "", fmt.Errorf("no tool %s", name)
 	}
@@ -227,4 +249,59 @@ func callDevTool(path, name string, args map[string]any) (string, error) {
 		return "none", nil
 	}
 	return b.String(), nil
+}
+
+// usageCmd is reasonr usage import report.json [path]: the report of
+// reasonrd usage report kept in the module (.reasonr/usage.json), so the
+// editor greys the parts production did not use and reasonr mcp --dev
+// gives them to an agent (plan 0051, G6).
+func usageCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) < 2 || args[0] != "import" || len(args) > 3 {
+		fmt.Fprintln(stderr, "reasonr usage import report.json [path]: the report of reasonrd usage report --format json, kept in the module")
+		return 2
+	}
+	data, err := os.ReadFile(args[1])
+	if err != nil {
+		fmt.Fprintf(stderr, "reasonr: %v\n", err)
+		return 2
+	}
+	var rep struct {
+		Unused []json.RawMessage `json:"unused"`
+	}
+	if json.Unmarshal(data, &rep) != nil {
+		fmt.Fprintln(stderr, "reasonr: not a report of reasonrd usage report --format json")
+		return 2
+	}
+	path, ok := onePath(args[2:], "usage import", stderr)
+	if !ok {
+		return 2
+	}
+	dir := moduleRoot(path)
+	dst := filepath.Join(dir, ".reasonr", "usage.json")
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err == nil {
+		err = os.WriteFile(dst, data, 0o644)
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "reasonr: %v\n", err)
+		return 1
+	}
+	fmt.Fprintf(stdout, "reasonr usage import: %d unused parts kept in %s\n", len(rep.Unused), dst)
+	return 0
+}
+
+// moduleRoot is the directory of the module's reasonr.yaml above path, or
+// path itself.
+func moduleRoot(path string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return path
+	}
+	for d := abs; ; d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, "reasonr.yaml")); err == nil {
+			return d
+		}
+		if filepath.Dir(d) == d {
+			return abs
+		}
+	}
 }
