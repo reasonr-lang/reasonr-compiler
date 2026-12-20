@@ -171,11 +171,33 @@ func (r *run) work(out *model.Outcome) {
 		if len(e.events) == 0 || e.parent != nil {
 			continue // an inner entity is in the state and events of its aggregate
 		}
+		added := r.added(out, e)
 		w.Entities = append(w.Entities, model.EntityChange{
 			Type: e.t, ID: e.id, Existed: e.loaded, Version: e.version, Events: out.Events(e.events), State: e.state.Record(),
-			Added: r.added(out, e),
+			Added: added, OnlyAdded: added != nil && r.onlyAdded(e),
 		})
 	}
+}
+
+// onlyAdded: every field but the entity's sharded counters is as loaded.
+func (r *run) onlyAdded(e *entity) bool {
+	if !e.loaded || e.orig.Kind != model.KindRecord {
+		return false
+	}
+	now, was := r.a.Elems(e.state), r.a.Elems(e.orig)
+	if len(now) != len(was) {
+		return false
+	}
+	sharded := r.m.sharded[e.t]
+	for i := range now {
+		if slices.Contains(sharded, model.FieldRef(i)) {
+			continue
+		}
+		if !model.Equal(r.a, now[i], r.a, was[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 // added are the increments of an entity's sharded counters in the unit:
