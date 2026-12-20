@@ -34,6 +34,7 @@ const usage = `Usage:
   reasonr map [--surface C,…] [--files C] [--find text] [--format text|json] [path]
   reasonr mcp --dev [path]
   reasonr usage import report.json [path]
+  reasonr scenarios [--context C] [--lang de] [--format md|gherkin|json] [--affected rev] [--strict] [path]
   reasonr api publish|unpublish Method... [path]
   reasonr api release [--date YYYY-MM-DD] [path]
   reasonr api deprecate Method --sunset YYYY-MM-DD [path]
@@ -188,6 +189,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return mcpCmd(args[1:], os.Stdin, stdout, stderr)
 	case "usage":
 		return usageCmd(args[1:], stdout, stderr)
+	case "scenarios":
+		return scenariosCmd(args[1:], stdout, stderr)
 	}
 	fmt.Fprintf(stderr, "reasonr: unknown command %q\n\n%s", args[0], usage)
 	return 2

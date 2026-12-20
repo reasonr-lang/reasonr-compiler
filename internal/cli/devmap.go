@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/tycheg/reasonr-compiler/internal/tools"
+	"github.com/tycheg/reasonr-compiler/internal/uigen"
 )
 
 // mapCmd is reasonr map [--surface C,…] [--files C] [--find text]
@@ -106,6 +107,8 @@ var devTools = []map[string]any{
 		map[string]any{"command": map[string]any{"type": "string"}}, "command"),
 	tool("tests_of", "The tests that name a type or a member (Context.Type or Context.Type.member)",
 		map[string]any{"name": map[string]any{"type": "string"}}, "name"),
+	tool("scenarios", "The tests in words for a person to read and approve: of a bounded context, or the one named, in a language of the apps' texts",
+		map[string]any{"context": map[string]any{"type": "string"}, "test": map[string]any{"type": "string"}, "lang": map[string]any{"type": "string"}}),
 	tool("unused", "The parts of the model production did not use in the usage window (reasonr usage import): candidates to remove, with the tests and migrations they affect", nil),
 }
 
@@ -222,6 +225,17 @@ func callDevTool(path, name string, args map[string]any) (string, error) {
 	case "tests_of":
 		for _, c := range tools.TestsOf(m.Program, str("name")) {
 			fmt.Fprintln(&b, c)
+		}
+	case "scenarios":
+		scs, _ := tools.Scenarios(m.Program, m.Info, uigen.Generate(m.Info), str("lang"))
+		var pick []tools.Scenario
+		for _, sc := range scs {
+			if (str("context") == "" || sc.Context == str("context")) && (str("test") == "" || sc.Name == str("test")) {
+				pick = append(pick, sc)
+			}
+		}
+		if err := tools.WriteScenarios(&b, pick, "md"); err != nil {
+			return "", err
 		}
 	case "unused":
 		data, err := os.ReadFile(filepath.Join(moduleRoot(path), ".reasonr", "usage.json"))
