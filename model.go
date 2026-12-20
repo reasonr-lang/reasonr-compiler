@@ -326,6 +326,28 @@ func (m *Model) Compatible(prev *Schema) *Errors {
 	return render(m.pm.Module.FileSet, diags)
 }
 
+// CompatibleStopped is Compatible for a migration with every process of
+// the previous release stopped: no rollout runs the two releases side by
+// side, so a two-step change (E1109: a renamed field, a field that became
+// or stopped being sensitive) is made at once — the migration renames the
+// column, encrypts or decrypts the values and rebuilds the blind indexes.
+func (m *Model) CompatibleStopped(prev *Schema) *Errors {
+	var diags []*diag.Diagnostic
+	if m.pm == nil {
+		diags = compat.CheckSchema(prev, m.bc.Schema)
+	} else {
+		diags = compat.Check(prev, m.pm.Program, m.pm.Info)
+	}
+	diags = slices.DeleteFunc(diags, func(d *diag.Diagnostic) bool { return d.Spec == diag.E1109 })
+	if !diag.HasErrors(diags) {
+		return nil
+	}
+	if m.pm == nil {
+		return render(source.NewFileSet(), diags)
+	}
+	return render(m.pm.Module.FileSet, diags)
+}
+
 // CommandReads are the projections read by the functions that run in
 // commands (commands, event application, rules, methods, reactions):
 // projection name → the first such function. Queries read projections

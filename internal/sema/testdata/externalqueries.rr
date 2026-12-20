@@ -42,8 +42,12 @@ aggregate Patient
   @text
   index byNote(note)
 
+  # A sensitive field's index matches its whole text, by a blind token
   @text
-  index byName(name)  # want "E1241"
+  index byName(name)
+
+  @text
+  index byNameNote(name, note)  # want "E1241"
 
 ## A text index over several string fields searches them as one text
 ## (plan 0049); a key that is not a string is E1242.

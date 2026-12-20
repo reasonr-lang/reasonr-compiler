@@ -298,7 +298,10 @@ func (p *piiPass) body(m member, subjects map[*types.Decl]bool) {
 			}
 			if id, ok := s.Target.(*ast.Ident); ok {
 				if o := p.Info.Uses[id]; o != nil && o.Kind == sema.ObjField && o.Var != nil {
-					if p.sink(s.Value, id.Name, o.Var.Personal, p.subjectOf(o.Var), inCommand) {
+					// An event's parameter that a sensitive field takes is
+					// kept in the event store and the calls' journal as it
+					// is unless it is sensitive too (W1021).
+					if p.sink(s.Value, id.Name, o.Var.Personal, p.subjectOf(o.Var), true) {
 						p.flow(p.label(s.Value), FlowField, m.decl.Name, id.Name, s)
 					}
 				}
