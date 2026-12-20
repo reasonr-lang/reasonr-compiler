@@ -220,6 +220,8 @@ func TestTools(t *testing.T) {
 		{[]string{"graph", "--app", "Admin", taxi}, 0, "Ordering_AdminOrders -- open --> Ordering_AdminOrder"},
 		{[]string{"graph", "--contexts", taxi}, 0, "Ordering -- Order.placed, Order.edited"},
 		{[]string{"extract", "Dispatch", taxi}, 0, "Ordering ← Dispatch.Trip.driverAssigned"},
+		{[]string{"extract", "Dispatch", taxi}, 0, "reasonrd context move --context Dispatch --main <store>"},
+		{[]string{"extract", "Ordering", taxi}, 0, "not yet: the subject keys of its sensitive data"},
 		{[]string{"extract", "Nope", taxi}, 2, ""},
 		{[]string{"ui", "eject", "Admin", taxi}, 2, ""},
 		{[]string{"ui", "eject", "Nope", taxi}, 2, ""},

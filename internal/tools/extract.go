@@ -33,6 +33,10 @@ type Extraction struct {
 	Incoming []Crossing // ACLs of the extracted bounded context on events of others
 	Outgoing []Crossing // ACLs of other bounded contexts on its events
 	Actors   []string   // actor translations across the border
+	// Sensitive are the context's sensitive fields and parameters: their
+	// subject keys stay in the tenant's main store, so the context keeps
+	// that store (plan 0050).
+	Sensitive []string
 }
 
 // Extract analyzes the extraction of bounded context ctx.
@@ -58,7 +62,33 @@ func Extract(info *sema.Info, ctx string) *Extraction {
 				}
 			case *ast.ActorAsDecl:
 				if m.To != nil {
-					x.Actors = append(x.Actors, fmt.Sprintf("%s: actor %s as %s", a.Context, names2(m.From), m.To.Name))
+					line := fmt.Sprintf("%s: actor %s = %s", a.Context, m.To.Name, names2(m.From))
+					if m.By != nil {
+						line += " by " + m.By.Name + " (found by its unique index)"
+					}
+					x.Actors = append(x.Actors, line)
+				}
+			}
+		}
+	}
+	var names []string
+	for name, d := range info.Decls {
+		if d.Context == ctx {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		d := info.Decls[name]
+		for _, f := range d.Fields {
+			if f.Personal {
+				x.Sensitive = append(x.Sensitive, name+"."+f.Name)
+			}
+		}
+		for _, m := range d.Methods {
+			for _, p := range m.Params {
+				if p.Personal {
+					x.Sensitive = append(x.Sensitive, name+"."+m.Name+"("+p.Name+")")
 				}
 			}
 		}
@@ -141,6 +171,15 @@ func WriteExtraction(w io.Writer, x *Extraction) error {
 		for _, a := range x.Actors {
 			fmt.Fprintf(&b, "  %s\n", a)
 		}
+	}
+	fmt.Fprintf(&b, "\nA main store of its own (contexts.%s.main):\n", x.Context)
+	if len(x.Sensitive) > 0 {
+		fmt.Fprintf(&b, "  not yet: the subject keys of its sensitive data stay in the tenant's main store — %s\n", strings.Join(x.Sensitive, ", "))
+	} else {
+		fmt.Fprintf(&b, "  1. engine.yaml: name the store in context_stores (every process), roll the engine\n")
+		fmt.Fprintf(&b, "  2. reasonrd context move --context %s --main <store>: copied while it works, its units held for the last ones\n", x.Context)
+		fmt.Fprintf(&b, "  3. engine.yaml: contexts.%s.main: <store>, roll the engine, then reasonrd context move --context %s --drop-old <the store it left>\n", x.Context, x.Context)
+		b.WriteString("  From then on the reactions above run in units of work of their own, and a unit of work changes one store's contexts.\n")
 	}
 	_, err := io.WriteString(w, b.String())
 	return err
