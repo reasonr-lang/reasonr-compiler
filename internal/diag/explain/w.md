@@ -321,7 +321,7 @@ actor Customer
 
 ## W1021
 
-A command parameter that is not sensitive flows into a sensitive place. The value is encrypted in storage, but as a command argument it stays in engine logs. Mark the parameter @sensitive.
+A command parameter that is not sensitive flows into a sensitive place. The value is encrypted in storage, but as a command argument it stays in engine logs. Mark the parameter @sensitive. A sensitive field of a value object is not such a flow: a parameter `contact Contact` keeps `contact.phone` encrypted wherever the value goes, because the field is @sensitive in `Contact`.
 
 ```rr
 actor Customer

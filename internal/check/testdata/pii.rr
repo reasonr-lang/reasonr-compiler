@@ -97,8 +97,8 @@ aggregate Courier
   id uuid
 
   command(admin) Call(contact Contact, loose Loose)
-    Phone.dial(number: contact.phone)  # want "W1021"
-    Phone.dial(number: loose.phone)  # want "W1021" "E0909"
+    Phone.dial(number: contact.phone)  # a value's sensitive field: sealed in the journal, no W1021
+    Phone.dial(number: loose.phone)  # want "E0909"
     Phone.dial(number: Contact(customer: none, phone: "+1").phone)  # want "E0909"
 
 external Phone

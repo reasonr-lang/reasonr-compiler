@@ -602,8 +602,17 @@ func freeText(v *types.Var) bool {
 }
 
 // plainParam: a non-personal command parameter in a personal place (W1021).
+// A value's personal field is not one: the engine seals it wherever the
+// value goes (profile.email of a parameter profile Profile).
 func (p *piiPass) plainParam(value ast.Expr, name string) {
 	ast.Inspect(value, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok {
+			if v, ok := types.Unwrap(p.Info.Types[sel.X]).(*types.Value); ok {
+				if f := v.Decl.Field(sel.Sel.Name); f != nil && f.Personal {
+					return false
+				}
+			}
+		}
 		if id, ok := n.(*ast.Ident); ok {
 			if o := p.Info.Uses[id]; o != nil && o.Kind == sema.ObjParam && o.Var != nil && !o.Var.Personal {
 				p.Report(diag.W1021, rangeOf(id), id.Name, name)
