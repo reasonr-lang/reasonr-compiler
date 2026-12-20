@@ -139,7 +139,7 @@ func serveMCP(path string, stdin io.Reader, stdout, stderr io.Writer) int {
 		switch req.Method {
 		case "initialize":
 			result = map[string]any{"protocolVersion": "2025-06-18", "capabilities": map[string]any{"tools": map[string]any{}},
-				"serverInfo": map[string]any{"name": "reasonr-dev", "version": "1"},
+				"serverInfo":   map[string]any{"name": "reasonr-dev", "version": "1"},
 				"instructions": "The model's map first (model_map); then the surface of the contexts the feature touches (context_surface); then the files of only the ones to change (context_files); before finishing, reasonr check over the whole model."}
 		case "tools/list":
 			result = map[string]any{"tools": devTools}
