@@ -6,7 +6,7 @@ FUZZTIME ?= 20s
 # the module cache before the tests.
 EXAMPLES = examples/taxi examples/bank
 
-.PHONY: all check modules fmt-check vet lint test test-flags test-race examples bench fuzz scale update build install vscode
+.PHONY: all check modules fmt-check vet lint test test-flags test-race examples bench fuzz scale update build install vscode api-diff
 
 all: check
 
@@ -93,3 +93,8 @@ install:
 # The VS Code extension: dependencies, the build, the grammar check, the .vsix package.
 vscode:
 	cd vscode && npm ci && npm run compile && npm test && npm run package
+
+# The Go API changes since the last release (compiler plan 0056, F3): an
+# incompatible one fails unless a commit says why (Breaks-API: <why>).
+api-diff:
+	ci/api-diff.sh .
