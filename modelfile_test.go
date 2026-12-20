@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	reasonr "github.com/tycheg/reasonr-compiler"
@@ -65,3 +66,35 @@ func TestModelFile(t *testing.T) {
 }
 
 func writeFile(path string, data []byte) error { return os.WriteFile(path, data, 0o644) }
+
+// TestModelFileInParts: reasonr build -o builds the model file in parts,
+// letting each part go, and gives the program of the whole build.
+func TestModelFileInParts(t *testing.T) {
+	src := filepath.Join("examples", "taxi", "src")
+	for _, test := range []bool{false, true} {
+		built, err := reasonr.Build(src, reasonr.Options{Test: test})
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(t.TempDir(), "taxi.rrm")
+		args := []string{"build", "-o", path, src}
+		if test {
+			args = []string{"build", "--test", "-o", path, src}
+		}
+		var out, errOut strings.Builder
+		if code := reasonr.Command(args, &out, &errOut); code != 0 {
+			t.Fatalf("build -o: %d %s", code, errOut.String())
+		}
+		opened, err := reasonr.Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if opened.ProgramHash() != built.ProgramHash() || !reflect.DeepEqual(opened.Scenarios(), built.Scenarios()) ||
+			!reflect.DeepEqual(opened.Manifest("Admin", "en", "web"), built.Manifest("Admin", "en", "web")) {
+			t.Errorf("test %v: the model file built in parts differs from the build", test)
+		}
+		if !strings.Contains(out.String(), " functions, IR sha256 ") {
+			t.Errorf("the build's summary: %q", out.String())
+		}
+	}
+}

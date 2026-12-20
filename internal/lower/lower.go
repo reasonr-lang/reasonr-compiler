@@ -6,6 +6,7 @@ package lower
 
 import (
 	"fmt"
+	"reflect"
 	"strconv"
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
@@ -20,6 +21,19 @@ import (
 // Program lowers a model to IR. checks are the analyzer results: searches
 // (check.Queries) and personal data subjects of arguments (check.PII).
 func Program(p *module.Program, info *sema.Info, checks *check.Result) *ir.Program {
+	return program(p, info, checks, false)
+}
+
+// ProgramInParts is Program for a model file's build (plan 0052): each
+// declaration's bodies, and each test's, go once their functions are made
+// — their entries in the checks' maps and the bodies themselves — so the
+// sources and their IR are not held whole at once. The sources are of no
+// use for anything else after it.
+func ProgramInParts(p *module.Program, info *sema.Info, checks *check.Result) *ir.Program {
+	return program(p, info, checks, true)
+}
+
+func program(p *module.Program, info *sema.Info, checks *check.Result, release bool) *ir.Program {
 	l := &lowerer{p: p, info: info, searches: checks.Searches(), out: &ir.Program{Extension: p.Extension}, files: map[string]int{}}
 	if pm, ok := checks.Of(check.PII).(*check.PIIMap); ok {
 		l.sites = pm.Sites
@@ -27,6 +41,9 @@ func Program(p *module.Program, info *sema.Info, checks *check.Result) *ir.Progr
 	l.reactions()
 	for _, d := range info.DeclList {
 		l.decl(d)
+		if release {
+			l.release(d)
+		}
 	}
 	for _, a := range info.ACLs {
 		l.acl(a)
@@ -46,6 +63,10 @@ func Program(p *module.Program, info *sema.Info, checks *check.Result) *ir.Progr
 			l.finish(f)
 		case *ast.TestDecl:
 			l.test(d, fixtures)
+			if release {
+				l.forget(d)
+				d.Setup, d.Given, d.When, d.Then = nil, nil, nil, nil
+			}
 		}
 	}
 	l.rollups()
@@ -215,6 +236,57 @@ func (l *lowerer) decl(d *types.Decl) {
 	if len(checks) > 0 {
 		l.checks(d, checks)
 	}
+}
+
+// release lets the bodies of d's members go once their functions are made
+// (ProgramInParts).
+func (l *lowerer) release(d *types.Decl) {
+	for _, m := range members(d) {
+		switch m := m.(type) {
+		case *ast.CommandDecl:
+			l.forget(m.Body)
+			m.Body = nil
+		case *ast.EventDecl:
+			l.forget(m.Body)
+			m.Body = nil
+		case *ast.QueryDecl:
+			l.forget(m.Body)
+			m.Body = nil
+		case *ast.RuleDecl:
+			l.forget(m.Body)
+			m.Body = nil
+		case *ast.MethodDecl:
+			l.forget(m.Body)
+			m.Body = nil
+		case *ast.OnDecl:
+			l.forget(m.Body)
+			m.Body = nil
+		}
+	}
+}
+
+// forget removes the entries of a body's nodes from the checks' maps: they
+// hold the nodes.
+func (l *lowerer) forget(n ast.Node) {
+	if n == nil || reflect.ValueOf(n).IsNil() {
+		return
+	}
+	info := l.info
+	ast.Inspect(n, func(x ast.Node) bool {
+		switch x := x.(type) {
+		case *ast.Ident:
+			delete(info.Uses, x)
+		case *ast.CallExpr:
+			delete(info.Calls, x)
+			delete(l.sites, x)
+		case *ast.SearchExpr:
+			delete(l.searches, x)
+		}
+		if e, ok := x.(ast.Expr); ok {
+			delete(info.Types, e)
+		}
+		return true
+	})
 }
 
 // method lowers a member with a body.

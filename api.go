@@ -36,16 +36,6 @@ func APISnapshot(sc *Schema, api *API, date string) APIVersion {
 	return apicontract.Snapshot(sc, api, date)
 }
 
-func init() {
-	cli.EncodeModel = func(dir, ext string, test bool) ([]byte, error) {
-		m, err := Build(dir, Options{Extension: ext, Test: test})
-		if err != nil {
-			return nil, err
-		}
-		return m.Encode()
-	}
-}
-
 // Command runs a reasonr command in this process with its arguments, as
 // the reasonr binary does (check, fmt, explain, diag explain, docs, states,
 // graph, sensitive, impact and the rest), and returns its exit code: 0 no

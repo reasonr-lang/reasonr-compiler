@@ -23,7 +23,14 @@ func Encode(p *Program) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	w := &writer{buf: append([]byte(nil), magic...), version: FormatVersion}
+	// The buffer at about its final size: a large program is not copied
+	// as it grows (plan 0052).
+	size := len(magic) + len(schema) + 16*len(p.Consts)
+	for i := range p.Funcs {
+		f := &p.Funcs[i]
+		size += 64 + len(f.Name) + 4*len(f.Code) + 8*len(f.Regs) + 6*len(f.Lines) + 4*len(f.Consts) + 32*(len(f.Sites)+len(f.Finds)+len(f.Aggs))
+	}
+	w := &writer{buf: append(make([]byte, 0, size+size/8), magic...), version: FormatVersion}
 	for i := range p.Funcs {
 		if len(p.Funcs[i].Aggs) > 0 {
 			w.version = FormatAggs

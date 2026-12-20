@@ -10,6 +10,7 @@ import (
 )
 
 func main() {
+	memoryLimit()
 	// REASONR_CPUPROFILE is a CPU profile of the command for measurements (docs/plans/0015).
 	if path := os.Getenv("REASONR_CPUPROFILE"); path != "" {
 		if f, err := os.Create(path); err == nil {
