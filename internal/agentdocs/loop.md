@@ -10,3 +10,14 @@ An agent changes a ReasonR model in a loop that ends when the compiler and the t
 6. Before handing back: `reasonrd test --coverage transitions,model` (and `ui` with `--driver web` when screens changed): every new command, event, error and transition is covered, or the error is an `@invariant`.
 
 When a rule here or in `reasonr docs rules` seems to stop the task, the task is usually asking for something the model should express differently: `reasonr docs recipes` has the usual ways.
+
+## A large model
+
+A model larger than the context is read in three levels, never all at once; the language makes the outer two enough, since a command reaches another bounded context only through its ACL and its public commands and queries:
+
+1. **The map first**, always: `reasonr map` (or the `model_map` tool of `reasonr mcp --dev`) — the bounded contexts, their aggregates, the ACLs between them, the apps.
+2. **The surface** of the contexts the feature touches or calls: `reasonr map --surface Booking,Billing` (`context_surface`) — their public commands and queries, events, errors, ACLs and who reacts to their events. `reasonr map --find "…"` (`find`) finds where something is when the map does not say.
+3. **The code** of only the contexts the feature changes: `reasonr map --files Booking` (`context_files`), with their tests.
+
+Before finishing, `reasonr check` over the whole model: its errors show what was not read.
+

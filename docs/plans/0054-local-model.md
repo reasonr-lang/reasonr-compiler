@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 7 (the former item 23, "a local model to protect sensitive data sent to external APIs"). The compiler guards the fields a model marks `@sensitive`; free text a user types — a note, a chat message, a description — may hold a phone, a name or a card number nobody marked, and it reaches external models through the apps' assistant, the agents over MCP and the analysis of version 2 |
-| **Status** | Approved by the author on 2026-12-19: Microsoft Presidio for the recognizer (D1, D5), D2–D4 as proposed; not started |
+| **Status** | Approved by the author on 2026-12-19: Microsoft Presidio for the recognizer (D1, D5), D2–D4 as proposed; implemented 2026-12-20 (unreleased) |
 | **Repositories** | `reasonr-engine` (the egress guard, the assistant, MCP, the recognizer's port and its Presidio adapter), `reasonr-compiler` (the free-text marking, the checks), `reasonr-deploy` (Presidio's analyzer as a dependency in the three ways), the pilot, `reasonr-docs` |
 
 ---
@@ -80,4 +80,13 @@ Its assistant and its agents work through the guard with Presidio in every envir
 
 ## 8. Progress
 
-Not started.
+Done 2026-12-20, nothing released yet: the compiler and the engine on their branches `apps` (this item follows item 6 there), `reasonr-deploy` on `local-model`, the pilot on `apps`. Presidio's analyzer of the image `mcr.microsoft.com/presidio-analyzer` (its English model) ran in Docker for the checks.
+
+| Stage | Done | Shown |
+|---|---|---|
+| K1 | `internal/egress`: placeholders ⟨Type.field#n⟩ stable in a conversation's session (an MCP session's across its calls), rehydrated in the model's answer and in the arguments of the calls it asks for; the assistant (the history, the question, the tools' answers) and MCP's tool results through it; the record (`msg=egress`: the way, the tenant, the kinds and their counts, never a value) and `reasonr_egress_masked_total`. The compiler knows which fields of a query's answer carry sensitive data whatever the value type marks (`MethodInfo.SensitiveResult`, a public query given its private one's) | The taxi's assistant answers "Your phone is +79990000000" while the model saw ⟨phone#1⟩ in the question and in the profile; an agent over MCP gets ⟨CustomerRow.phone#1⟩, passes it back, and the search finds the customer |
+| K2 | `port.PIIRecognizer`, its Presidio adapter (`POST /analyze`, the kinds as Presidio's entities, code points to bytes, the analyzer's languages), `egress.recognizer: {type: presidio, url, languages}`; `@freetext` fields and parameters and the answers' fields taken from them (`MethodInfo.FreeTextResult`) scanned, with the model's own patterns; Presidio as a dependency of `reasonr-deploy` in Compose, as a Linux service and on Kubernetes | A dispatcher's note "Maria Lopez complained: call her at +1 512-555-0101, she paid with card 4111 1111 1111 1111" reached the pilot's assistant's model as "⟨person#1⟩ complained: call her at ⟨phone#2⟩, she paid with card ⟨card#3⟩"; the person read the note as written |
+| K3 | `egress: {mode: mask\|block\|allow, kinds, threshold}`: mask by default (allow in test mode without a policy), block refuses a call that would send what it forbids, free text no recognizer scanned is never sent | `mode: block, kinds: [card]`: the assistant answers that the policy forbids sending card, the model got no tool result, the record says `blocked=card` |
+| K4 | `@freetext`, `@freetext(sensitive)`, `@freetext(patterns: […])` (E1244), W1022 for free text to an external request; `reasonr check --suggest-sensitive --presidio URL` | The pilot's notes, the ride's note and the chat marked; the suggestions: 20 parameters, first the names of people the pilot does not mark (`riderName`, `driverName`, `employeeName`, `personName`, `traineeName`) |
+
+Deviations: Presidio scores a phone without context words 0.4, so the default threshold is 0.35 (the plan's example said 0.6); the ad-hoc recognizers go as the model's patterns applied by the guard, not with Presidio's request; German's NLP model is not in the image (English only), so the deployment's languages name what its image carries; `--suggest-sensitive` needs an analyzer's address (it starts no container); the week's record is the log and the metric, no report of its own; the pilot's assistant was checked with a scripted model, not Claude; the names the suggestions list are not marked in the pilot (the author's call).

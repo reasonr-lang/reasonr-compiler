@@ -23,11 +23,14 @@ type ThenBlock struct {
 	EndPos source.Pos
 }
 
-// TestCall is a command or query call in a test: call [as who].
+// TestCall is a command or query call in a test: call[.as(who[, role: r])].
 type TestCall struct {
 	Call  Expr // *CallExpr; anything else is an error
 	AsPos source.Pos
 	As    *Ident // or nil
+	// AsRole is the role an actor holds besides its own (plan 0049):
+	// .as(e1, role: dispatcher); nil — none.
+	AsRole *Ident
 	// Doc is the ## text above the step: a lesson's hint (plan 0045).
 	Doc *CommentGroup
 }
@@ -115,6 +118,9 @@ func (b *ThenBlock) End() source.Pos  { return b.EndPos }
 
 func (s *TestCall) Pos() source.Pos { return s.Call.Pos() }
 func (s *TestCall) End() source.Pos {
+	if s.AsRole != nil {
+		return s.AsRole.End()
+	}
 	if s.As != nil {
 		return s.As.End()
 	}

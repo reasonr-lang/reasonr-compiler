@@ -32,6 +32,10 @@ var (
 	wantMatches     = "'matches'"
 	wantString      = "a string"
 	wantMCP         = "a description for an agent, @mcp(\"…\"), or @mcp(hidden)"
+	wantSharded     = "the number of a counter's rows, @sharded(8)"
+	wantFreeText    = "text a person types, @freetext, @freetext(sensitive) or @freetext(patterns: [\"BK-[0-9]{{6}}\"]); a brace of a pattern is written twice"
+	wantFile        = "the limits of a file, @file(kind: image, max: 10MB) with kind image, pdf or any and max in KB, MB or GB"
+	wantSLO         = "an objective by percentiles, @slo(p99: 10ms) with p50, p80, p95 or p99"
 	wantIDType      = "an id type: new Order.Id"
 	wantStmt        = "a statement"
 )
@@ -99,6 +103,8 @@ func describe(t token.Token) string {
 		return "number '" + t.Text + "'"
 	case token.DURATION:
 		return "duration '" + t.Text + "'"
+	case token.SIZE:
+		return "size '" + t.Text + "'"
 	case token.DATE, token.TIMESTAMP, token.ZONE, token.TIME:
 		return "literal '" + t.Text + "'"
 	}

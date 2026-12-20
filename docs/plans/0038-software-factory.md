@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 8 (the former item 25). The author's request of 2026-12-09: a plan for building a software factory. It builds on the release automation and delivery (plans [0043](0043-release-automation.md) and [0042](0042-delivery.md)), both done |
-| **Status** | Approved by the author on 2026-12-19: F1, F2 and F6 the author's way (the factory's own application from the first day with an API, its own runner from the start, in Kubernetes, in Docker or locally, the models and the agents' harness set per project), the others as recommended. Not started; the project template is done (`reasonr new`) |
+| **Status** | Approved by the author on 2026-12-19: F1, F2 and F6 the author's way (the factory's own application from the first day with an API, its own runner from the start, in Kubernetes, in Docker or locally, the models and the agents' harness set per project), the others as recommended. Built 2026-12-20 (unreleased, the repository `reasonr-factory` local): the application, its API, the runner in its three ways, the stations automated; the pilot's requirements not yet through it |
 | **Repositories** | a new `reasonr-factory` (the factory's application in ReasonR, its API, the orchestrator, the runner), `reasonr-deploy` (the runner in its three ways and the preview environments), `reasonr-compiler` (`reasonr impact`, the scenarios' checks of §4, `reasonr scenarios` of plan 0051), `reasonr-skills`, the pilot, `reasonr-docs` |
 
 ---
@@ -143,3 +143,21 @@ The line is built on the pilot first, by hand, and automated station by station.
 | **F8. The migration factory** | The inventory, the recorded behavior replayed against both systems, the data's import with its reconciliation and cut-over | A legacy system's bounded context moves with its data, its scenarios matching |
 
 The documentation (plans 0037, 0039), which the agents at every station read, and delivery (plan 0042), which gives the preview environments and the releases, are done: F0 can start.
+
+## 10. Progress
+
+Built 2026-12-20 in a new repository, `reasonr-factory` (made by `reasonr new`, not pushed: its remote is the author's call), branch `factory`; the compiler's part on its branch `apps`.
+
+| Stage | Done | Shown |
+|---|---|---|
+| F0 | The application in ReasonR (`model/`, the context `Factory`): projects with each station's agent — the harness (Claude Code, Codex, a model's API), the model, the minutes and dollars — and where agents run; orders, their line and gates; runs and costs; its API is the model's (MCP's tools too), `Hooks` posts each step to webhooks. The runner (`integrations/`, the system `Runner`): a station's agent in a git worktree (local), a container (docker) or a Job's pod (kubernetes), through `claude -p`, `codex exec` or its own tool loop over Anthropic's or an OpenAI-compatible API | 26 acceptance tests, every member and transition covered; an order through the API went down the whole line in local mode (a stand-in harness committing per station, the preview the change's model on the engine, the release a merge into main); the agent run locally, in Docker (`alpine/git`, the worktree mounted) and in Kubernetes (a kind cluster, a Job cloning a public repository); the real Claude Code ($0.11, Haiku) and Codex (`gpt-6.3-astra`) ran a station |
+| F1, F2 | The model moves an order itself: each finished run starts the next station or opens its gate; a failed run is tried once more, then the order is stuck until an engineer retries it; the stations' prompts (intake writes an OpenSpec change, tests first, the change behind a flag, the review) | The line's tests and the end-to-end test above |
+| F3 | The preview station runs the change's model on the engine in test mode and gives its address; in Kubernetes the previews of `reasonr-deploy render --preview` are not wired to it yet | The end-to-end test reads the preview's API |
+| F4 | `Order.Measured` (released orders, lead minutes, people's minutes at the gates, agents' minutes, cost) and `Run.Costs` (by station and model) | Their tests |
+| F5, F6 | `Runner.start` carries the order's kind (a new application starts from `reasonr new`); the runner's `--slots` queue | The kind's test and the prompts' test |
+| F7 | `reasonr specs`: the OpenSpec scenarios of the specs and the open changes traced to the tests both ways; the release archives the released changes | Its test |
+| F8 | The migration's inventory (`Feature`: decision, moved, matched or differing) and `replay` of the legacy system's recorded exchanges against the ReasonR system | Their tests |
+
+Found and fixed on the way: a command with `prepare` lost its parameters' defaults, so a call through the API without one was refused (`invalidArgument(required)`) — the factory's `Order.Place` without its kind.
+
+Deviations: the pilot's ten requirements have not gone through the stations with real agents (the line by hand of F0 and the five of F1/F2 — they cost the agents' hours, the author's call when); the agents' image for docker and kubernetes is not built (an image with git, the harnesses and the tools); a run's branch is pushed only with `--push`, and no pull request is opened (that is the forge's, an outward step); the previews in Kubernetes, the comparison of two models on the same orders, two projects at once and a whole legacy context's move were not run; the factory's own release is not set up.

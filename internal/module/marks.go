@@ -10,8 +10,10 @@ import (
 
 // TypeMarks are the semantic annotations of aggregates and actors (plan
 // 0026): @recent — queried mostly by the newest records; @append — written
-// once, rarely changed; @large — grows without bound.
-var TypeMarks = map[string]bool{"recent": true, "append": true, "large": true}
+// once, rarely changed; @large — grows without bound; @nocorrect — an
+// operator corrects none of its records (reasonrd entity correct, plan
+// 0051).
+var TypeMarks = map[string]bool{"recent": true, "append": true, "large": true, "nocorrect": true}
 
 // IndexMarks are the semantic annotations of indexes: @recent.
 var IndexMarks = map[string]bool{"recent": true}

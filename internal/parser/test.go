@@ -207,11 +207,7 @@ func (p *parser) testCallOf(x ast.Expr) *ast.TestCall {
 	if call, ok := x.(*ast.CallExpr); ok {
 		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && !sel.Safe && sel.Sel.Name == "as" {
 			c.Call, c.AsPos = sel.X, sel.Sel.Pos()
-			if len(call.Args.Args) == 1 && call.Args.Args[0].Name == nil {
-				if id, ok := call.Args.Args[0].Value.(*ast.Ident); ok {
-					c.As = id
-				}
-			}
+			c.As, c.AsRole = AsArgs(call.Args)
 			if c.As == nil {
 				p.error(source.Range{Start: call.Args.Pos(), End: call.Args.End()}, diag.E0012, wantName, "arguments")
 			}
@@ -224,6 +220,23 @@ func (p *parser) testCallOf(x ast.Expr) *ast.TestCall {
 		p.oldSyntax("as after a step", ".as(who)")
 	}
 	return c
+}
+
+// AsArgs reads the arguments of .as(who) or .as(who, role: r); nil who
+// when they are neither.
+func AsArgs(l *ast.ArgList) (who, role *ast.Ident) {
+	if l == nil || len(l.Args) == 0 || len(l.Args) > 2 || l.Args[0].Name != nil {
+		return nil, nil
+	}
+	who, _ = l.Args[0].Value.(*ast.Ident)
+	if len(l.Args) == 2 {
+		r, ok := l.Args[1].Value.(*ast.Ident)
+		if l.Args[1].Name == nil || l.Args[1].Name.Name != "role" || !ok {
+			return nil, nil
+		}
+		role = r
+	}
+	return who, role
 }
 
 // parseThenItem parses a check:

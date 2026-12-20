@@ -1,6 +1,8 @@
 package std_test
 
 import (
+	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/tycheg/reasonr-compiler/internal/format"
@@ -18,6 +20,32 @@ func TestFormatted(t *testing.T) {
 		}
 		if string(out) != string(src) {
 			t.Errorf("%s is not formatted:\n%s", name, out)
+		}
+	}
+}
+
+// TestRuntimeTexts: the runtime's texts parse, and each language gives
+// every English text with the same placeholders.
+func TestRuntimeTexts(t *testing.T) {
+	all := std.RuntimeTexts()
+	en := all["en"]
+	if len(en) < 50 || en["ui.signIn"] != "Sign in" {
+		t.Fatalf("en: %d texts, ui.signIn %q", len(en), en["ui.signIn"])
+	}
+	holes := regexp.MustCompile(`\{\w+\}`)
+	for lang, texts := range all {
+		for k, v := range en {
+			tr, ok := texts[k]
+			if !ok {
+				t.Errorf("%s: no %s", lang, k)
+				continue
+			}
+			want, got := holes.FindAllString(v, -1), holes.FindAllString(tr, -1)
+			slices.Sort(want)
+			slices.Sort(got)
+			if !slices.Equal(want, got) {
+				t.Errorf("%s %s: placeholders %v, want %v", lang, k, got, want)
+			}
 		}
 	}
 }

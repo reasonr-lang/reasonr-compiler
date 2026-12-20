@@ -15,8 +15,14 @@ type FieldDecl struct {
 	Doc      *CommentGroup
 	Name     *Ident
 	Type     TypeExpr
-	Default  Expr      // or nil
-	Personal *Personal // or nil
+	Default  Expr        // or nil
+	Personal *Personal   // or nil
+	File     *Annotation // @file(kind: image, max: 10MB), or nil (plan 0049)
+	Sharded  *Annotation // @sharded(8): a hot counter spread over rows, or nil (plan 0049)
+	// FreeText is @freetext[(sensitive, patterns: ["…"])]: text a person
+	// types, scanned for personal data on its way to an external model
+	// (plan 0054); nil — none.
+	FreeText *Annotation
 	WasPos   source.Pos
 	Was      *Ident // or nil
 }
@@ -61,8 +67,13 @@ type CommandDecl struct {
 	When *Annotation
 	// Title is @title("…"): the call as people read it, its parameters in
 	// braces; a *BasicLit or an *InterpString, nil when none.
-	Title  Expr
-	MCP    *MCP // @mcp("…") or @mcp(hidden), or nil
+	Title Expr
+	MCP   *MCP // @mcp("…") or @mcp(hidden), or nil
+	// SLO is @slo(p99: 10ms): the call's objective (compiler plan 0048, §6), or nil.
+	SLO *Annotation
+	// Rarely is @rarely("the year-end closing"): it runs rarer than the
+	// usage window by design (plan 0051, G6), or nil.
+	Rarely *Annotation
 	Params *ParamList
 	Body   *Block
 }
@@ -103,6 +114,10 @@ type ErrorDecl struct {
 type QueryDecl struct {
 	AnnPos source.Pos // the first annotation above it, or NoPos
 	Doc    *CommentGroup
+	// SLO is @slo(p99: 100ms): the query's objective (compiler plan 0048, §6), or nil.
+	SLO *Annotation
+	// Rarely is @rarely("…"), as a command's (plan 0051, G6), or nil.
+	Rarely *Annotation
 	Query  source.Pos
 	Access *AccessList // or nil
 	Name   *Ident
@@ -153,6 +168,10 @@ type ActorAsDecl struct {
 	Actor source.Pos
 	From  []*Ident // the source actor: Auth.User
 	To    *Ident   // the actor of its own bounded context
+	// By is the field of To that holds the source actor's id (actor
+	// Customer = Auth.User by account, plan 0050): To has an id of its own,
+	// and a caller is the To whose By is its id; nil — the same id.
+	By *Ident
 }
 
 // CheckDecl is a value object invariant: check expression.
@@ -253,6 +272,9 @@ func (m *RuleDecl) End() source.Pos  { return m.Body.End() }
 func (m *OnDecl) End() source.Pos    { return m.Body.End() }
 func (m *CheckDecl) End() source.Pos { return m.Cond.End() }
 func (m *ActorAsDecl) End() source.Pos {
+	if m.By != nil {
+		return m.By.End()
+	}
 	if n := len(m.From); n > 0 {
 		return maxPos(m.To.End(), m.From[n-1].End())
 	}

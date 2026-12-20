@@ -390,7 +390,7 @@ func (p *parser) parseParams() *ast.ParamList {
 	return l
 }
 
-// parseParam reads a parameter: [@sensitive[(subject)]] [@was(old)] name Type [= default].
+// parseParam reads a parameter: [@sensitive[(subject)]] [@file(…)] [@was(old)] name Type [= default].
 func (p *parser) parseParam() *ast.Param {
 	anns := p.parseAnnotations()
 	prm := &ast.Param{AnnPos: anns.pos(), Name: p.parseIdent()}
@@ -400,8 +400,10 @@ func (p *parser) parseParam() *ast.Param {
 		prm.Default = p.parseExpr()
 	}
 	p.oldMarks()
+	prm.FreeText = p.freeTextOf(anns)
 	prm.Personal = p.sensitiveOf(anns)
 	prm.MCP = p.mcpOf(anns)
+	prm.File = p.fileOf(anns)
 	if w := anns.take("was"); w != nil {
 		prm.Was = p.annIdent(w, 0)
 	}
@@ -471,9 +473,11 @@ func (p *parser) parseArgs() *ast.ArgList {
 			a.Name = p.parseIdent()
 			a.Colon = p.tok.Pos
 			p.next()
-		case p.at(token.IF) && p.peek(1).Kind == token.COLON:
-			// An aggregate's condition: count(if: late) (plan 0047).
-			a.Name = &ast.Ident{NamePos: p.tok.Pos, Name: "if"}
+		case (p.at(token.IF) || p.at(token.RULE) || p.at(token.ROLE)) && p.peek(1).Kind == token.COLON:
+			// An aggregate's condition: count(if: late) (plan 0047); the
+			// rule of invalidArgument(path:, rule:) a test expects, the role
+			// of .as(e1, role: r) (plan 0049).
+			a.Name = &ast.Ident{NamePos: p.tok.Pos, Name: p.tok.Text}
 			p.next()
 			a.Colon = p.tok.Pos
 			p.next()

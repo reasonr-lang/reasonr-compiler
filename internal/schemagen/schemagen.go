@@ -9,6 +9,7 @@ import (
 	"github.com/tycheg/reasonr-compiler/internal/ir"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -161,8 +162,18 @@ func (g *gen) typeInfo(d *types.Decl) model.TypeInfo {
 		t.Owner = g.refs[d.Owner]
 	}
 	g.innerParts(d, &t)
+	if _, ok := d.Node.(*ast.EntityDecl); ok && d.Owner == nil {
+		// An operator's correction (plan 0051), after every other method;
+		// a type marked @nocorrect keeps the event too — marking it removes
+		// no event the store may keep — and the engine refuses it.
+		t.Methods = append(t.Methods, corrected(model.MethodRef(len(t.Methods))))
+	}
 	for _, from := range d.Callers {
 		t.Callers = append(t.Callers, g.refs[from])
+	}
+	for _, by := range d.CallersBy {
+		t.CallersBy = append(t.CallersBy, model.CallerBy{Caller: g.refs[by.Caller],
+			Field: model.FieldRef(fieldIndex(d, by.Field.Name)), Index: model.IndexRef(slices.Index(d.Indexes, by.Index))})
 	}
 	for _, v := range d.Values {
 		t.Enum = append(t.Enum, v.Name)
@@ -339,7 +350,57 @@ func (g *gen) field(d *types.Decl, i int, f *types.Var) model.FieldInfo {
 	if f.Personal {
 		out.Personal = g.personal(d, fd.Personal, d)
 	}
+	limitFile(&out.Type, fd.File)
+	out.FreeText = freeText(fd.FreeText)
+	if fd.Sharded != nil && fd.Sharded.Args != nil && len(fd.Sharded.Args.Args) == 1 {
+		if lit, ok := fd.Sharded.Args.Args[0].Value.(*ast.BasicLit); ok {
+			out.Shards, _ = strconv.Atoi(strings.ReplaceAll(lit.Raw, "_", ""))
+		}
+	}
 	return out
+}
+
+// freeText is @freetext's marking (plan 0054), its patterns; nil — none.
+func freeText(ann *ast.Annotation) *model.FreeText {
+	if ann == nil {
+		return nil
+	}
+	ft := &model.FreeText{}
+	if ann.Args != nil {
+		for _, a := range ann.Args.Args {
+			if list, ok := a.Value.(*ast.BracketExpr); ok {
+				for _, e := range list.Elems {
+					if lit, ok := e.(*ast.BasicLit); ok {
+						ft.Patterns = append(ft.Patterns, lit.Value)
+					}
+				}
+			}
+		}
+	}
+	return ft
+}
+
+// limitFile puts @file's limits on the file type (plan 0049): of the value,
+// or of a list's or a set's elements.
+func limitFile(t *model.Type, ann *ast.Annotation) {
+	if ann == nil || ann.Args == nil {
+		return
+	}
+	for t.Elem != nil && (t.Kind == model.KindList || t.Kind == model.KindSet) {
+		t = t.Elem
+	}
+	l := &model.FileLimit{}
+	for _, a := range ann.Args.Args {
+		switch x := a.Value.(type) {
+		case *ast.Ident:
+			if x.Name != "any" {
+				l.Kind = x.Name
+			}
+		case *ast.BasicLit:
+			l.Max, _ = model.ParseSize(x.Raw)
+		}
+	}
+	t.File = l
 }
 
 // param is a parameter of a method or a view; owner is the type that owns
@@ -355,6 +416,8 @@ func (g *gen) param(owner *types.Decl, i int, p *types.Var) model.FieldInfo {
 	}
 	if n, ok := p.Node.(*ast.Param); ok {
 		out.MCP = n.MCP.Description()
+		limitFile(&out.Type, n.File)
+		out.FreeText = freeText(n.FreeText)
 	}
 	if n, ok := p.Node.(*ast.Param); ok && p.Personal {
 		self := owner
@@ -471,6 +534,8 @@ func (g *gen) methods(d *types.Decl) []model.MethodInfo {
 		case *ast.CommandDecl:
 			mi.Access = g.access(n.Access, mi.Public)
 			mi.Create = n.Create.IsValid()
+			mi.SLO = slo(n.SLO)
+			mi.Rarely = rarely(n.Rarely)
 			if mi.Public {
 				mi.Doc = n.Doc.Text()
 				mi.MCP, mi.MCPHidden = n.MCP.Description(), n.MCP.IsHidden()
@@ -485,7 +550,11 @@ func (g *gen) methods(d *types.Decl) []model.MethodInfo {
 				mi.Params[len(mi.Params)-1].Type.Optional = true
 			}
 		case *ast.QueryDecl:
+			mi.SensitiveResult = slices.Sorted(slices.Values(g.info.SensitiveResults[n]))
+			mi.FreeTextResult = slices.Sorted(slices.Values(g.info.FreeTextResults[n]))
 			mi.Access = g.access(n.Access, mi.Public)
+			mi.SLO = slo(n.SLO)
+			mi.Rarely = rarely(n.Rarely)
 			if n.Cache != nil && n.Cache.Args != nil && len(n.Cache.Args.Args) == 1 {
 				if lit, ok := n.Cache.Args.Args[0].Value.(*ast.BasicLit); ok {
 					if ns, ok := ir.ParseDuration(lit.Raw); ok {
@@ -668,4 +737,47 @@ func (g *gen) rollups(s *model.Schema) []model.RollupInfo {
 		out = append(out, info)
 	}
 	return out
+}
+
+// slo is the objective of @slo(p99: 10ms) by percentile (compiler plan
+// 0048, §6); nil without one.
+func slo(ann *ast.Annotation) map[string]time.Duration {
+	if ann == nil || ann.Args == nil {
+		return nil
+	}
+	out := map[string]time.Duration{}
+	for _, a := range ann.Args.Args {
+		if lit, ok := a.Value.(*ast.BasicLit); ok && a.Name != nil {
+			if ns, ok := ir.ParseDuration(lit.Raw); ok {
+				out[a.Name.Name] = time.Duration(ns)
+			}
+		}
+	}
+	return out
+}
+
+// corrected is the event of an operator's correction of a record (plan
+// 0051): corrected(by string, reason string, set map<string, string>).
+func corrected(ref model.MethodRef) model.MethodInfo {
+	str := model.Type{Kind: model.KindString}
+	return model.MethodInfo{Ref: ref, Name: model.CorrectedEvent, Kind: model.MethodEvent, Generated: true, Params: []model.FieldInfo{
+		{Ref: 0, Name: "by", Type: str},
+		{Ref: 1, Name: "reason", Type: str},
+		{Ref: 2, Name: "set", Type: model.Type{Kind: model.KindMap, Key: &model.Type{Kind: model.KindString}, Elem: &model.Type{Kind: model.KindString}}},
+	}}
+}
+
+// rarely is the reason of @rarely("…"); "rarely" without one.
+func rarely(ann *ast.Annotation) string {
+	if ann == nil {
+		return ""
+	}
+	if ann.Args != nil && len(ann.Args.Args) > 0 {
+		if lit, ok := ann.Args.Args[0].Value.(*ast.BasicLit); ok {
+			if s, err := strconv.Unquote(lit.Raw); err == nil {
+				return s
+			}
+		}
+	}
+	return "rarely"
 }

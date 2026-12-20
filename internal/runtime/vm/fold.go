@@ -7,6 +7,7 @@ import (
 
 	"github.com/tycheg/reasonr-compiler/internal/model"
 	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/tycheg/reasonr-compiler/internal/runtime/jsonv"
 )
 
 // Fold returns the state of entity t with identifier id obtained by
@@ -43,6 +44,15 @@ func (m *Machine) fold(ctx context.Context, a, src *model.Arena, t model.TypeRef
 			if err := r.foldInner(e, &ti.Methods[ev.Name], a.Copy(src, ev.Args.Value())); err != nil {
 				return model.Record{}, fmt.Errorf("event %d: %w", ev.Name, err)
 			}
+			continue
+		}
+		if ti != nil && int(ev.Name) < len(ti.Methods) && ti.Methods[ev.Name].Generated && ti.Methods[ev.Name].Name == model.CorrectedEvent {
+			// An operator's correction (plan 0051): the fields it set.
+			state, err := m.corrected(a, ti, e.state, a.Copy(src, ev.Args.Value()))
+			if err != nil {
+				return model.Record{}, fmt.Errorf("event %s: %w", model.CorrectedEvent, err)
+			}
+			e.state = state
 			continue
 		}
 		fi, ok := m.applies[methodKey{t, ev.Name}]
@@ -109,4 +119,42 @@ func (r *run) foldInner(e *entity, mi *model.MethodInfo, args model.Value) error
 	state[info.field] = mp
 	e.state = model.Value{Kind: model.KindRecord, Type: e.t, Ref: ref}
 	return nil
+}
+
+// corrected applies an operator's correction to a record: each field of
+// its set (by name) gets its value from canonical JSON; a field that left
+// the model is skipped.
+func (m *Machine) corrected(a *model.Arena, ti *model.TypeInfo, state, args model.Value) (model.Value, error) {
+	vals := a.Elems(args)
+	if len(vals) < 3 {
+		return state, fmt.Errorf("arguments %d", len(vals))
+	}
+	set := append([]model.Value(nil), a.Elems(vals[2])...) // a map: key, value, key, value
+	codec := jsonv.New(m.schema)
+	type change struct {
+		field int
+		value model.Value
+	}
+	var changes []change
+	for i := 0; i+1 < len(set); i += 2 {
+		name := a.Text(set[i])
+		for j := range ti.Fields {
+			if f := &ti.Fields[j]; f.Name == name {
+				v, err := codec.Decode(a, f.Type, []byte(a.Text(set[i+1])))
+				if err != nil {
+					return state, fmt.Errorf("%s: %w", name, err)
+				}
+				changes = append(changes, change{j, v})
+			}
+		}
+	}
+	old := a.Elems(state)
+	ref, next := a.Alloc(len(old)) // after the decoding: it allocates
+	copy(next, old)
+	for _, c := range changes {
+		if c.field < len(next) {
+			next[c.field] = c.value
+		}
+	}
+	return model.Value{Kind: model.KindRecord, Type: state.Type, Ref: ref}, nil
 }

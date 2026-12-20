@@ -39,3 +39,63 @@ aggregate Order
     return 1
 
   notification sent()
+
+## A counter (plan 0049): a command that only adds its parameters is a
+## blind write; one that reads the counter conflicts on the version
+## (W1280); one that reads the record's other fields means to.
+aggregate Tally
+  id uuid
+  count int
+  limit int
+
+  command(admin) Add(n int)
+    added(n: n)
+
+  command(admin) AddCapped(n int)  # want "W1280"
+    if count + n <= 100
+      added(n: n)
+
+  command(admin) AddUnderLimit(n int)
+    if count + n <= limit
+      added(n: n)
+
+  command(admin) Cap(to int)
+    capped(to: to)
+
+  event added(n int)
+    count = count + n
+
+  event capped(to int)
+    limit = to
+
+## A sharded counter (plan 0049): blind writes spread over its rows, and
+## a read sums them; only events that add change it, only blind writes
+## raise them.
+aggregate Hits
+  id uuid
+  @sharded(8) count int
+  @sharded(1) few int  # want "E1281"
+  @sharded(4) label string  # want "E1281"
+  @sharded(4) peak int  # want "E1281"
+  @sharded(4) start int = 5  # want "E1281"
+  index byPeak(peak)
+
+  command(admin) Hit(n int)
+    hit(n: n)
+
+  command(admin) HitCapped(n int)  # want "E1281"
+    if label != ""
+      hit(n: n)
+
+  command(admin) Clear()
+    cleared()
+
+  event hit(n int)
+    count = count + n
+
+  event cleared()  # want "E1281"
+    count = 0
+    few = 0
+    label = ""
+    peak = 0
+    start = 0

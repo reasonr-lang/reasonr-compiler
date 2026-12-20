@@ -17,8 +17,9 @@ import (
 type entity struct {
 	t       model.TypeRef
 	id      model.Value
-	loaded  bool   // it existed when loaded
-	version uint64 // the version when loaded
+	loaded  bool        // it existed when loaded
+	orig    model.Value // the state as loaded: a sharded counter's increment is the state's less it
+	version uint64      // the version when loaded
 	state   model.Value
 	events  []model.Event
 	parent  *entity // the aggregate of an inner entity (inner.go); nil for a root
@@ -62,7 +63,7 @@ func (r *run) entity(t model.TypeRef, id model.Value) (*entity, error) {
 	} else {
 		e = &entity{}
 	}
-	*e = entity{t: t, id: id, loaded: exists, version: version, state: state.Value(), events: e.events[:0]}
+	*e = entity{t: t, id: id, loaded: exists, version: version, state: state.Value(), orig: state.Value(), events: e.events[:0]}
 	r.ents = append(r.ents, e)
 	return e, nil
 }
@@ -172,8 +173,32 @@ func (r *run) work(out *model.Outcome) {
 		}
 		w.Entities = append(w.Entities, model.EntityChange{
 			Type: e.t, ID: e.id, Existed: e.loaded, Version: e.version, Events: out.Events(e.events), State: e.state.Record(),
+			Added: r.added(out, e),
 		})
 	}
+}
+
+// added are the increments of an entity's sharded counters in the unit:
+// its state less the loaded one (plan 0049).
+func (r *run) added(out *model.Outcome, e *entity) []model.FieldValue {
+	fields := r.m.sharded[e.t]
+	if len(fields) == 0 || e.orig.Kind != model.KindRecord {
+		return nil
+	}
+	now, was := r.a.Elems(e.state), r.a.Elems(e.orig)
+	var fs []model.FieldValue
+	for _, f := range fields {
+		if int(f) >= len(now) || int(f) >= len(was) {
+			continue
+		}
+		if d, ok := model.Sub(now[f], was[f]); ok && d != model.Zero(d.Kind) {
+			fs = append(fs, model.FieldValue{Field: f, Value: d})
+		}
+	}
+	if fs == nil {
+		return nil
+	}
+	return out.FieldValues(fs)
 }
 
 // limit checks a limit on the number of effects.
@@ -196,6 +221,11 @@ func (r *run) event(fr *frame, s *bytecode.Site, regs []model.Value) error {
 	}
 	r.nevents++
 	args := r.argsRecord(s.Args, regs)
+	if l := r.m.limitedEv[methodKey{e.t, s.Method}]; l != nil {
+		if ok, err := r.fileLimits(args.Value(), r.m.schema.Type(e.t).Methods[s.Method].Params, l); !ok {
+			return err
+		}
+	}
 	if s.Func != bytecode.NoFunc {
 		old := r.a.Elems(e.state)
 		ref, state := r.a.Alloc(len(old))
@@ -203,6 +233,11 @@ func (r *run) event(fr *frame, s *bytecode.Site, regs []model.Value) error {
 		next := model.Value{Kind: model.KindRecord, Type: e.t, Ref: ref}
 		if _, err := r.call(s.Func, r.a.Fields(args), frame{self: next, ent: e, existed: true}); err != nil {
 			return err
+		}
+		if l := r.m.limited[e.t]; l != nil {
+			if ok, err := r.fileLimits(next, r.m.schema.Type(e.t).Fields, l); !ok {
+				return err
+			}
 		}
 		e.state = next
 	}

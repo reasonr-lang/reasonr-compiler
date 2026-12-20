@@ -7,8 +7,10 @@ package reasonr
 
 import (
 	"context"
+	"io"
 	time "time"
 
+	"github.com/tycheg/reasonr-compiler/internal/dap"
 	model "github.com/tycheg/reasonr-compiler/internal/model"
 	agg "github.com/tycheg/reasonr-compiler/internal/runtime/agg"
 	bytecode "github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
@@ -233,6 +235,10 @@ type Type = model.Type
 // TypeInfo is a declaring type.
 type TypeInfo = model.TypeInfo
 
+// CallerBy is an actor of another bounded context that acts as an actor by
+// its field (actor Customer = Auth.User by account, plan 0050).
+type CallerBy = model.CallerBy
+
 // TypeKind is the kind of a declaring type.
 type TypeKind = model.TypeKind
 
@@ -400,6 +406,22 @@ const MethodValue = model.MethodValue
 const NoIndex = model.NoIndex
 
 const OpEq = model.OpEq
+
+// Debugger stops a run at the model's lines (plan 0051, G5); DebugFrame
+// is where it stopped, DebugVar a variable there.
+type (
+	// Usage are the bits of the parts of a program that ran (plan 0051,
+	// G6); UsageUnit is a part by its name across releases.
+	Usage     = vm.Usage
+	UsageUnit = vm.UsageUnit
+
+	Debugger   = vm.Debugger
+	DebugFrame = vm.DebugFrame
+	DebugVar   = vm.DebugVar
+)
+
+// CorrectedEvent is the event of an operator's correction of a record (plan 0051).
+const CorrectedEvent = model.CorrectedEvent
 
 const OpGe = model.OpGe
 
@@ -713,6 +735,15 @@ const FileSigned = model.FileSigned
 // ParseFile reads the string of a file value.
 func ParseFile(s string) (File, bool) { return model.ParseFile(s) }
 
+// Branches are the counts of a model's branches (--coverage branches, plan 0049).
+type Branches = vm.Branches
+
+// BranchArm is an arm of a branch no test took.
+type BranchArm = vm.Arm
+
+// FileLimit is @file(kind:, max:) of a field or a parameter (plan 0049).
+type FileLimit = model.FileLimit
+
 // NativeFunc is the Go body of a native function (plan 0030).
 type NativeFunc = vm.NativeFunc
 
@@ -822,3 +853,10 @@ func Date(year int, month time.Month, day int) Value { return model.Date(year, m
 
 // AggFuncByName returns the aggregate of a name.
 func AggFuncByName(name string) (AggFunc, bool) { return model.AggFuncByName(name) }
+
+// ServeDAP answers a debugging session of the Debug Adapter Protocol on r
+// and w (plan 0051, G5): launch runs what is debugged — a test, a replay —
+// with the debugger to set on the model.
+func ServeDAP(ctx context.Context, r io.Reader, w io.Writer, launch func(ctx context.Context, args map[string]any, d Debugger, out func(string)) error) error {
+	return dap.Serve(ctx, r, w, dap.Launch(launch))
+}

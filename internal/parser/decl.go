@@ -376,6 +376,11 @@ func (p *parser) parseACLMember() ast.Member {
 			p.next()
 			m.From = append(m.From, p.parseIdent())
 		}
+		if p.atWord("by") {
+			// actor Customer = Auth.User by account (plan 0050)
+			p.next()
+			m.By = p.parseIdent()
+		}
 		p.expectNewline()
 		return m
 	}
@@ -464,7 +469,7 @@ func (p *parser) parseRequest(body bool) *ast.RequestDecl {
 	return m
 }
 
-// parseField reads a field: [@personal[(subject)]] [@was(old)] name Type [= default].
+// parseField reads a field: [@sensitive[(subject)]] [@file(…)] [@was(old)] name Type [= default].
 func (p *parser) parseField(doc *ast.CommentGroup, anns *annotations) *ast.FieldDecl {
 	if anns == nil {
 		anns = p.parseAnnotations()
@@ -477,7 +482,10 @@ func (p *parser) parseField(doc *ast.CommentGroup, anns *annotations) *ast.Field
 		m.Default = p.parseExpr()
 	}
 	p.oldMarks()
+	m.FreeText = p.freeTextOf(anns)
 	m.Personal = p.sensitiveOf(anns)
+	m.File = p.fileOf(anns)
+	m.Sharded = p.shardedOf(anns)
 	if w := anns.take("was"); w != nil {
 		m.WasPos = w.Name.Pos()
 		m.Was = p.annIdent(w, 0)
@@ -548,6 +556,8 @@ func (p *parser) parseCommand(doc *ast.CommentGroup, anns *annotations) *ast.Com
 	m.When = anns.take("when")
 	m.Title = p.memberTitle(anns)
 	m.MCP = p.mcpOf(anns)
+	m.SLO = p.sloOf(anns)
+	m.Rarely = anns.take("rarely")
 	if p.atWord("create") && p.peek(1).Kind == token.IDENT {
 		p.error(p.tokRange(), diag.E0022, "command create", "@create above the command")
 		p.next()
@@ -578,7 +588,7 @@ func (p *parser) parseEvent(doc *ast.CommentGroup) *ast.EventDecl {
 }
 
 func (p *parser) parseQuery(doc *ast.CommentGroup, anns *annotations) *ast.QueryDecl {
-	m := &ast.QueryDecl{AnnPos: anns.pos(), Doc: doc, Query: p.tok.Pos, Sorts: anns.take("sorts"), MCP: p.mcpOf(anns)}
+	m := &ast.QueryDecl{AnnPos: anns.pos(), Doc: doc, Query: p.tok.Pos, Sorts: anns.take("sorts"), MCP: p.mcpOf(anns), SLO: p.sloOf(anns), Rarely: anns.take("rarely")}
 	p.next()
 	m.Access = p.parseAccess()
 	m.Name = p.parseIdent()

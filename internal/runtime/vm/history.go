@@ -60,6 +60,8 @@ func (r *run) history(owner model.TypeRef, s *bytecode.Site, regs []model.Value)
 				a.Push(a.String(eventText(r.m.schema.Type(owner), e)))
 			case "at":
 				a.Push(model.Timestamp(e.At))
+			case "by":
+				a.Push(a.String(e.By))
 			case "args":
 				m := a.Mark()
 				for _, arg := range e.Args {
@@ -115,28 +117,6 @@ func eventText(owner *model.TypeInfo, e *model.HistoryEntry) string {
 		v, ok := args[name]
 		return v, ok
 	})
-}
-
-// Fill substitutes the {parameter} placeholders of a @title text; a
-// placeholder value does not know stays as it is.
-func Fill(text string, value func(name string) (string, bool)) string {
-	var b strings.Builder
-	for {
-		i := strings.IndexByte(text, '{')
-		j := strings.IndexByte(text[i+1:], '}')
-		if i < 0 || j < 0 {
-			b.WriteString(text)
-			return b.String()
-		}
-		name := text[i+1 : i+1+j]
-		b.WriteString(text[:i])
-		if v, ok := value(name); ok {
-			b.WriteString(v)
-		} else {
-			b.WriteString("{" + name + "}")
-		}
-		text = text[i+j+2:]
-	}
 }
 
 // Words is a name in words: movedToBase — Moved to base.

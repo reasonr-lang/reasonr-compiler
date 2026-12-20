@@ -489,6 +489,9 @@ func walkChildren(v Visitor, node Node) {
 		if !toFirst {
 			walkIdent(v, n.To)
 		}
+		if n.By != nil {
+			walkIdent(v, n.By)
+		}
 	case *CheckDecl:
 		walkDoc(v, n.Doc)
 		walkExpr(v, n.Cond)
@@ -719,6 +722,7 @@ func walkChildren(v Visitor, node Node) {
 		walkDoc(v, n.Doc)
 		walkExpr(v, n.Call)
 		walkIdent(v, n.As)
+		walkIdent(v, n.AsRole)
 	case *TimeOffset:
 		walkExpr(v, n.Duration)
 	case *TestStmt:

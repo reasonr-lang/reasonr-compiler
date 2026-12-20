@@ -18,7 +18,8 @@ import (
 //     absent (errors), its filter
 //     by an enumeration and, for a page, its pages and orders; submit (a
 //     command) with the names of its errors; value (a field), value and
-//     onChange (an input: none when it is empty), go (a screen);
+//     onChange (an input: none when it is empty) and, for a file input,
+//     uploadFor, go (a screen);
 //   - parameters: simple ones are values, queries are functions that call
 //     the query on the server, field is a row function, screen a transition;
 //   - children and parts: labeled elements are nodes or, for row parts,
@@ -237,6 +238,11 @@ func (g *tsGen) props(b *strings.Builder, p model.UIPrimitive) {
 		fmt.Fprintf(b, "  value?: %s;\n", g.ts(p.BindType))
 		fmt.Fprintf(b, "  onChange(value: %s | undefined): void;\n", g.ts(p.BindType))
 		b.WriteString("  error?: string;\n  type?: string;\n")
+		if strings.TrimSuffix(p.BindType, "?") == "file" || strings.TrimSuffix(p.BindType, "?") == "list<file>" {
+			// The parameter a file input uploads for, Type.Method.param: the
+			// engine checks its @file limits on upload (plan 0049).
+			b.WriteString("  uploadFor?: string;\n")
+		}
 	case "screen":
 		b.WriteString("  href: string;\n  go(): void;\n")
 	}

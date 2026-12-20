@@ -316,14 +316,26 @@ func binaryOp(op token.Kind, tx, ty types.Type) (string, bool) {
 		}
 		return "sub.dur", false
 	case isBasic(tx, types.Duration):
-		return "mul.dur", false
+		return mulDur(ty), false
 	case isBasic(ty, types.Duration):
-		return "mul.dur", true
+		return mulDur(tx), true
 	case isBasic(tx, types.String):
 		return "add.str", false
 	}
 	base := map[token.Kind]string{token.ADD: "add", token.SUB: "sub", token.MUL: "mul", token.QUO: "div", token.REM: "rem"}[op]
 	return base + "." + arithSuffix(tx), false
+}
+
+// mulDur is a duration's product by a number of type t: by an integer, a
+// decimal or a float.
+func mulDur(t types.Type) string {
+	switch {
+	case isBasic(t, types.Decimal):
+		return "mul.durdec"
+	case isBasic(t, types.Float):
+		return "mul.durf64"
+	}
+	return "mul.dur"
 }
 
 // arithSuffix is the arithmetic suffix: i64, f64, dec or dur (unary minus).

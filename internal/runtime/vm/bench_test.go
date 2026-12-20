@@ -38,6 +38,7 @@ func (e rowsEnv) Find(_ context.Context, a *model.Arena, q *model.FindSpec) (mod
 type work struct {
 	name string
 	run  func() error
+	m    *Machine
 }
 
 func typicalWork(t *testing.T) []work {
@@ -45,7 +46,7 @@ func typicalWork(t *testing.T) []work {
 	ctx := context.Background()
 	command := func(name string, f *fixture, env model.Env, call model.CommandCall) {
 		call.Arena, call.Now = f.env.a, f.now
-		out = append(out, work{name, func() error {
+		out = append(out, work{name: name, m: f.m, run: func() error {
 			res, err := f.m.Execute(ctx, call, env)
 			if err == nil && res.Work == nil {
 				t.Fatalf("%s: errors %v", name, res.Errors)
@@ -58,7 +59,7 @@ func typicalWork(t *testing.T) []work {
 	}
 	query := func(name string, f *fixture, env model.Env, call model.QueryCall) {
 		call.Arena, call.Now = f.env.a, f.now
-		out = append(out, work{name, func() error {
+		out = append(out, work{name: name, m: f.m, run: func() error {
 			res, err := f.m.Query(ctx, call, env)
 			if err == nil && len(res.Errors) > 0 {
 				t.Fatalf("%s: errors", name)
@@ -133,6 +134,22 @@ func TestAllocs(t *testing.T) {
 
 func BenchmarkTypical(b *testing.B) {
 	for _, w := range typicalWork(&testing.T{}) {
+		b.Run(w.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for range b.N {
+				if err := w.run(); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+// BenchmarkTypicalUsage is BenchmarkTypical with the usage bits recorded
+// (plan 0051, G6): within 1% of it, no allocation.
+func BenchmarkTypicalUsage(b *testing.B) {
+	for _, w := range typicalWork(&testing.T{}) {
+		w.m.EnableUsage()
 		b.Run(w.name, func(b *testing.B) {
 			b.ReportAllocs()
 			for range b.N {

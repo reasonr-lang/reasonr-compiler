@@ -187,6 +187,10 @@ type HistoryEntry struct {
 	Event string    // the event's name; Inner.name for an inner entity's event
 	At    time.Time // the time of the unit of work
 	Args  []HistoryArg
+	// By is who made the unit of work (plan 0049): "Context.Type:id" for an
+	// actor, "role r", "system S" for an external system's answer, "timer",
+	// "migration"; "" when it was not kept.
+	By string
 }
 
 // HistoryArg is an event argument as text: a string as it is, other values in

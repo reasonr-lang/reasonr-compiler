@@ -17,6 +17,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/tycheg/reasonr-compiler/internal/model"
 	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
@@ -49,16 +50,80 @@ type Machine struct {
 	limits    Limits
 	queries   map[methodKey]int32
 	commands  map[methodKey]int32
-	reactions map[methodKey][]int32        // on reactions by event
-	checks    map[model.TypeRef]int32      // the check function of a value object
-	applies   map[methodKey]int32          // the apply function by event
-	code      [][]instr                    // the decoded code of functions by address
-	defaults  map[methodKey][]model.Value  // default values of parameters (the static arena)
-	inner     map[model.TypeRef]*innerInfo // inner entities of aggregates (inner.go)
+	reactions map[methodKey][]int32   // on reactions by event
+	checks    map[model.TypeRef]int32 // the check function of a value object
+	applies   map[methodKey]int32     // the apply function by event
+	// limited are the fields of a state, and the parameters of an event,
+	// with @file limits (plan 0049): an event the command emits is checked
+	// by them, and the state its apply makes.
+	limited   map[model.TypeRef][]int
+	limitedEv map[methodKey][]int
+	sharded   map[model.TypeRef][]model.FieldRef // the @sharded counters of a type (plan 0049)
+	cover     atomic.Pointer[Branches]           // the branches' counts (--coverage branches); nil — not counted
+	debug     atomic.Pointer[debugger]           // the debugger a run stops for at lines (plan 0051, G5); nil — none
+	usage     atomic.Pointer[Usage]              // the parts of the program that ran (plan 0051, G6); nil — not recorded
+	code      [][]instr                          // the decoded code of functions by address
+	defaults  map[methodKey][]model.Value        // default values of parameters (the static arena)
+	inner     map[model.TypeRef]*innerInfo       // inner entities of aggregates (inner.go)
 	// aclContext is the receiving bounded context of an ACL reaction by function number.
 	aclContext map[int32]string
 	regexps    sync.Map // string → *regexp.Regexp (or error)
 	runs       sync.Pool
+}
+
+// initLimited finds the fields and the event parameters with @file limits.
+func (m *Machine) initLimited() {
+	m.limited, m.limitedEv = map[model.TypeRef][]int{}, map[methodKey][]int{}
+	m.sharded = map[model.TypeRef][]model.FieldRef{}
+	for i := range m.schema.Types {
+		ti := &m.schema.Types[i]
+		for j := range ti.Fields {
+			if ti.Fields[j].Shards > 1 {
+				m.sharded[ti.Ref] = append(m.sharded[ti.Ref], ti.Fields[j].Ref)
+			}
+		}
+	}
+	limitedOf := func(fs []model.FieldInfo) []int {
+		var out []int
+		for i := range fs {
+			if t := &fs[i].Type; t.File != nil || t.Elem != nil && t.Elem.File != nil {
+				out = append(out, i)
+			}
+		}
+		return out
+	}
+	for i := range m.schema.Types {
+		ti := &m.schema.Types[i]
+		if l := limitedOf(ti.Fields); l != nil {
+			m.limited[ti.Ref] = l
+		}
+		for j := range ti.Methods {
+			if mi := &ti.Methods[j]; mi.Kind == model.MethodEvent {
+				if l := limitedOf(mi.Params); l != nil {
+					m.limitedEv[methodKey{ti.Ref, mi.Ref}] = l
+				}
+			}
+		}
+	}
+}
+
+// fileLimits checks the limited fields of a record by its fields' types:
+// false — a file is out of its limits, and the command gets
+// invalidArgument(field, limits).
+func (r *run) fileLimits(rec model.Value, fs []model.FieldInfo, which []int) (bool, error) {
+	vals := r.a.Elems(rec)
+	for _, i := range which {
+		if i >= len(vals) {
+			continue
+		}
+		if p, rule, err := r.validate(vals[i], &fs[i].Type); err != nil || rule == "limits" {
+			if err == nil {
+				r.invalidArgument(fs[i].Name+p, rule)
+			}
+			return false, err
+		}
+	}
+	return true, nil
 }
 
 type methodKey struct {
@@ -84,7 +149,7 @@ func New(p *bytecode.Program, limits Limits) (*Machine, error) {
 		m.code[i] = decode(p.Funcs[i].Code)
 	}
 	m.applies = applyFuncs(p)
-	m.applies = applyFuncs(p)
+	m.initLimited()
 	if err := m.paramDefaults(); err != nil {
 		return nil, err
 	}

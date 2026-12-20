@@ -166,6 +166,11 @@ type EntityChange struct {
 	// state, and the store adds them to the stored fields without a version
 	// check.
 	Blind []FieldRef
+	// Added, for a write that is not blind, are its increments of the
+	// type's sharded counters (@sharded, plan 0049): the values after the
+	// unit less the loaded ones. A store that keeps them in rows of their
+	// own adds them there; one that keeps the state whole has them in it.
+	Added []FieldValue
 }
 
 // Event is an entity event.

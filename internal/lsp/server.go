@@ -163,6 +163,10 @@ func decode(params json.RawMessage, v any) *rpcError {
 // editor, and equal names conflict.
 const commandExplain = "reasonr.server.explain"
 
+// commandTests lists the tests of the module of a file (plan 0051, G4):
+// the editor's test explorer shows them at their lines.
+const commandTests = "reasonr.server.tests"
+
 func (s *server) initialize(params json.RawMessage) (any, *rpcError) {
 	var p initializeParams
 	if err := decode(params, &p); err != nil {
@@ -189,7 +193,7 @@ func (s *server) initialize(params json.RawMessage) (any, *rpcError) {
 				Legend: semanticTokensLegend{TokenTypes: tokenTypes, TokenModifiers: tokenModifiers},
 				Full:   true,
 			},
-			ExecuteCommandProvider: executeCommandOptions{Commands: []string{commandExplain}},
+			ExecuteCommandProvider: executeCommandOptions{Commands: []string{commandExplain, commandTests}},
 		},
 		ServerInfo: serverInfo{Name: "reasonr", Version: s.opts.Version},
 	}, nil
@@ -322,13 +326,26 @@ func (s *server) check(m *moduleState) *snapshot {
 	}
 	m.snap, m.dirty = snap, false
 	publish := map[string]bool{}
+	outs := map[string][]Diagnostic{}
 	for path, list := range snap.diagnostics() {
-		publish[path] = true
 		f := snap.files[path].Src
 		out := make([]Diagnostic, 0, len(list))
 		for _, d := range list {
 			out = append(out, s.lspDiagnostic(snap, f, d))
 		}
+		outs[path] = out
+	}
+	// The parts production did not use (reasonr usage import, plan 0051):
+	// greyed at their lines.
+	if u := loadUsage(m.dir); u != nil {
+		for path := range snap.files {
+			for _, h := range u.at(path) {
+				outs[path] = append(outs[path], h)
+			}
+		}
+	}
+	for path, out := range outs {
+		publish[path] = true
 		s.notify("textDocument/publishDiagnostics", publishDiagnosticsParams{URI: uriFromPath(path), Diagnostics: out})
 	}
 	// Files no longer in the module: remove their diagnostics.

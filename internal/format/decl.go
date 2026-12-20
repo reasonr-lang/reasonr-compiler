@@ -173,7 +173,7 @@ func (p *printer) member(m ast.Member) doc {
 	case *ast.IDDecl:
 		return cat(text("id "), p.typ(m.Type))
 	case *ast.FieldDecl:
-		d := cat(p.marks(m.Personal, m.Was), p.ident(m.Name), text(" "), p.typ(m.Type))
+		d := cat(p.freeTextMark(m.FreeText), p.marks(ownSensitive(m.Personal, m.FreeText), m.Was), p.fileMark(m.File), p.shardedMark(m.Sharded), p.ident(m.Name), text(" "), p.typ(m.Type))
 		if m.Default != nil {
 			d = cat(d, text(" = "), p.expr(m.Default))
 		}
@@ -200,6 +200,12 @@ func (p *printer) member(m ast.Member) doc {
 			anns = cat(anns, text("@was("), p.ident(m.Was), text(")"), hardline)
 		}
 		anns = cat(anns, p.title(m.Title), p.mcp(m.MCP, hardline))
+		if m.SLO != nil {
+			anns = cat(anns, text("@slo"), p.markArgs(m.SLO.Args), hardline)
+		}
+		if m.Rarely != nil {
+			anns = cat(anns, text("@rarely"), p.markArgs(m.Rarely.Args), hardline)
+		}
 		head := cat(anns, text("command"), p.access(m.Access), text(" "), p.ident(m.Name), p.params(m.Params))
 		return cat(head, p.trailing(m.Params.End()), p.stmts(m.Body))
 	case *ast.NativeFunc:
@@ -236,6 +242,12 @@ func (p *printer) member(m ast.Member) doc {
 			anns = cat(anns, text("@was("), p.ident(m.Was), text(")"), hardline)
 		}
 		anns = cat(anns, p.mcp(m.MCP, hardline))
+		if m.SLO != nil {
+			anns = cat(anns, text("@slo"), p.markArgs(m.SLO.Args), hardline)
+		}
+		if m.Rarely != nil {
+			anns = cat(anns, text("@rarely"), p.markArgs(m.Rarely.Args), hardline)
+		}
 		head := cat(anns, text("query"), p.access(m.Access), text(" "), p.ident(m.Name), p.params(m.Params),
 			text(" "), p.typ(m.Result))
 		if m.Body == nil {
@@ -279,6 +291,9 @@ func (p *printer) member(m ast.Member) doc {
 			}
 			head = cat(head, p.ident(id))
 		}
+		if m.By != nil {
+			head = cat(head, text(" by "), p.ident(m.By))
+		}
 		return head
 	case *ast.CheckDecl:
 		return cat(text("check("), p.expr(m.Cond), text(")"))
@@ -314,11 +329,46 @@ func (p *printer) params(l *ast.ParamList) doc {
 }
 
 func (p *printer) param(prm *ast.Param) doc {
-	d := cat(p.marks(prm.Personal, prm.Was), p.mcp(prm.MCP, text(" ")), p.ident(prm.Name), text(" "), p.typ(prm.Type))
+	d := cat(p.freeTextMark(prm.FreeText), p.marks(ownSensitive(prm.Personal, prm.FreeText), prm.Was), p.mcp(prm.MCP, text(" ")), p.fileMark(prm.File), p.ident(prm.Name), text(" "), p.typ(prm.Type))
 	if prm.Default != nil {
 		d = cat(d, text(" = "), p.expr(prm.Default))
 	}
 	return d
+}
+
+// shardedMark prints @sharded(n) in front of a field.
+func (p *printer) shardedMark(ann *ast.Annotation) doc {
+	if ann == nil {
+		return nil
+	}
+	return cat(text("@sharded"), p.markArgs(ann.Args), text(" "))
+}
+
+// fileMark prints @file(…) in front of a field or a parameter.
+// freeTextMark prints @freetext(…) (plan 0054).
+func (p *printer) freeTextMark(ann *ast.Annotation) doc {
+	if ann == nil {
+		return nil
+	}
+	if ann.Args == nil {
+		return text("@freetext ")
+	}
+	return cat(text("@freetext"), p.markArgs(ann.Args), text(" "))
+}
+
+// ownSensitive is a field's @sensitive unless @freetext(sensitive) gave it.
+func ownSensitive(pers *ast.Personal, ft *ast.Annotation) *ast.Personal {
+	if pers != nil && ft != nil && pers.PersonalPos == ft.Name.Pos() {
+		return nil
+	}
+	return pers
+}
+
+func (p *printer) fileMark(ann *ast.Annotation) doc {
+	if ann == nil {
+		return nil
+	}
+	return cat(text("@file"), p.markArgs(ann.Args), text(" "))
 }
 
 // marks prints the annotations in front of a field or a parameter: @sensitive, @was(old);
@@ -475,7 +525,10 @@ func (p *printer) timeOffset(s *ast.TimeOffset) doc {
 
 func (p *printer) testCall(c *ast.TestCall) doc {
 	d := p.expr(c.Call)
-	if c.As != nil {
+	switch {
+	case c.As != nil && c.AsRole != nil:
+		d = cat(d, text(".as("), p.ident(c.As), text(", role: "), p.ident(c.AsRole), text(")"))
+	case c.As != nil:
 		d = cat(d, text(".as("), p.ident(c.As), text(")"))
 	}
 	return d

@@ -347,6 +347,52 @@ actor Customer
     phone = phoneNumber
 ```
 
+
+## W1022
+
+A field or a parameter marked `@freetext` — text a person types — goes to an external system's request into a parameter that is not `@sensitive`. The text may hold a phone, a name or a card number nobody marked; the engine's egress guard scans what reaches an external model, but an integration's request carries it as it is, in the clear, into the outbox and the integration's logs. Mark the request's parameter `@sensitive` (it is encrypted in the outbox and forgotten with its subject), or send less.
+
+```rr
+role clerk
+role mailer
+
+external(mailer) Mail
+  request send(to string, text string)
+
+aggregate Claim
+  id uuid
+  @freetext note string
+
+  @create
+  @mcp(hidden)
+  command(clerk) File(@freetext what string)
+    filed(what: what)
+    Mail.send(to: "office@example.com", text: what)
+
+  event filed(what string)
+    note = what
+```
+
+```rr
+role clerk
+role mailer
+
+external(mailer) Mail
+  request send(to string, @sensitive text string)
+
+aggregate Claim
+  id uuid
+  @freetext note string
+
+  @create
+  @mcp(hidden)
+  command(clerk) File(@freetext what string)
+    filed(what: what)
+    Mail.send(to: "office@example.com", text: what)
+
+  event filed(what string)
+    note = what
+```
 ## W1101
 
 A command was removed from the model. If already scheduled timers refer to it, they will have nothing to run: a migration must delete or redirect them. The engine checks the data for such timers.
@@ -626,6 +672,45 @@ texts en
   Shop "Shop"
 ```
 
+
+## W1304
+
+The model has texts in a language the runtime has no texts of its own in (std/runtime.rr has English, German and Russian): a user in that language reads the model in it, but signing in, the menu's search, the periods' presets and the engine's errors in English. Give the runtime's texts in a texts block of that language: `reasonr texts export --lang fr` writes the missing ones for a translator or an agent, `reasonr texts import` brings them back.
+
+```rr skip
+actor Customer
+  id uuid
+
+@title("Shop")
+app(Customer) Shop
+  Menu
+    Home
+
+screen Home
+  Toolbar
+
+texts fr
+  Shop "Boutique"
+```
+
+```rr skip
+actor Customer
+  id uuid
+
+@title("Shop")
+app(Customer) Shop
+  Menu
+    Home
+
+screen Home
+  Toolbar
+
+texts fr
+  Shop "Boutique"
+  ui.signIn "Se connecter"
+  ui.signOut "Se déconnecter"
+  # … every ui text of std/runtime.rr
+```
 ## W1270
 
 No transition of the machine leads to the state from the first state of the enumeration (the default): it can never be entered.

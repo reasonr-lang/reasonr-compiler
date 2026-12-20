@@ -385,6 +385,11 @@ func (r *run) testCaller(s *bytecode.Site, actor uint32, regs []model.Value) (mo
 	if actor != bytecode.NoReg {
 		c.Subject = regs[actor]
 		c.Actor = c.Subject.Type
+		if s.Role != "" {
+			// An actor with a role besides its own (plan 0049).
+			c.Roles = []string{s.Role}
+			return c, r.show(c.Subject) + " with " + s.Role
+		}
 		return c, r.show(c.Subject)
 	}
 	if s.Role != "" {

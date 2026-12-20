@@ -238,7 +238,8 @@ func (c *checker) configurables() {
 
 // textIndexes checks @text indexes (plan 0026): a personal field is kept
 // encrypted and found only by blind equality, so it is not searched by
-// words (E1241).
+// words (E1241); a key is a string field (E1242); several keys are searched
+// as one text (plan 0049).
 func (c *checker) textIndexes() {
 	for _, d := range c.info.DeclList {
 		for _, ix := range d.Indexes {
@@ -249,8 +250,12 @@ func (c *checker) textIndexes() {
 				if k.Path == nil || len(k.Path.Elems) == 0 {
 					continue
 				}
-				if f := d.Field(k.Path.Elems[0].Name); f != nil && f.Personal {
+				f := d.Field(k.Path.Elems[0].Name)
+				if f != nil && f.Personal {
 					c.bag.Add(diag.E1241, rangeOf(k.Path), f.Name)
+				}
+				if f != nil && len(k.Path.Elems) == 1 && !types.IsInvalid(f.Type) && types.Unwrap(f.Type) != tString {
+					c.bag.Add(diag.E1242, rangeOf(k.Path), f.Name, f.Type.String())
 				}
 			}
 		}

@@ -66,4 +66,15 @@ The platform UI's remaining parts (plan 0033) are [plan 0053](0053-apps.md)'s.
 
 ## 6. Progress
 
-Not started.
+All stages done (2026-12-20), on branches `language-tails` of the repositories; nothing released yet.
+
+| Stage | Done | Where |
+|---|---|---|
+| T0 | Every line of §1 was still missing | — |
+| T1 | Multi-key `@text` (one words column per index, E1242); the memory store's hash plan (`plans: {using: hash}`) | compiler, engine; the pilot's `Drivers.Vehicle` lookup by plate and name |
+| T2 | A history entry's `by` (actor, roles, timer, migration); `@file(kind:, max:)` (size literal `10MB`, E1243) checked by the upload endpoint (`?for=`), a command's arguments, an event's parameters and the state its apply makes (`invalidArgument(path, "limits")`); a census every 6 hours releases the files no row references, swept a day later; a sensitive field's file sealed with its subject's key before the commit, none after `forget` | compiler, engine, web, mobile, PostgreSQL, MongoDB; the pilot's documents' photos, `forgetDriver` |
+| T3 | Scoped searches' conformance on PostgreSQL and MongoDB (the engine's scope, grant and ACL-role models); `.as(e1, role: r)`; increments on PostgreSQL (`insert … on conflict do update`) and MongoDB (in the transaction, retried on a write conflict); W1280 (a counter that reads only itself); `@sharded(n)` (E1281: only blind writes add to it) as rows of `<Type>.shards` summed on read | compiler, engine, PostgreSQL, MongoDB, dist; the pilot's `Reporting.DayCount` |
+| T4 | The notification hub over Kafka (`notifications.hub: {type: kafka}`); row diffs of live queries (`?diffs=rows`, `api.live` in the web client); `fanout.rate` per tenant; the `gateway` role (`gateway.api` or `REASONR_GATEWAY_API`), deployed apart by reasonr-deploy | engine, kafka, web, deploy, dist |
+| T5 | `reasonrd test --coverage branches` (memory driver): every conditional jump's two arms, an untaken one named by the line it goes on to | compiler, engine; the pilot: 2,497 of 3,304 arms taken, the withdrawal's missing arms tested |
+
+Deviations: the web runtime's live screens still reread their data on a change signal — the row-diff stream is in the client (`api.live`) for a screen to take up; the pilot's dispatch board has not run behind a deployed gateway (no cluster); W1280 warns only when a command reads nothing but the counter it adds to (a balance check is the author's intent). Found on the way: two processes starting at once on a new PostgreSQL schema raced on its system tables (fixed); on PostgreSQL the api test driver gets `notReady` from analytics under twelve tests at once.

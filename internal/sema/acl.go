@@ -31,6 +31,18 @@ type ACL struct {
 // checkACLs checks ACL declarations: the source, reactions, actors.
 func (c *checker) checkACLs() {
 	seen := map[string]*ast.ACLDecl{}
+	// actor X = Source.Actor by field is checked after the actors with the
+	// same id: its field may hold the id of one of them.
+	type actorBy struct {
+		ctx, src string
+		m        *ast.ActorAsDecl
+	}
+	var bys []actorBy
+	defer func() {
+		for _, b := range bys {
+			c.actorAs(b.ctx, b.src, b.m)
+		}
+	}()
 	for _, a := range c.aclDecls {
 		if a.Source == nil {
 			continue
@@ -62,6 +74,10 @@ func (c *checker) checkACLs() {
 				reacts[event] = m
 				c.aclOn(a, m)
 			case *ast.ActorAsDecl:
+				if m.By != nil {
+					bys = append(bys, actorBy{ctx, src, m})
+					continue
+				}
 				c.actorAs(ctx, src, m)
 			}
 		}
@@ -107,17 +123,63 @@ func (c *checker) actorAs(ctx, src string, m *ast.ActorAsDecl) {
 		c.bag.Add(diag.E1417, at, names2(m.From), m.To.Name, src)
 		return
 	}
-	if from.ID == nil || to.ID == nil || !identical(from.ID.Base, to.ID.Base) {
-		c.bag.Add(diag.E1417, at, names2(m.From), m.To.Name, src)
-		return
-	}
 	for _, x := range to.Callers {
 		if x == from {
 			c.bag.Add(diag.E0101, at, from.Name, "a source actor acts as one actor")
 			return
 		}
 	}
+	for _, x := range to.CallersBy {
+		if x.Caller == from {
+			c.bag.Add(diag.E0101, at, from.Name, "a source actor acts as one actor")
+			return
+		}
+	}
+	if m.By != nil {
+		c.actorBy(from, to, m)
+		return
+	}
+	if from.ID == nil || to.ID == nil || !identical(from.ID.Base, to.ID.Base) {
+		c.bag.Add(diag.E1417, at, names2(m.From), m.To.Name, src)
+		return
+	}
 	to.Callers = append(to.Callers, from)
+}
+
+// actorBy checks actor Actor = Source.Actor by field (plan 0050): the field
+// of the actor holds the source actor's id, and a unique index by the field
+// alone finds the actor of a caller.
+func (c *checker) actorBy(from, to *types.Decl, m *ast.ActorAsDecl) {
+	f := to.Field(m.By.Name)
+	if f == nil {
+		c.bag.Add(diag.E1426, rangeOf(m.By), m.To.Name, names2(m.From), m.By.Name, "the actor has no such field")
+		return
+	}
+	t := f.Type
+	if o, ok := t.(*types.Optional); ok {
+		t = o.Elem // an actor not linked yet
+	}
+	if from.ID == nil || !identical(t, from.ID.Base) && !sameID(t, from, to.Context) {
+		c.bag.Add(diag.E1426, rangeOf(m.By), m.To.Name, names2(m.From), m.By.Name,
+			"the field holds the id of "+from.Name+": its type is "+from.ID.Base.String()+" or the id of an actor of "+to.Context+" that "+from.Name+" acts as (actor Account = "+from.Name+"), optional or not")
+		return
+	}
+	for _, ix := range to.Indexes {
+		n := ix.Node
+		if n != nil && n.IsUnique() && len(n.Keys) == 1 && n.Keys[0].Path != nil &&
+			len(n.Keys[0].Path.Elems) == 1 && n.Keys[0].Path.Elems[0].Name == m.By.Name {
+			to.CallersBy = append(to.CallersBy, types.CallerBy{Caller: from, Field: f, Index: ix})
+			return
+		}
+	}
+	c.bag.Add(diag.E1426, rangeOf(m.By), m.To.Name, names2(m.From), m.By.Name, "a unique index by the field alone finds the actor: @unique(…) index …("+m.By.Name+")")
+}
+
+// sameID reports whether t is the id of an actor of bounded context ctx
+// that actor from acts as with the same id (actor Account = Auth.User).
+func sameID(t types.Type, from *types.Decl, ctx string) bool {
+	id, ok := t.(*types.ID)
+	return ok && id.Owner.Kind == types.ActorDecl && id.Owner.Context == ctx && slices.Contains(id.Owner.Callers, from)
 }
 
 // translatesID reports whether X.Id(y) translates an identifier of an entity

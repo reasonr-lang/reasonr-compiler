@@ -24,6 +24,7 @@ const (
 	INT       // 42, 1_000_000
 	DECIMAL   // 10.50
 	DURATION  // 500ms, 30s, 5m, 2h, 1d
+	SIZE      // 512KB, 10MB, 1GB: the max of @file (plan 0049)
 	STRING    // "text {expression}"
 	DATE      // date"2026-10-02"
 	TIMESTAMP // timestamp"2026-10-02T12:00:00Z"
@@ -119,6 +120,7 @@ var names = [...]string{
 	INT:       "INT",
 	DECIMAL:   "DECIMAL",
 	DURATION:  "DURATION",
+	SIZE:      "SIZE",
 	STRING:    "STRING",
 	DATE:      "DATE",
 	TIMESTAMP: "TIMESTAMP",
@@ -257,6 +259,10 @@ type StringPart struct {
 	IsExpr bool
 	// Tokens are the expression's tokens; the last is EOF in place of "}".
 	Tokens []Token
+	// Format is the rest of an ICU argument in a text (plan 0053, U1):
+	// {count, plural, one {# ride} other {# rides}} — its tokens are the
+	// argument's name, Format is "plural, one {# ride} other {# rides}".
+	Format string
 }
 
 // Comment is a comment. Doc is a documentation comment "##".

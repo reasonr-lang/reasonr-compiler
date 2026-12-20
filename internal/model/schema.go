@@ -422,7 +422,38 @@ type TypeInfo struct {
 	// Auth.User as Customer, docs/plans/0011): caller Auth.User:u passes
 	// Customer access, and me is Customer:u.
 	Callers []TypeRef `json:"callers,omitempty"`
+	// CallersBy, for an actor with an id of its own, are the actors of
+	// other bounded contexts that act as it by a field that holds their id
+	// (actor Customer = Auth.User by account, plan 0050): the engine finds
+	// the Customer of caller Auth.User:u by its unique index, and the call
+	// is that Customer's. ActsAs does not count them: the id is not the same.
+	CallersBy []CallerBy `json:"callersBy,omitempty"`
 }
+
+// CallerBy is an actor of another bounded context that acts as an actor by
+// its field Field, found by the unique index Index.
+type CallerBy struct {
+	Caller TypeRef  `json:"caller"`
+	Field  FieldRef `json:"field"`
+	Index  IndexRef `json:"index"`
+}
+
+// By returns how caller acts as actor t by a field, or nil.
+func (t *TypeInfo) By(caller TypeRef) *CallerBy {
+	for i := range t.CallersBy {
+		if t.CallersBy[i].Caller == caller {
+			return &t.CallersBy[i]
+		}
+	}
+	return nil
+}
+
+// CorrectedEvent is the event an operator's correction of a record makes
+// (reasonrd entity correct, plan 0051): by the operator, why, and the
+// fields set — by name, each value as canonical JSON. Every aggregate and
+// actor has it; the engine corrects none of a type marked @nocorrect.
+// Folding the history sets the fields.
+const CorrectedEvent = "_corrected"
 
 // ActsAs reports whether calling actor caller acts as actor t: it is t
 // itself or an actor from t.Callers.
@@ -451,6 +482,9 @@ type Type struct {
 	Optional bool    `json:"optional,omitempty"`
 	// Format narrows a kind: FormatZone is a string that is an IANA time zone.
 	Format string `json:"format,omitempty"`
+	// File is the limits of a file (@file, plan 0049); nil — any file the
+	// engine takes.
+	File *FileLimit `json:"file,omitempty"`
 }
 
 // FormatZone is the format of the zone type (plan 0028): an IANA time zone name.
@@ -482,11 +516,23 @@ type FieldInfo struct {
 	// CallerZone: the parameter's default is callerZone, the zone of the
 	// caller's app (plan 0047).
 	CallerZone bool   `json:"callerZone,omitempty"`
-	MCP        string `json:"mcp,omitempty"`       // a parameter's @mcp("…"): its description for an agent
-	Extension  string `json:"extension,omitempty"` // "" for a base field, otherwise an extension field
+	MCP        string `json:"mcp,omitempty"` // a parameter's @mcp("…"): its description for an agent
+	// FreeText is @freetext (plan 0054): text a person types, which the
+	// egress guard scans for personal data; nil — a field of another kind.
+	FreeText *FreeText `json:"freetext,omitempty"`
+	// Shards is a hot counter's @sharded(n) (plan 0049): the rows its
+	// blind writes spread over, summed on read; 0 — one row.
+	Shards    int    `json:"shards,omitempty"`
+	Extension string `json:"extension,omitempty"` // "" for a base field, otherwise an extension field
 	// Inner is an aggregate field with the records of the inner entity of
 	// this type (a map id → state); 0 for a regular field.
 	Inner TypeRef `json:"inner,omitempty"`
+}
+
+// FreeText is a free-text field's marking: the model's own formats the
+// guard masks too, regular expressions.
+type FreeText struct {
+	Patterns []string `json:"patterns,omitempty"`
 }
 
 // Personal is the personal data subject of a field or parameter.
@@ -579,6 +625,13 @@ type MethodInfo struct {
 	Access []Access    `json:"access,omitempty"` // any of the conditions; none for private methods
 	Params []FieldInfo `json:"params,omitempty"`
 	Result *Type       `json:"result,omitempty"` // query, rule, value method
+	// SensitiveResult are the fields of the values a query's answer builds
+	// that carry sensitive data, Type.field (plan 0054), whatever the value
+	// type marks: the egress guard masks them on the way to external models.
+	SensitiveResult []string `json:"sensitiveResult,omitempty"`
+	// FreeTextResult are the fields its answer's values take from free
+	// text (@freetext), Type.field: the guard scans them.
+	FreeTextResult []string `json:"freeTextResult,omitempty"`
 	// Stream: the query answers stream<Result> (plan 0047), its items sent
 	// in chunks to the call's sink as the store reads the groups.
 	Stream bool `json:"stream,omitempty"`
@@ -630,6 +683,13 @@ type MethodInfo struct {
 	// Cache, for an external query (plan 0026), is how long the engine
 	// keeps an answer per tenant and arguments (@cache); 0 — not cached.
 	Cache time.Duration `json:"cache,omitempty"`
+	// SLO is the objective of a command or a query by percentile, @slo(p99:
+	// 10ms) (compiler plan 0048, §6): its alert fires when the percentile is
+	// over it; nil — the environment's default for its kind of call.
+	SLO map[string]time.Duration `json:"slo,omitempty"`
+	// Rarely is the reason a command or a query runs rarer than the usage
+	// window (@rarely, plan 0051, G6): the usage report lists it apart.
+	Rarely string `json:"rarely,omitempty"`
 	// Reads is the read set of a query (plan 0027): the stored types it
 	// reads, by full name, so a live screen rereads only on their changes
 	// and the engine drops cached grants and scopes (plan 0029).

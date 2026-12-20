@@ -19,6 +19,9 @@ const (
 	AppsDir       = "apps"       // apps/<App>/
 	PrimitivesDir = "primitives" // primitives/
 	TraitsDir     = "traits"     // traits/
+	// TextsDir holds the texts no context or app owns (plan 0053, U2): the
+	// runtime's (ui.<name>) and those of the modules the project uses.
+	TextsDir = "i18n" // i18n/
 )
 
 // contextName is the name of a bounded context directory: one capitalized
@@ -88,7 +91,7 @@ func (m *Module) loadParts(fsys fs.FS, dir, root string, bag *diag.Bag) ([]*File
 	type part struct {
 		name, context, app string
 		prims, outside     bool
-		traits             bool
+		traits, texts      bool
 		first              bool // the first file of a bounded context: check the directory name
 	}
 	var parts []part
@@ -134,6 +137,13 @@ func (m *Module) loadParts(fsys fs.FS, dir, root string, bag *diag.Bag) ([]*File
 	for _, name := range traits {
 		parts = append(parts, part{name: name, traits: true})
 	}
+	texts, err := rrFilesIn(fsys, path.Join(root, TextsDir))
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range texts {
+		parts = append(parts, part{name: name, texts: true})
+	}
 	// Files outside project parts: at the root, directly in contexts/ and apps/.
 	for _, d := range []string{root, contextsDir, appsDir} {
 		names, err := rrFilesIn(fsys, d)
@@ -169,6 +179,8 @@ func (m *Module) loadParts(fsys fs.FS, dir, root string, bag *diag.Bag) ([]*File
 			f.Primitives = true
 		case p.traits:
 			f.Traits = true
+		case p.texts:
+			f.Texts = true
 		case p.outside:
 			f.Outside = true
 			bag.Add(diag.E1401, fileStart(f), p.name)
@@ -215,7 +227,7 @@ func checkApp(dir string, files []*File, bag *diag.Bag) {
 // checkPlace checks that a file's declarations stand in their project part:
 // an app in apps/, primitives and defaults in primitives/ (shared) or a
 // bounded context (its own), traits in traits/ or a bounded context,
-// everything else in bounded contexts; texts anywhere.
+// everything else in bounded contexts; texts anywhere, i18n/ only texts.
 func checkPlace(f *File, bag *diag.Bag) {
 	for _, d := range f.AST.Decls {
 		var want, where string
@@ -261,6 +273,8 @@ func (f *File) part() string {
 		return PrimitivesDir
 	case f.Traits:
 		return TraitsDir
+	case f.Texts:
+		return TextsDir
 	}
 	return ""
 }

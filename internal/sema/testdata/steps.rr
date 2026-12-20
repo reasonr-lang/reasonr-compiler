@@ -57,6 +57,18 @@ test "Foreign as"
   then
     matches(phone: "x")
 
+## An actor with a role besides its own (plan 0049); a role holds no
+## other role, and the role must exist.
+test "As an actor with a role"
+  given
+    [c1].SignUp(phone: "1").as(c1, role: admin)
+    [c1].SignUp(phone: "1").as(admin, role: admin)  # want "E0803"
+    [c1].SignUp(phone: "1").as(c1, role: nobody)  # want "E0803"
+  when
+    Customer.Profile().as(c1, role: admin)
+  then
+    matches(phone: "x")
+
 test "A query's answer in given"
   given
     [c1].SignUp(phone: "1").as(c1)

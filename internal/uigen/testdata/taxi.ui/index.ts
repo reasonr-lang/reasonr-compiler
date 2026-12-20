@@ -599,6 +599,7 @@ export interface FileInputProps {
   onChange(value: unknown | undefined): void;
   error?: string;
   type?: string;
+  uploadFor?: string;
   caption?: string;
   children?: Item[];
   rr: RR;
@@ -609,6 +610,7 @@ export interface FilesInputProps {
   onChange(value: Array<unknown> | undefined): void;
   error?: string;
   type?: string;
+  uploadFor?: string;
   caption?: string;
   children?: Item[];
   rr: RR;
@@ -635,6 +637,16 @@ export interface CountryInputProps {
 }
 
 export interface PhoneInputProps {
+  value?: string;
+  onChange(value: string | undefined): void;
+  error?: string;
+  type?: string;
+  caption?: string;
+  children?: Item[];
+  rr: RR;
+}
+
+export interface PushTokenProps {
   value?: string;
   onChange(value: string | undefined): void;
   error?: string;
@@ -801,6 +813,7 @@ export interface PrimitiveProps {
   ZoneInput: ZoneInputProps;
   CountryInput: CountryInputProps;
   PhoneInput: PhoneInputProps;
+  PushToken: PushTokenProps;
   ColorInput: ColorInputProps;
   MoneyInput: MoneyInputProps;
   WeekScheduleInput: WeekScheduleInputProps<any>;

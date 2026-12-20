@@ -84,7 +84,7 @@ aggregate Order
   query(Customer, admin) View(orderId Order.Id) OrderView
     return OrderView(orderId: orderId, title: "", tags: [:])
 
-@title("Shop") @language(en) @platforms(web, desktop)  # want "E0715"
+@title("Shop") @language(en) @platforms(web, tv)  # want "E0715"
 app(Customer) Shop
   Menu
     Orders

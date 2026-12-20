@@ -206,6 +206,29 @@ func Add(x, y Value) (Value, bool) {
 	return None, false
 }
 
+// Sub subtracts numeric values of one kind, as Add adds them: a sharded
+// counter's increment is its value after a unit less the loaded one.
+func Sub(x, y Value) (Value, bool) {
+	if x.Kind != y.Kind {
+		return None, false
+	}
+	switch x.Kind {
+	case KindInt:
+		s := x.Int() - y.Int()
+		return Int(s), s == int64(int32(s))
+	case KindBigint:
+		a, b := x.Int(), y.Int()
+		s := a - b
+		return Bigint(s), (a >= 0) == (b >= 0) || (s >= 0) == (a >= 0)
+	case KindFloat:
+		return Float(x.Float() - y.Float()), true
+	case KindDecimal:
+		d, ok := x.Decimal().Sub(y.Decimal())
+		return Decimal(d), ok
+	}
+	return None, false
+}
+
 // Zero is the zero of a numeric kind; None for another kind.
 func Zero(k Kind) Value {
 	switch k {

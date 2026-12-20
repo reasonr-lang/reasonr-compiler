@@ -375,6 +375,41 @@
           "result": {
             "kind": "int"
           }
+        },
+        {
+          "ref": 14,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },
@@ -487,6 +522,41 @@
               }
             }
           ]
+        },
+        {
+          "ref": 6,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },

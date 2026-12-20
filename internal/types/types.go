@@ -233,6 +233,11 @@ type Decl struct {
 	// act as this actor with the same identifier through an ACL
 	// (actor Auth.User as Customer).
 	Callers []*Decl
+	// CallersBy, for an actor with an id of its own, are the actors of
+	// other bounded contexts that act as it by a field that holds their id
+	// (actor Customer = Auth.User by account, plan 0050): caller
+	// Auth.User:u is the Customer whose account is u.
+	CallersBy []CallerBy
 	// ID is the identifier type (entities, actors, projections).
 	ID *ID
 	// Role is the role on whose behalf an external system answers
@@ -306,6 +311,15 @@ func (d *Decl) AddValue(v *EnumValue) {
 	}
 	d.Values = append(d.Values, v)
 	d.values[v.Name] = v
+}
+
+// CallerBy is an actor of another bounded context that acts as an actor by
+// a field of it: Field holds the caller's id, Index is the unique index by
+// it.
+type CallerBy struct {
+	Caller *Decl
+	Field  *Var
+	Index  *Index
 }
 
 // Var is a field or a parameter.

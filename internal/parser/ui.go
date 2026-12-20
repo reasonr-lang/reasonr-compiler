@@ -573,6 +573,17 @@ func (p *parser) parseTexts(doc *ast.CommentGroup) *ast.TextsDecl {
 
 func (p *parser) parseTextKey() *ast.TextKey {
 	k := &ast.TextKey{Path: p.parsePath()}
+	// The runtime's texts (ui.now, ui.today): a key's word may be a keyword.
+	for len(k.Path.Elems) > 0 && k.Path.Elems[0].Name == "ui" && p.at(token.DOT) && p.peek(1).Kind.IsKeyword() {
+		p.next()
+		k.Path.Elems = append(k.Path.Elems, &ast.Ident{NamePos: p.tok.Pos, Name: p.tok.Text})
+		p.next()
+		for p.at(token.DOT) && (p.peek(1).Kind == token.IDENT || p.peek(1).Kind.IsKeyword()) {
+			p.next()
+			k.Path.Elems = append(k.Path.Elems, &ast.Ident{NamePos: p.tok.Pos, Name: p.tok.Text})
+			p.next()
+		}
+	}
 	if p.at(token.COLON) {
 		k.Colon = p.tok.Pos
 		p.next()

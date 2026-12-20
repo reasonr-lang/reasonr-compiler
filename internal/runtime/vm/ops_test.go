@@ -86,6 +86,8 @@ func TestTypedOps(t *testing.T) {
 		{"sub.dur", dur(time.Minute), dur(2 * time.Minute), "-1m"},
 		{"mul.dur", dur(90 * time.Second), i32(2), "3m"},
 		{"mul.dur", dur(math.MaxInt64), i64(2), "!overflow"},
+		{"mul.durdec", dur(100 * time.Millisecond), decimal("1.1"), "110ms"},
+		{"mul.durf64", dur(time.Second), model.Float(0.5), "500ms"},
 		{"neg.dur", dur(time.Hour), model.None, "-1h"},
 		{"add.ts", ts(10, 900_000_000), dur(1500 * time.Millisecond), "1970-01-01T00:00:12.4Z"},
 		{"sub.ts", ts(10, 100_000_000), dur(1500 * time.Millisecond), "1970-01-01T00:00:08.6Z"},

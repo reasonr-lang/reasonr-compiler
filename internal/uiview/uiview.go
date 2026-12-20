@@ -10,11 +10,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
 
 	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/tycheg/reasonr-compiler/internal/std"
 )
 
 // Version is the version of the description format: the runtime
@@ -135,6 +137,35 @@ type Manifest struct {
 	// Scopes are the names of the scopes a role may grant, which ScopeInput
 	// offers; the engine fills them.
 	Scopes []string `json:"scopes,omitempty"`
+	// Languages are the languages the model has texts in, the app's base
+	// language first (plan 0053, U1): the user picks among them.
+	Languages []string `json:"languages,omitempty"`
+	// Texts are the runtime's own texts in the language (std/runtime.rr
+	// and the model's ui.<name> texts), by the runtime's name: signIn.
+	Texts map[string]string `json:"texts,omitempty"`
+	// Theme is the brand the engine's configuration gives the tenant's app
+	// (plan 0053, U3); nil — the catalog's own look.
+	Theme *Theme `json:"theme,omitempty"`
+	// PushKey is the VAPID public key a browser subscribes to Web Push with
+	// (U4), which the engine fills; "" — none.
+	PushKey string `json:"pushKey,omitempty"`
+}
+
+// Theme is a brand: tokens both runtimes map to their catalogs, a logo,
+// a map style.
+type Theme struct {
+	Name string `json:"name"`
+	// Tokens are colours (primary, background, surface, text, muted,
+	// danger, success, warning, line — #rrggbb), font (a CSS font family),
+	// radius (pixels) and density (compact or comfortable).
+	Tokens map[string]string `json:"tokens"`
+	// Dark overrides the colours in the dark theme.
+	Dark map[string]string `json:"dark,omitempty"`
+	// Logo is an image's URL, absolute or of the UI.
+	Logo string `json:"logo,omitempty"`
+	// MapStyle and MapStyleDark are MapLibre styles in place of ui.map's.
+	MapStyle     string `json:"mapStyle,omitempty"`
+	MapStyleDark string `json:"mapStyleDark,omitempty"`
 }
 
 // MapTiles is a raster tile source: a URL template with {z}, {x} and {y},
@@ -152,6 +183,33 @@ type MapTiles struct {
 type Builder struct {
 	UI  *model.UI
 	App *model.UIApp
+	// used records the texts the descriptions read in the base language;
+	// nil — none (UsedTexts).
+	used map[string]UsedText
+}
+
+// UsedText is a text a description reads: the base language's text (or
+// what a user reads without one) and the keys it is looked up by, the one
+// a translation gives first.
+type UsedText struct {
+	Source string
+	Keys   []string
+}
+
+// UsedTexts are the texts an app's descriptions read (plan 0053, U2) —
+// its manifest and every screen on each of its platforms — by key, each
+// with the base language's text, or what a user reads without one (the
+// name in words): what a translation of the app needs.
+func UsedTexts(ui *model.UI, app string) map[string]UsedText {
+	b := New(ui, app)
+	if b == nil {
+		return nil
+	}
+	b.used = map[string]UsedText{}
+	for _, p := range b.App.Platforms {
+		b.Manifest(b.App.Language, p)
+	}
+	return b.used
 }
 
 // New returns the description builder of the app or nil if there is none.
@@ -195,6 +253,40 @@ func (b *Builder) Manifest(lang, platform string) *Manifest {
 	out.Messages = b.messages(t, b.App.Nodes)
 	for _, name := range b.App.Screens {
 		out.Screens[name] = Hash(b.Screen(name, lang, platform))
+	}
+	out.Languages = b.Languages()
+	out.Texts = b.RuntimeTexts(lang)
+	return out
+}
+
+// Languages are the languages the model has texts in, the app's base
+// language first.
+func (b *Builder) Languages() []string {
+	out := []string{b.App.Language}
+	var more []string
+	for l := range b.UI.Texts {
+		if l != b.App.Language {
+			more = append(more, l)
+		}
+	}
+	sort.Strings(more)
+	return append(out, more...)
+}
+
+// RuntimeTexts are the runtime's own texts in a language by their names:
+// English, then the app's base language, then the language — the
+// runtime's own (std/runtime.rr) under the model's ui.<name> texts.
+func (b *Builder) RuntimeTexts(lang string) map[string]string {
+	out := map[string]string{}
+	for _, l := range []string{"en", b.App.Language, lang} {
+		for k, v := range std.RuntimeTexts()[l] {
+			out[strings.TrimPrefix(k, "ui.")] = v
+		}
+		for k, v := range b.UI.Texts[l] {
+			if name, ok := strings.CutPrefix(k, "ui."); ok {
+				out[name] = v
+			}
+		}
 	}
 	return out
 }
@@ -347,6 +439,11 @@ func (b *Builder) messages(t *texts, nodes []model.UINode) map[string]Message {
 			out[key] = Message{Text: text}
 		}
 	}
+	if t.used != nil {
+		for key, m := range out {
+			t.used[key] = UsedText{Source: m.Text, Keys: []string{key}}
+		}
+	}
 	if len(out) == 0 {
 		return nil
 	}
@@ -364,15 +461,19 @@ func isMessage(key string) bool {
 type texts struct {
 	ui         *model.UI
 	lang, base string
+	used       map[string]UsedText
 }
 
 func (b *Builder) texts(lang string) *texts {
-	return &texts{ui: b.UI, lang: lang, base: b.App.Language}
+	return &texts{ui: b.UI, lang: lang, base: b.App.Language, used: b.used}
 }
 
 // get looks up a text by keys in the user's language, then in the app's
 // base language — the layout strings among them; otherwise the fallback text.
 func (t *texts) get(keys []string, fallback string) string {
+	if t.used != nil && len(keys) > 0 {
+		t.record(keys, fallback)
+	}
 	for _, lang := range []string{t.lang, t.base} {
 		for _, k := range keys {
 			if s, ok := t.ui.Texts[lang][k]; ok {
@@ -381,6 +482,20 @@ func (t *texts) get(keys []string, fallback string) string {
 		}
 	}
 	return fallback
+}
+
+// record keeps the key a translation gives: the first with a base text,
+// else the first with what a user reads in its place.
+func (t *texts) record(keys []string, fallback string) {
+	for i, k := range keys {
+		if s, ok := t.ui.Texts[t.base][k]; ok {
+			t.used[k] = UsedText{Source: s, Keys: append([]string{k}, append(slices.Clone(keys[:i]), keys[i+1:]...)...)}
+			return
+		}
+	}
+	if fallback != "" {
+		t.used[keys[0]] = UsedText{Source: fallback, Keys: slices.Clone(keys)}
+	}
 }
 
 func (t *texts) title(key, layout string) string {

@@ -263,6 +263,9 @@ func init() {
 			add(base + "." + k)
 		}
 	}
+	// A duration times a fraction (plan 0052, D3), after the others.
+	add("mul.durdec")
+	add("mul.durf64")
 	if len(ops) > 256 {
 		panic("bytecode: more than 256 operations")
 	}

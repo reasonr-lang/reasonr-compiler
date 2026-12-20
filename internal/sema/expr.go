@@ -75,9 +75,17 @@ func (b *body) expr0(x ast.Expr, want types.Type) types.Type {
 	case *ast.Ident:
 		return b.ident(x, want)
 	case *ast.BasicLit:
+		if x.Kind == token.SIZE {
+			b.c.bag.Add(diag.E1243, rangeOf(x), "a size ("+x.Raw+") is only the max of @file")
+			return invalid
+		}
 		return literal(x, want)
 	case *ast.InterpString:
 		for _, p := range x.Parts {
+			if p.Format != "" {
+				b.c.bag.Add(diag.E0714, rangeOf(p.X), textFormatCode)
+				continue
+			}
 			if p.X != nil {
 				b.expr(p.X, nil)
 			}
@@ -387,6 +395,10 @@ func arith(op token.Kind, a, b types.Type) types.Type {
 	case op == token.MUL && isBasic(a, types.Duration) && (isBasic(b, types.Int) || isBasic(b, types.Bigint)):
 		return a
 	case op == token.MUL && isBasic(b, types.Duration) && (isBasic(a, types.Int) || isBasic(a, types.Bigint)):
+		return b
+	case op == token.MUL && isBasic(a, types.Duration) && (isBasic(b, types.Decimal) || isBasic(b, types.Float)):
+		return a // a fraction of a duration (plan 0052, D3): baseline.p95 * 1.1
+	case op == token.MUL && isBasic(b, types.Duration) && (isBasic(a, types.Decimal) || isBasic(a, types.Float)):
 		return b
 	case (op == token.ADD || op == token.SUB) && isBasic(a, types.Timestamp) && isBasic(b, types.Duration):
 		return a

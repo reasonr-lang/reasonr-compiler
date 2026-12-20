@@ -30,3 +30,9 @@ func (m *Model) Screen(app, screen, lang, platform string) *ScreenView {
 
 // ViewHash is the content hash of a description: its address in the cache.
 func ViewHash(v any) string { return uiview.Hash(v) }
+
+// Theme is a brand in a manifest (plan 0053, U3): the tokens, a logo, a map style.
+type Theme = uiview.Theme
+
+// ThemeProblems checks a theme's tokens and its contrast (WCAG AA).
+func ThemeProblems(t *Theme) []string { return uiview.ThemeProblems(t) }

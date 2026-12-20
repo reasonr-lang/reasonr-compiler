@@ -460,11 +460,14 @@ var (
 	reasonLeadingZero  = "leading zero"
 	reasonUnderscore   = `"_" is allowed only between digits`
 	reasonNoFraction   = "missing digits after the decimal point"
-	reasonSuffix       = "unknown suffix; durations are 500ms, 30s, 5m, 2h, 1d"
+	reasonSuffix       = "unknown suffix; durations are 500ms, 30s, 5m, 2h, 1d, sizes 512KB, 10MB, 1GB"
 	reasonFracDuration = "a duration must be an integer: e.g. 90m instead of 1.5h"
 )
 
 var durationUnits = map[string]bool{"ms": true, "s": true, "m": true, "h": true, "d": true}
+
+// sizeUnits are the suffixes of a size literal (plan 0049): the max of @file.
+var sizeUnits = map[string]bool{"KB": true, "MB": true, "GB": true}
 
 func (s *scanner) scanNumber() token.Token {
 	start := s.off
@@ -499,8 +502,10 @@ func (s *scanner) scanNumber() token.Token {
 			}
 			s.off += n
 		}
-		switch {
-		case !durationUnits[string(s.src[sufStart:s.off])]:
+		switch suf := string(s.src[sufStart:s.off]); {
+		case sizeUnits[suf] && kind == token.INT:
+			kind = token.SIZE
+		case !durationUnits[suf]:
 			if reason == nil {
 				reason = &reasonSuffix
 			}
@@ -595,6 +600,17 @@ func (s *scanner) scanString(start int, inInterp bool, kind token.Kind) token.To
 			nested = true
 			text.WriteByte('{')
 			s.off++
+		case c == '{' && !inInterp && s.icuArg() > 0:
+			flush(s.off)
+			open := s.off
+			name, format, end := s.icuParts(s.icuArg())
+			s.off = end
+			toks := []token.Token{
+				{Kind: token.IDENT, Pos: s.pos(name[0]), End: s.pos(name[1]), Text: string(s.src[name[0]:name[1]])},
+				{Kind: token.EOF, Pos: s.pos(end - 1), End: s.pos(end - 1)},
+			}
+			parts = append(parts, token.StringPart{Pos: s.pos(open), End: s.pos(s.off), IsExpr: true, Tokens: toks, Format: format})
+			textStart = s.off
 		case c == '{':
 			flush(s.off)
 			open := s.off
@@ -610,6 +626,71 @@ func (s *scanner) scanString(start int, inInterp bool, kind token.Kind) token.To
 		}
 	}
 	return token.Token{Kind: kind, Pos: s.pos(start), End: s.pos(s.off), Text: string(s.src[start:s.off]), Parts: parts}
+}
+
+// icuArg reports the end of an ICU argument at "{" — {name, plural|select|
+// selectordinal, …} with its braces balanced on the line — or 0.
+func (s *scanner) icuArg() int {
+	i := s.off + 1
+	space := func() {
+		for i < len(s.src) && (s.src[i] == ' ' || s.src[i] == '\t') {
+			i++
+		}
+	}
+	space()
+	start := i
+	for i < len(s.src) && (isLetter(rune(s.src[i])) || s.src[i] == '_' || i > start && isDigit(s.src[i])) {
+		i++
+	}
+	if i == start {
+		return 0
+	}
+	space()
+	if i >= len(s.src) || s.src[i] != ',' {
+		return 0
+	}
+	i++
+	space()
+	kind := i
+	for i < len(s.src) && isLetter(rune(s.src[i])) {
+		i++
+	}
+	switch string(s.src[kind:i]) {
+	case "plural", "select", "selectordinal":
+	default:
+		return 0
+	}
+	depth := 0
+	for j := s.off; j < len(s.src) && s.src[j] != '\n' && s.src[j] != '"'; j++ {
+		switch s.src[j] {
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return j + 1
+			}
+		}
+	}
+	return 0
+}
+
+// icuParts splits the ICU argument from "{" to end: the name's offsets and
+// the rest after its comma.
+func (s *scanner) icuParts(end int) (name [2]int, format string, after int) {
+	i := s.off + 1
+	for s.src[i] == ' ' || s.src[i] == '\t' {
+		i++
+	}
+	name[0] = i
+	for isLetter(rune(s.src[i])) || s.src[i] == '_' || isDigit(s.src[i]) {
+		i++
+	}
+	name[1] = i
+	for s.src[i] != ',' {
+		i++
+	}
+	return name, strings.TrimSpace(string(s.src[i+1 : end-1])), end
 }
 
 // scanInterp reads the tokens of an expression inside "{ }". It returns the

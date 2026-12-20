@@ -172,7 +172,7 @@ func isRefLike(t types.Type) bool {
 }
 
 // textMatch checks index.matches(term) in a search condition (plan 0026):
-// index is an @text index of the searched type with one key, term a string
+// index is an @text index of the searched type (its keys searched as one text), term a string
 // or none (no restriction). It reports whether x is such a call.
 func (b *body) textMatch(x *ast.CallExpr) bool {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
@@ -195,8 +195,6 @@ func (b *body) textMatch(x *ast.CallExpr) bool {
 	switch {
 	case !ix.Node.Text.IsValid():
 		b.c.bag.Add(diag.E0214, rangeOf(sel), diag.Message{Format: "%s", Args: []any{"index " + ix.Name + " is not @text: only a text index is searched by words"}})
-	case len(ix.Node.Keys) != 1:
-		b.c.bag.Add(diag.E0214, rangeOf(sel), diag.Message{Format: "%s", Args: []any{"a text index has one key"}})
 	}
 	if len(x.Args.Args) != 1 || x.Args.Args[0].Name != nil {
 		b.skipArgs(x.Args)

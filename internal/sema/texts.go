@@ -1,11 +1,17 @@
 package sema
 
 import (
+	"fmt"
+	"regexp"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
+	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/tycheg/reasonr-compiler/internal/std"
 	"github.com/tycheg/reasonr-compiler/internal/types"
 )
 
@@ -27,10 +33,14 @@ var (
 	textKeyMember   = "%s has no %q"
 	textKeyNode     = "%s has no node %q"
 	textKeyScreen   = "no screen or app %q"
+	textKeyRuntime  = "the runtime has no text %q"
 	textKeyDup      = "text %q in language %s is already given"
 	textPlaceholder = "placeholder {%s}: %s has no such parameter"
 	textNoSubst     = "placeholders are only allowed in texts of errors, notifications and events: {%s}"
 	textSubstExpr   = "a placeholder is a parameter name: {name}"
+	textFormatCode  = "a plural or a select form is written in a text or a @title, not in code"
+	textFormatBad   = "{%s, %s}: %s"
+	textFormatType  = "{%s, %s}: %s is %s, not a number"
 )
 
 func (u *UI) addText(t *Text) bool {
@@ -112,7 +122,9 @@ func layoutTexts(u *UI, lang, owner string, nodes []*Node) {
 }
 
 // translations warns about texts of the apps' base languages that are
-// missing from the model's other languages.
+// missing from the model's other languages: in a project, from those a
+// text's context or app is translated into (has a texts block of), so an
+// app translated alone warns of its own texts only.
 func (c *checker) translations(u *UI) {
 	var langs []string
 	for lang := range u.Texts {
@@ -123,6 +135,7 @@ func (c *checker) translations(u *UI) {
 	for _, a := range u.Apps {
 		base[a.Language] = true
 	}
+	partOf, translated := c.textParts()
 	var missing []*Text
 	var to []string
 	for _, b := range langs {
@@ -134,6 +147,12 @@ func (c *checker) translations(u *UI) {
 				continue
 			}
 			for _, t := range u.Texts[b] {
+				if _, ok := std.RuntimeTexts()[l][t.Key]; ok {
+					continue // the runtime's own text in that language
+				}
+				if part, ok := partOf(t.Node); ok && part != "" && !translated[part][l] {
+					continue // the text's context or app is not translated into l
+				}
 				if u.Texts[l][t.Key] == nil {
 					missing = append(missing, t)
 					to = append(to, l)
@@ -144,6 +163,78 @@ func (c *checker) translations(u *UI) {
 	for i, t := range missing {
 		c.bag.Add(diag.W1303, rangeOf(t.Node), t.Key, to[i], to[i])
 	}
+	// A language the runtime has no texts in: the project gives them.
+	all := std.RuntimeTexts()["en"]
+	for _, l := range langs {
+		if base[l] && len(langs) == 1 || std.RuntimeTexts()[l] != nil {
+			continue
+		}
+		n := 0
+		for k := range all {
+			if u.Texts[l][k] == nil {
+				n++
+			}
+		}
+		if n > 0 {
+			if td := c.textsBlock(l); td != nil {
+				c.bag.Add(diag.W1304, rangeOf(td.Lang), l, n, len(all), l, l)
+			}
+		}
+	}
+}
+
+// textParts finds a node's project part — a context or an app, "" for a
+// flat module or another part — and the languages each part has texts
+// blocks of.
+func (c *checker) textParts() (func(ast.Node) (string, bool), map[string]map[string]bool) {
+	type span struct {
+		from, to source.Pos
+		part     string
+	}
+	var spans []span
+	translated := map[string]map[string]bool{}
+	if c.prog != nil {
+		for _, f := range c.prog.Files {
+			part := ""
+			switch {
+			case f.Context != "":
+				part = "context " + f.Context
+			case f.App != "":
+				part = "app " + f.App
+			}
+			spans = append(spans, span{f.AST.Pos(), f.AST.End(), part})
+			for _, d := range f.AST.Decls {
+				if td, ok := d.(*ast.TextsDecl); ok && part != "" {
+					if translated[part] == nil {
+						translated[part] = map[string]bool{}
+					}
+					translated[part][td.Lang.Name] = true
+				}
+			}
+		}
+	}
+	return func(n ast.Node) (string, bool) {
+		if n == nil {
+			return "", false
+		}
+		p := n.Pos()
+		for _, s := range spans {
+			if s.from <= p && p <= s.to {
+				return s.part, true
+			}
+		}
+		return "", false
+	}, translated
+}
+
+// textsBlock is the first texts block of a language, or nil.
+func (c *checker) textsBlock(lang string) *ast.TextsDecl {
+	for _, d := range c.prog.Decls {
+		if td, ok := d.(*ast.TextsDecl); ok && td.Lang.Name == lang {
+			return td
+		}
+	}
+	return nil
 }
 
 func (c *checker) hasTextsBlock(lang string) bool {
@@ -185,6 +276,9 @@ func (c *checker) textKey(u *UI, k *ast.TextKey) (params []*types.Var, allowed b
 			d.Hint(hintDidYouMean, s)
 		}
 		return nil, false, "", false
+	}
+	if elems[0].Name == "ui" && len(elems) > 1 {
+		return runtimeKey(c, k)
 	}
 	d, used := c.lookupPrefix(k.Path, names(elems))
 	if d == nil {
@@ -233,6 +327,41 @@ func (c *checker) textKey(u *UI, k *ast.TextKey) (params []*types.Var, allowed b
 	}
 	c.bag.Add(diag.E0713, rangeOf(rest[0]), diag.Message{Format: textKeyMember, Args: []any{d.Short, names2(rest)}})
 	return nil, false, "", false
+}
+
+// runtimeKey is a key of the runtime's own texts (plan 0053, U1): ui and
+// a name of std/runtime.rr, its placeholders the base text's.
+func runtimeKey(c *checker, k *ast.TextKey) (params []*types.Var, allowed bool, key string, ok bool) {
+	key = k.Path.String()
+	base, ok := std.RuntimeTexts()["en"][key]
+	if !ok {
+		var keys []string
+		for k := range std.RuntimeTexts()["en"] {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		d := c.bag.Add(diag.E0713, rangeOf(k.Path), diag.Message{Format: textKeyRuntime, Args: []any{key}})
+		if s := closest(key, keys); s != "" {
+			d.Hint(hintDidYouMean, s)
+		}
+		return nil, false, "", false
+	}
+	for _, m := range icuNames.FindAllStringSubmatch(base, -1) {
+		params = append(params, &types.Var{Name: m[1], Type: tString})
+	}
+	for i := 0; i < len(base); i++ {
+		if base[i] == '{' {
+			if j := icuClose(base, i); j > 0 {
+				if name, rest, ok := strings.Cut(base[i+1:j], ","); ok {
+					for _, n := range append(ICUParams(rest), strings.TrimSpace(name)) {
+						params = append(params, &types.Var{Name: n, Type: tString})
+					}
+				}
+				i = j
+			}
+		}
+	}
+	return params, true, key, true
 }
 
 func names2(ids []*ast.Ident) string { return strings.Join(names(ids), ".") }
@@ -293,7 +422,9 @@ func TitleTemplate(x ast.Expr) string {
 	case *ast.InterpString:
 		var b strings.Builder
 		for _, part := range v.Parts {
-			if id, ok := part.X.(*ast.Ident); ok {
+			if id, ok := part.X.(*ast.Ident); ok && part.Format != "" {
+				b.WriteString("{" + id.Name + ", " + part.Format + "}")
+			} else if ok {
 				b.WriteString("{" + id.Name + "}")
 			} else {
 				b.WriteString(part.Text)
@@ -324,17 +455,162 @@ func (c *checker) template(x ast.Expr, params []*types.Var, allowed bool, owner 
 			case !allowed:
 				c.bag.Add(diag.E0714, rangeOf(id), diag.Message{Format: textNoSubst, Args: []any{id.Name}})
 			default:
-				found := false
+				var found *types.Var
 				for _, p := range params {
-					found = found || p.Name == id.Name
+					if p.Name == id.Name {
+						found = p
+					}
 				}
-				if !found {
+				if found == nil {
 					c.bag.Add(diag.E0714, rangeOf(id), diag.Message{Format: textPlaceholder, Args: []any{id.Name, owner}})
+				} else if part.Format != "" {
+					kind, _, _ := strings.Cut(part.Format, ",")
+					if (kind == "plural" || kind == "selectordinal") && !isNumeric(found.Type) {
+						c.bag.Add(diag.E0714, rangeOf(id), diag.Message{Format: textFormatType, Args: []any{id.Name, kind, id.Name, found.Type.String()}})
+					}
 				}
+			}
+			if part.Format != "" {
+				kind, _, _ := strings.Cut(part.Format, ",")
+				if err := CheckICU(part.Format); err != "" {
+					c.bag.Add(diag.E0714, rangeOf(id), diag.Message{Format: textFormatBad, Args: []any{id.Name, strings.TrimSpace(kind), err}})
+				}
+				// The parameters the cases name.
+				for _, name := range ICUParams(part.Format) {
+					if !slices.ContainsFunc(params, func(p *types.Var) bool { return p.Name == name }) {
+						c.bag.Add(diag.E0714, rangeOf(id), diag.Message{Format: textPlaceholder, Args: []any{name, owner}})
+					}
+				}
+				b.WriteString("{" + id.Name + ", " + part.Format + "}")
+				continue
 			}
 			b.WriteString("{" + id.Name + "}")
 		}
 		return b.String()
+	}
+	return ""
+}
+
+// icuNames finds the placeholders {name} of a text.
+var icuNames = regexp.MustCompile(`\{\s*([A-Za-z_]\w*)\s*\}`)
+
+// ICUParams are the parameters an ICU argument's cases name — {name} or
+// {name, plural, …} in a case's text — format the rest after its name.
+func ICUParams(format string) []string {
+	var out []string
+	_, rest, _ := strings.Cut(format, ",")
+	for {
+		i := strings.IndexByte(rest, '{')
+		if i < 0 {
+			return out
+		}
+		j := icuClose(rest, i)
+		if j < 0 {
+			return out
+		}
+		body := rest[i+1 : j]
+		for k := 0; k < len(body); k++ {
+			if body[k] != '{' {
+				continue
+			}
+			e := icuClose(body, k)
+			if e < 0 {
+				break
+			}
+			name, more, nested := strings.Cut(body[k+1:e], ",")
+			out = append(out, strings.TrimSpace(name))
+			if nested {
+				out = append(out, ICUParams(more)...)
+			}
+			k = e
+		}
+		rest = rest[j+1:]
+	}
+}
+
+// icuClose is the index of the brace closing the one at i, or -1.
+func icuClose(s string, i int) int {
+	depth := 0
+	for j := i; j < len(s); j++ {
+		switch s[j] {
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return j
+			}
+		}
+	}
+	return -1
+}
+
+// pluralKeys are the plural categories of CLDR; =N is an exact number.
+var pluralKeys = map[string]bool{"zero": true, "one": true, "two": true, "few": true, "many": true, "other": true}
+
+// CheckICU checks the rest of an ICU argument — "plural, one {# ride}
+// other {# rides}" — and returns what is wrong, or "": its kind, its cases
+// each with a text in braces, an "other" case, plural keys of CLDR or =N.
+func CheckICU(format string) string {
+	kind, rest, _ := strings.Cut(format, ",")
+	kind = strings.TrimSpace(kind)
+	rest = strings.TrimSpace(rest)
+	if kind == "plural" || kind == "selectordinal" {
+		if after, ok := strings.CutPrefix(rest, "offset:"); ok {
+			after = strings.TrimLeft(after, " ")
+			i := 0
+			for i < len(after) && after[i] >= '0' && after[i] <= '9' {
+				i++
+			}
+			if i == 0 {
+				return "offset: takes a number"
+			}
+			rest = strings.TrimSpace(after[i:])
+		}
+	}
+	other := false
+	seen := map[string]bool{}
+	for rest != "" {
+		i := strings.IndexByte(rest, '{')
+		if i <= 0 {
+			return "a case is a key and its text in braces"
+		}
+		key := strings.TrimSpace(rest[:i])
+		if strings.ContainsAny(key, " \t") {
+			return fmt.Sprintf("%q is not one key", key)
+		}
+		switch {
+		case kind == "select":
+		case strings.HasPrefix(key, "="):
+			if _, err := strconv.Atoi(key[1:]); err != nil {
+				return fmt.Sprintf("%s: an exact case is = and a number", key)
+			}
+		case !pluralKeys[key]:
+			return fmt.Sprintf("%s is not a plural category: zero, one, two, few, many, other or =N", key)
+		}
+		if seen[key] {
+			return fmt.Sprintf("the case %s is given twice", key)
+		}
+		seen[key] = true
+		other = other || key == "other"
+		depth, j := 0, i
+		for ; j < len(rest); j++ {
+			if rest[j] == '{' {
+				depth++
+			} else if rest[j] == '}' {
+				depth--
+				if depth == 0 {
+					break
+				}
+			}
+		}
+		if j == len(rest) {
+			return "a case's braces are not closed"
+		}
+		rest = strings.TrimSpace(rest[j+1:])
+	}
+	if !other {
+		return "the case other is required"
 	}
 	return ""
 }

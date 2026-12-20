@@ -34,5 +34,25 @@ aggregate Ride
   @title("The driver is on the way")
   notification driverOnTheWay()
 
+  @title("{minutes, plural, =0 {The driver is here} one {# minute away} other {# minutes away}}")
+  notification arriving(minutes int, kind string)
+
+  @title("{kind, plural, one {#} other {#}}")  # want "E0714"
+  notification wrongKind(kind string)
+
+  @title("{minutes, plural, one {# minute}}")  # want "E0714"
+  notification noOther(minutes int)
+
+  @title("{minutes, plural, single {#} other {#}}")  # want "E0714"
+  notification badCategory(minutes int)
+
+  @title("{kind, select, car {A car {nobody}} other {A {kind}}}")  # want "E0714"
+  notification nestedUnknown(kind string)
+
+  @title("{kind, select, car {A car in {minutes, plural, one {# minute} other {# minutes}}} other {A {kind}}}")
+  notification nested(kind string, minutes int)
+
   query(admin) History(rideId Ride.Id, pageReq PageRequest) page<Row>
     return history(rideId, pageReq)
+
+let plural = "{n, plural, one {#} other {#}}"  # want "E0714"

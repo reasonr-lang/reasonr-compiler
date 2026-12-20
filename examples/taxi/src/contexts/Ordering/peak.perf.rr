@@ -25,4 +25,4 @@ test "Peak hour"
     stats.p95 < 100ms
     stats.of(Customer.OrderTaxi).p99 < 300ms
     stats.errors == 0
-    stats.p95 * 10 <= baseline.p95 * 11
+    stats.p95 <= baseline.p95 * 1.1

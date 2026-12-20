@@ -121,7 +121,8 @@ func (p *Program) lowerPrepare(e *ast.EntityDecl, c *ast.CommandDecl, pr *ast.Pr
 	for _, prm := range c.Params.List {
 		cp := *prm
 		cp.Name = &ast.Ident{NamePos: prm.Name.Pos(), Name: prm.Name.Name}
-		cp.Default = nil
+		// The defaults stay: the engine runs the query with the call's
+		// arguments before the command fills an omitted one.
 		params.List = append(params.List, &cp)
 	}
 	body := &ast.Block{Start: pr.Body.Start, EndPos: pr.Body.EndPos}

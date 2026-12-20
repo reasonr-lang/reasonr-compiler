@@ -29,6 +29,7 @@ actor Customer
   index byPhone(phone)
   index byStatus(status, desc(car.carClass))
 
+  @slo(p95: 5ms, p99: 20ms)
   command(self, support) Forget()
     forget(id)
 
@@ -41,6 +42,7 @@ actor Customer
   error alreadyRegistered
   error cannotCancel(currentStatus OrderStatus)
 
+  @slo(p99: 100ms)
   query(Customer) Profile() CustomerProfile
     return CustomerProfile(phone: none)
 

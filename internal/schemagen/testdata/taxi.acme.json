@@ -797,6 +797,41 @@
           ],
           "inner": 2,
           "innerEvent": 3
+        },
+        {
+          "ref": 34,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },
@@ -1892,6 +1927,41 @@
             "kind": "decimal"
           },
           "extension": "acme"
+        },
+        {
+          "ref": 43,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ],
       "extended": true
@@ -1975,6 +2045,41 @@
           "reads": [
             "Auth.User"
           ]
+        },
+        {
+          "ref": 4,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },
@@ -2491,6 +2596,41 @@
           "reads": [
             "Dispatch.Driver"
           ]
+        },
+        {
+          "ref": 31,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },
@@ -2896,6 +3036,9 @@
               "ref": 18
             }
           },
+          "sensitiveResult": [
+            "Ordering.CustomerRow.phone"
+          ],
           "doc": "Find a customer by phone",
           "mcp": "Find a customer by phone",
           "reads": [
@@ -2937,10 +3080,48 @@
             "kind": "record",
             "ref": 17
           },
+          "sensitiveResult": [
+            "Ordering.CustomerProfile.phone"
+          ],
           "mcp": "The signed-in customer's phone and whether they are blocked.",
           "reads": [
             "Ordering.Customer"
           ]
+        },
+        {
+          "ref": 23,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ],
       "callers": [
@@ -3084,11 +3265,49 @@
             "kind": "record",
             "ref": 26
           },
+          "sensitiveResult": [
+            "Ordering.StaffProfile.email"
+          ],
           "doc": "My profile",
           "mcp": "My profile",
           "reads": [
             "Ordering.Staff"
           ]
+        },
+        {
+          "ref": 7,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },

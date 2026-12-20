@@ -220,7 +220,16 @@ func TestTools(t *testing.T) {
 		{[]string{"graph", "--app", "Admin", taxi}, 0, "Ordering_AdminOrders -- open --> Ordering_AdminOrder"},
 		{[]string{"graph", "--contexts", taxi}, 0, "Ordering -- Order.placed, Order.edited"},
 		{[]string{"extract", "Dispatch", taxi}, 0, "Ordering ← Dispatch.Trip.driverAssigned"},
+		{[]string{"extract", "Dispatch", taxi}, 0, "reasonrd context move --context Dispatch --main <store>"},
+		{[]string{"extract", "Ordering", taxi}, 0, "not yet: the subject keys of its sensitive data"},
 		{[]string{"extract", "Nope", taxi}, 2, ""},
+		{[]string{"map", taxi}, 0, "## Ordering"},
+		{[]string{"scenarios", taxi}, 0, "*Given*"},
+		{[]string{"scenarios", "--format", "gherkin", taxi}, 0, "  Scenario: "},
+		{[]string{"scenarios", "--format", "json", "--context", "Ordering", taxi}, 0, `"word": "When"`},
+		{[]string{"map", "--surface", "Ordering", taxi}, 0, "Customer.OrderTaxi("},
+		{[]string{"map", "--files", "Dispatch", taxi}, 0, "contexts/Dispatch/trip.rr"},
+		{[]string{"map", "--find", "order taxi", taxi}, 0, "Ordering.Customer.OrderTaxi"},
 		{[]string{"ui", "eject", "Admin", taxi}, 2, ""},
 		{[]string{"ui", "eject", "Nope", taxi}, 2, ""},
 		{[]string{"ui"}, 2, ""},
@@ -334,5 +343,29 @@ func TestCheckAgainstUI(t *testing.T) {
 	out.Reset()
 	if code := run([]string{"check", "--against-ui", ui, dir}, &out, &errOut); code != 1 || !strings.Contains(out.String(), "E1110") || !strings.Contains(out.String(), "release v0.7.7") {
 		t.Fatalf("a parameter's type changed: %d\n%s%s", code, out.String(), errOut.String())
+	}
+}
+
+func TestMCPDev(t *testing.T) {
+	taxi := filepath.Join("..", "..", "examples", "taxi")
+	in := strings.Join([]string{
+		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}`,
+		`{"jsonrpc":"2.0","method":"notifications/initialized"}`,
+		`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`,
+		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"callers","arguments":{"command":"Dispatch.Trip.assignDriver"}}}`,
+		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"context_surface","arguments":{"contexts":["Dispatch"]}}}`,
+	}, "\n") + "\n"
+	var out, errOut bytes.Buffer
+	if code := mcpCmd([]string{"--dev", taxi}, strings.NewReader(in), &out, &errOut); code != 0 {
+		t.Fatalf("code %d: %s", code, errOut.String())
+	}
+	got := out.String()
+	for _, want := range []string{`"protocolVersion"`, `"model_map"`, `"id":3`, `Dispatch.Driver`, `Trip.DriverFound(`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %s in\n%s", want, got)
+		}
+	}
+	if strings.Count(got, "\n") != 4 {
+		t.Errorf("not four answers:\n%s", got)
 	}
 }

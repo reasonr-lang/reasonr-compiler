@@ -20,7 +20,7 @@ aggregate Ride
     return Quote(amount: km * 2)
 
   @create
-  command(clerk) Book(km int)
+  command(clerk) Book(km int = 10)
     prepare
       let q Quote = Ride.quoteOf(km: km)
     booked(amount: q.amount)

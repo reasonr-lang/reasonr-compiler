@@ -14,7 +14,8 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 
 | Annotation | On |
 |---|---|
-| `@sensitive`, `@sensitive(subject)` | fields, parameters (sensitive data: personal data, tokens, secrets, §20) |
+| `@sensitive`, `@sensitive(subject)` | fields, parameters (sensitive data: personal data, tokens, secrets, §20); a sensitive field's file is sealed with the subject's key and forgotten with it |
+| `@file(kind: image\|pdf\|any, max: 10MB)` | a `file`, `list<file>` or `set<file>` field or parameter: its media kind and largest size (KB, MB, GB), checked on upload (`?for=Type.Method.param`) and by the command — `invalidArgument(path:, rule: "limits")` (E1243, plan 0049) |
 | `@unique(error)`, `@text`, `@recent` | indexes |
 | `@create` | a command whose id the engine issues (`id uuid`/`sequence`) |
 | `@when(state, …)`, `@when(field: [a, b])` | a command allowed only in those states of a machine |
@@ -22,6 +23,10 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 | `@mcp("…")`, `@mcp(hidden)` | public commands, queries and their parameters: the description for an agent, or kept from agents (§31.3.2) |
 | `@sorts(name: [keys], …)` | a query: the orders a caller picks |
 | `@cache(1h)` | an external query |
+| `@slo(p99: 10ms)` | a command or a query: its objective by percentile (p50, p80, p95, p99); its alert fires over it, `reasonr check --slo` lists the calls without one (plan 0048) |
+| `@rarely("the year-end closing")` | a command or a query that runs rarer than the usage window by design: `reasonrd usage report` lists it apart (plan 0051) |
+| `@nocorrect` | an aggregate or actor no operator corrects (`reasonrd entity correct`, plan 0051): a mistake is put right by the model's own commands |
+| `@freetext`, `@freetext(sensitive)`, `@freetext(patterns: ["BK-[0-9]{{6}}"])` | a string field or parameter a person types: the engine's egress guard scans it for personal data before an external model sees it (plan 0054, E1244, W1022) |
 | `@was(old)` | a renamed published name (§31.3.1) |
 | `@default` | a scope applied to every caller |
 | `@configurable` | an actor whose permissions are data |
@@ -29,6 +34,7 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 | `@feature(flag)` | tests |
 | `@lesson("…")` | tests: a lesson for a trainee, its steps' `##` the hints (plan 0045) |
 | `@recent`, `@append`, `@large` | aggregates: hints for the store |
+| `@sharded(8)` | a counter only blind writes add to (`count = count + n` from the parameters): spread over n rows, summed on read (E1281, plan 0049); a command that reads the counter it adds to is no blind write (W1280) |
 
 ## 2. Types and expressions
 
@@ -41,7 +47,7 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 | `list<T>`, `set<T>`, `map<K, V>` | immutable; `set` and `map` keep insertion order |
 | `Order.Id`, `Timer.Id`, `Fanout.Id` | nominal ids; no default, so an id field is `T?` |
 | `page<T>`, `PageRequest` | `page.items`, `.next`, `.total`, `.totals`; `PageRequest` is `size 20` by default; `pageOf(items: rows, next: cursor)` — a page a query builds of rows it computed |
-| `file` | `id`, `name`, `media`, `size`; tests make one with `file(name:, media:, size:)` |
+| `file` | `id`, `name`, `media`, `size`; tests make one with `file(name:, media:, size:)`; a file no row references is removed a day later |
 | `Permission`, `Scope` | strings at run time: `Driver.Suspend`, a scope name |
 
 - Operators by precedence: `.` `?.` `()` `[]` → `-x` `!x` → `*` `/` `%` → `+` `-` → `??` → comparisons, `in`, `!in` → `&&` → `||`.
@@ -362,6 +368,7 @@ acl Organization
 
 - `on Source.Type.event` runs in the same unit of work (its error cancels the source command); the body sees the event's arguments and the source `id`.
 - `actor X = Source.Actor` — the source caller acts as this context's actor with the same id.
+- `actor X = Source.Actor by field` — X has an id of its own; the source caller is the X whose `field` holds its id — the source id's kind (`uuid?`) or the id of an actor with the same id (`account Account.Id?` with `actor Account = Auth.User`, set to `me` in a command of `Account`) —, found by a `@unique` index by the field alone (E1426); none found — the caller is not X.
 - An ACL query translates the source's query results into own types; own queries, scopes and `prepare` call it by name, a command body may not.
 - Translate an id 1:1 as `Ride.Id(id)` (only in ACLs and tests), a value with an own constructor, an enum by value names `CarClass(cls)`.
 
@@ -408,10 +415,14 @@ app(dispatcher, admin) Dispatch
 | Data | `Table<Row>(size, live, tone, pages)`, `List<Row>`, `Card<V>`, `Timeline<Row>`, `Chart<Row>(label, amount)`, `LineChart<Row>(x, y, y2, y3)`, `BarChart<Row>(x, y, y2, y3, stacked)`, `Funnel<Row>(stage, amount)`, `PivotTable<Row>(rows, columns, amount)`, `ExportButton<Row>(format)` (a `stream<Row>` as CSV or XLSX), `Map(…, fill)` (fill: the rest of the screen), `RouteMap`, `ZoneMap`, `CellMap`, `PolygonEditor`, `With<V>` (a query's data for the nodes inside, shown nowhere: a form inside starts from it), `OpenAs<V>(inApp, user, label)` (opens the app in a new tab acting as that user) |
 | Field display | `Text`, `Tag`, `DateTime`, `StateBadge`, `Stepper`, `Countdown`, `KpiTile`, `Color`, `FileLink`, `Gallery`, `AudioPlayer`, `Fields`, `Items` |
 | Commands | `Form`, `Edit` (button + dialog), `Confirm`, `Button` |
-| Input | `TextInput`, `NumberInput`, `Checkbox`, `Select`, `MultiSelect`, `DateInput`, `PeriodInput` (from and to, with presets), `TimeInput`, `DateTimeInput`, `WhenInput` (now, or a later day and time; empty is now), `DurationInput`, `ZoneInput`, `CountryInput`, `PhoneInput`, `ColorInput`, `MoneyInput`, `FileInput`, `FilesInput`, `PermissionTree`, `ScopeInput`, `WeekScheduleInput`, `Group`, `ListInput`, `EntityPicker<R, K>(search, key, label)` (opens on click; a key may be a code), `SuggestInput<R, K>(suggest, key, label)` (free text with suggestions) |
+| Input | `TextInput`, `NumberInput`, `Checkbox`, `Select`, `MultiSelect`, `DateInput`, `PeriodInput` (from and to, with presets), `TimeInput`, `DateTimeInput`, `WhenInput` (now, or a later day and time; empty is now), `DurationInput`, `ZoneInput`, `CountryInput`, `PhoneInput`, `PushToken` (the device's push token: the browser's Web Push subscription, the phone's Expo token), `ColorInput`, `MoneyInput`, `FileInput`, `FilesInput`, `PermissionTree`, `ScopeInput`, `WeekScheduleInput`, `Group`, `ListInput`, `EntityPicker<R, K>(search, key, label)` (opens on click; a key may be a code), `SuggestInput<R, K>(suggest, key, label)` (free text with suggestions) |
 
 - An identifier input needs a picker: `default(Type.Id, EntityPicker(search: Type.Find(text: text), label: name))` in the app, the context or `src/primitives/`; `label`/`key` default to the first string field / the only field of the key type.
 - **Texts** (§22.11): `@title` and layout strings are the base language; `texts de` blocks translate (`Ride.cancelled "Storniert: {why}"`, `RideRow.rider "Fahrgast"`); without a text a name reads in words.
+- **Plurals and choices** (plan 0053): an ICU argument in a text or a `@title` of an error, a notification or an event — `{n, plural, =0 {none} one {# ride} other {# rides}}`, `{kind, select, car {…} other {…}}`, `selectordinal`; `other` is required, `#` is the number; a plural's parameter is a number; not in code (E0714).
+- **The runtime's own words** (`std/runtime.rr`: en, de, ru) are keys `ui.<name>` (`ui.signIn`, `ui.error.forbidden`); a project gives another language in `src/i18n/` (texts only), W1304 lists what it misses. `reasonr texts export --lang es [--app Rider]` / `reasonr texts import file` / `reasonr check --texts es` (missing or stale by `texts.lock`).
+- **OpenSpec** (plan 0038): a scenario of `openspec/specs/**/spec.md` or of an open change is a test of the same name; `reasonr specs` fails on a scenario without its test and on a test that names no scenario.
+- `@platforms(web, mobile, desktop)`: desktop — the app in the desktop shell (`reasonr-web/desktop`).
 
 ```rr
 texts en
@@ -452,7 +463,7 @@ test "A ride nobody takes is cancelled after 10 minutes"
 ```
 
 - `given`: public commands, `clock(±d)`, `let`, `for`, `while`, `if`; `when`: one command, one query or `clock`; `then`: `error(e(...))` (the set must match exactly), `notification(n(...), to: x)`, `request(System.req(...))` (contains), `Query(...).as(who).matches(field: v)`, `.contains(…)` / `.excludes(…)` over rows (a page, a list, a stream's items); after a `when` query — bare `matches`/`contains`. A query in an expression is a step with its caller: `let all = Ride.All().as(admin)` (E0808 without `.as`).
-- `.as(role | actorIdVariable)`; a fake is set up without `.as`: `Matching.Setup(…)`. A create command's id is the test's: `[r1].Book(…)`.
+- `.as(role | actorIdVariable)`, `.as(e1, role: dispatcher)` — an actor with a role besides its own (plan 0049); a fake is set up without `.as`: `Matching.Setup(…)`. A create command's id is the test's: `[r1].Book(…)`.
 - Top-level `let`s are shared by the module's test files, which load in path order: a fixture can use only lets of earlier files (E0201) — put shared ones in an early file.
 - Helpers: `file(name: "a.jpg", media: "image/jpeg", size: 1000)`, `faker.name()`, `.phone()`, `.pick(list)`, `.int(a, b)`, `.date(from, to)`; `range(n)`.
 - `@invariant` above an error: it guards an invariant no public calls break; `--coverage model` asks no test for it (and lists it if a test gets it).

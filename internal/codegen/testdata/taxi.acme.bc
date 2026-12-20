@@ -111,7 +111,7 @@ consts
   k107 duration 300000000
   k108 string "||errors"
   k109 string "baseline||p95"
-  k110 int 11
+  k110 decimal 1.1
   k111 decimal 1000
   k112 decimal 50
   k113 string "+79990000015"
@@ -3056,15 +3056,14 @@ func test Peak hour then2 bool
      2  ret.val        r1
 
 func test Peak hour then3 baseline bool
-  regs: r0 duration, r1 duration, r2 duration, r3 duration, r4 bool
-  consts: r5 = k104, r6 = k30, r7 = k109, r8 = k110
+  regs: r0 duration, r1 duration, r2 duration, r3 bool
+  consts: r4 = k104, r5 = k109, r6 = k110
         # contexts/Ordering/peak.perf.rr:28
-     0  intrinsic      r0, perf.stat(r5)
-     1  mul.dur        r1, r0, r6
-     2  intrinsic      r2, perf.stat(r7)
-     3  mul.dur        r3, r2, r8
-     4  le.dur         r4, r1, r3
-     5  ret.val        r4
+     0  intrinsic      r0, perf.stat(r4)
+     1  intrinsic      r1, perf.stat(r5)
+     2  mul.durdec     r2, r1, r6
+     3  le.dur         r3, r0, r2
+     4  ret.val        r3
 
 func test A ride on fakes: matching, the ride, payment
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 spot Ordering.GeoPoint, r17 c1 Ordering.Customer.Id, r18 d1 Dispatch.Driver.Id, r19 o1 Ordering.Order.Id, r20 list<Dispatch.Driver.Id>, r21 Ordering.OrderCard

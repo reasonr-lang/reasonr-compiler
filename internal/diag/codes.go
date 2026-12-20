@@ -350,6 +350,9 @@ var (
 	W1021 = warningSpec("W1021",
 		"non-sensitive parameter with sensitive data",
 		"parameter %q flows into sensitive %q: mark it @sensitive so the engine does not log it")
+	W1022 = warningSpec("W1022",
+		"free text to an external system",
+		"the free text %s, which may hold personal data nobody marked, goes to %s as %s: mark the request's parameter @sensitive, or send less")
 	W1003 = warningSpec("W1003",
 		"while without an exit",
 		"the while loop changes no condition variables and has no break or return: it may never end")
@@ -380,6 +383,9 @@ var (
 	W1303 = warningSpec("W1303",
 		"missing text translation",
 		"no translation of %q into %s: add it to texts %s")
+	W1304 = warningSpec("W1304",
+		"the runtime's texts are missing in a language",
+		"the runtime has no texts in %s: %d of its %d texts are missing; give them in texts %s (reasonr texts export --lang %s)")
 )
 
 // E06xx — access.
@@ -547,13 +553,22 @@ var (
 		"history(id, pageReq) is written in a query of an aggregate or an actor that returns page<Row>: %s")
 	E1276 = errorSpec("E1276",
 		"invalid history row",
-		"field %s of history row %s: a history row has only name string, text string, at timestamp and args map<string, string>")
+		"field %s of history row %s: a history row has only name string, text string, at timestamp, args map<string, string> and by string")
 	E1230 = errorSpec("E1230",
 		"external query outside a query",
 		"%s is an external query, called in %s: an external system is called from queries, layouts and prepare, never from a unit of work")
 	E1241 = errorSpec("E1241",
 		"sensitive field in a text index",
 		"field %s is sensitive: it is searched only by blind equality, so it is not in a text index")
+	E1242 = errorSpec("E1242",
+		"text index over a field that is not a string",
+		"field %s is %s: a text index searches the words of string fields")
+	E1243 = errorSpec("E1243",
+		"invalid file limits",
+		"%s")
+	E1244 = errorSpec("E1244",
+		"invalid free text mark",
+		"%s")
 	E1231 = errorSpec("E1231",
 		"invalid prepare",
 		"%s")
@@ -563,6 +578,12 @@ var (
 	E1280 = errorSpec("E1280",
 		"invalid fanout",
 		"%s")
+	E1281 = errorSpec("E1281",
+		"invalid sharded counter",
+		"@sharded counter %s: %s")
+	W1280 = warningSpec("W1280",
+		"a counter that reads",
+		"command %s adds to %s and reads it, so it is not a blind write: it loads the record, and concurrent calls conflict on its version; a command that only adds its parameters adds without a conflict")
 	W1290 = warningSpec("W1290",
 		"unknown annotation",
 		"no engine knows the annotation @%s of %s: it changes no behavior")
@@ -700,6 +721,9 @@ var (
 	E1425 = errorSpec("E1425",
 		"shared primitive with a context's type",
 		"shared primitive %s uses %s of context %[3]s: declare it in contexts/%[3]s/ as the context's own, or make it generic")
+	E1426 = errorSpec("E1426",
+		"invalid actor field",
+		"actor %s = %s by %s: %s")
 )
 
 // E15xx — feature flags (RFC §23.4).

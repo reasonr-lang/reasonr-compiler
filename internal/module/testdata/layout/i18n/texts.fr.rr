@@ -1,0 +1,4 @@
+texts fr
+  ui.signIn "Se connecter"
+
+role translator  # want "E1404"
