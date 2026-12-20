@@ -502,10 +502,10 @@ func (s *scanner) scanNumber() token.Token {
 			}
 			s.off += n
 		}
-		switch suf := string(s.src[sufStart:s.off]); {
-		case sizeUnits[suf] && kind == token.INT:
+		switch suf := s.src[sufStart:s.off]; {
+		case sizeUnits[string(suf)] && kind == token.INT:
 			kind = token.SIZE
-		case !durationUnits[suf]:
+		case !durationUnits[string(suf)]:
 			if reason == nil {
 				reason = &reasonSuffix
 			}

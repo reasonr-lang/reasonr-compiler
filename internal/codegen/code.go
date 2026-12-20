@@ -51,10 +51,21 @@ func (fg *fgen) code() error {
 	if fg.out.Frame() > 0xffff {
 		return fmt.Errorf("%d registers exceed 65535", fg.out.Frame())
 	}
+	var uses []int
+	if fuseNone {
+		uses = fg.uses()
+	}
 	for bi, b := range fg.f.Blocks {
 		fg.starts[bi] = len(fg.out.Code)
-		for _, in := range b.Instrs {
+		none := bytecode.NoReg // the register an opt.isnone fused into the br after it tests
+		for ii, in := range b.Instrs {
 			fg.line(in)
+			if fuseNone && in.Op == ir.OpIsNone && ii+1 < len(b.Instrs) {
+				if next := b.Instrs[ii+1]; next.Op == ir.OpBr && next.Args[0].IsSlot() && next.Args[0].Slot() == in.Dst && uses[in.Dst] == 1 {
+					none = fg.reg(in.Args[0])
+					continue
+				}
+			}
 			var err error
 			switch in.Op {
 			case ir.OpJmp:
@@ -63,13 +74,17 @@ func (fg *fgen) code() error {
 				}
 			case ir.OpBr:
 				c, t, f := fg.reg(in.Args[0]), in.Targets[0], in.Targets[1]
+				yes, no := bytecode.OpBrTrue, bytecode.OpBrFalse
+				if none != bytecode.NoReg {
+					c, yes, no = none, bytecode.OpBrNone, bytecode.OpBrSome
+				}
 				switch {
 				case f == bi+1:
-					err = fg.jump(bytecode.OpBrTrue, c, t)
+					err = fg.jump(yes, c, t)
 				case t == bi+1:
-					err = fg.jump(bytecode.OpBrFalse, c, f)
+					err = fg.jump(no, c, f)
 				default:
-					if err = fg.jump(bytecode.OpBrTrue, c, t); err == nil {
+					if err = fg.jump(yes, c, t); err == nil {
 						err = fg.jump(bytecode.OpJmp, 0, f)
 					}
 				}
@@ -88,6 +103,46 @@ func (fg *fgen) code() error {
 		fg.out.Code[fx.pc] = fg.out.Code[fx.pc]&0xffff | uint32(fg.starts[fx.block])<<16
 	}
 	return nil
+}
+
+// uses counts the reads of each slot in the function: an opt.isnone whose
+// result only one br reads is fused into it.
+func (fg *fgen) uses() []int {
+	n := make([]int, len(fg.f.Slots))
+	read := func(o ir.Operand) {
+		if o.IsSlot() {
+			n[o.Slot()]++
+		}
+	}
+	for _, b := range fg.f.Blocks {
+		for _, in := range b.Instrs {
+			for _, o := range in.Args {
+				read(o)
+			}
+			for _, sb := range in.Subjects {
+				read(sb.ID)
+			}
+			if f := in.Find; f != nil {
+				read(f.Page)
+				read(f.Limit)
+				read(f.SortBy)
+				for _, c := range f.Where {
+					read(c.Value)
+				}
+			}
+			if ag := in.Agg; ag != nil {
+				read(ag.Page)
+				read(ag.Limit)
+				for _, nd := range ag.Nodes {
+					read(nd.Value)
+				}
+				for _, fn := range ag.Aggs {
+					read(fn.Q)
+				}
+			}
+		}
+	}
+	return n
 }
 
 func (fg *fgen) emit(op bytecode.Op, a, b, c uint32) error {
@@ -475,7 +530,7 @@ func (fg *fgen) typed(in ir.Instr, dst uint32) error {
 		}
 	}
 	op, ok := bytecode.Lookup(name)
-	if !ok || op < bytecode.Op(bytecode.NumFixedOps()) {
+	if !ok || op < bytecode.Op(bytecode.NumFixedOps()) || int(op) >= bytecode.NumTypedOps() {
 		return fmt.Errorf("no bytecode operation %s", name)
 	}
 	var b, c uint32

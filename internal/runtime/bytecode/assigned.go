@@ -73,7 +73,7 @@ func successors(in Instr, pc int) []int {
 		return nil
 	case OpJmp:
 		return []int{int(in.B)}
-	case OpBrTrue, OpBrFalse:
+	case OpBrTrue, OpBrFalse, OpBrNone, OpBrSome:
 		return []int{next, int(in.B)}
 	}
 	return []int{next}

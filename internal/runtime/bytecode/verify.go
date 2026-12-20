@@ -538,8 +538,8 @@ func (v *verifier) types(in Instr) error {
 		src, _ := v.regType(in.B)
 		return want(in.A, src.Kind, true)
 	}
-	if int(in.Op) < NumFixedOps() {
-		return nil
+	if int(in.Op) < NumFixedOps() || int(in.Op) >= NumTypedOps() {
+		return nil // br.none and br.some take a register of any type
 	}
 	base, suffix, _ := strings.Cut(in.Op.String(), ".")
 	var a, b, dst model.Kind

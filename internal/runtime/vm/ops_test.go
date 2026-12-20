@@ -158,7 +158,7 @@ func TestTypedOps(t *testing.T) {
 	if call("lt.f64", nan, model.Float(1)) || call("ge.f64", nan, nan) {
 		t.Error("a comparison with NaN is true")
 	}
-	for op := bytecode.NumFixedOps(); op < bytecode.NumOps(); op++ {
+	for op := bytecode.NumFixedOps(); op < bytecode.NumTypedOps(); op++ {
 		if name := bytecode.Op(op).String(); !tested[name] {
 			t.Errorf("operation %s is not checked", name)
 		}

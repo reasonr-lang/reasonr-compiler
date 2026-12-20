@@ -403,6 +403,18 @@ func (r *run) exec(f *bytecode.Func, fi int32, code []instr, base int, fr *frame
 				err = fmt.Errorf("Env.NewID: %w", err)
 			}
 			regs[in.A] = id
+		case bytecode.OpBrNone, bytecode.OpBrSome:
+			// After the constant cases: a jump table stays theirs.
+			jump := (regs[in.A].Kind == model.KindNone) == (in.Op == bytecode.OpBrNone)
+			if jump {
+				next = int(in.B)
+			}
+			if c := r.m.cover.Load(); c != nil {
+				c.mark(f, pc, jump)
+			}
+			if use != nil {
+				use.ranArm(arms, pc, jump)
+			}
 		default:
 			if int(in.Op) >= bytecode.NumFixedOps() {
 				regs[in.A], err = typedOps[in.Op](r, regs[in.B], regs[in.C])

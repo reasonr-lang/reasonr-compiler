@@ -27,6 +27,8 @@ jobs:
           PATH="$(go env GOPATH)/bin:$PATH" make lint
       - name: test
         run: make test-race
+      - name: test with the build-time flags (plan 0056)
+        run: make test-flags
       - name: the example models (reasonr check)
         run: make examples
       - name: allocations and benchmarks

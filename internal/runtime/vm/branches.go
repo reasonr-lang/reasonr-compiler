@@ -63,7 +63,7 @@ func (m *Machine) newBranches() *Branches {
 		var at []int32
 		for pc := range code {
 			in := &code[pc]
-			if in.Op != bytecode.OpBrTrue && in.Op != bytecode.OpBrFalse {
+			if in.Op != bytecode.OpBrTrue && in.Op != bytecode.OpBrFalse && in.Op != bytecode.OpBrNone && in.Op != bytecode.OpBrSome {
 				continue
 			}
 			if file, _ := m.prog.Position(f, pc); file == "" {
