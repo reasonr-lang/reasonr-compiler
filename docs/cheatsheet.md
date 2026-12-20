@@ -26,6 +26,7 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 | `@slo(p99: 10ms)` | a command or a query: its objective by percentile (p50, p80, p95, p99); its alert fires over it, `reasonr check --slo` lists the calls without one (plan 0048) |
 | `@rarely("the year-end closing")` | a command or a query that runs rarer than the usage window by design: `reasonrd usage report` lists it apart (plan 0051) |
 | `@nocorrect` | an aggregate or actor no operator corrects (`reasonrd entity correct`, plan 0051): a mistake is put right by the model's own commands |
+| `@freetext`, `@freetext(sensitive)`, `@freetext(patterns: ["BK-[0-9]{{6}}"])` | a string field or parameter a person types: the engine's egress guard scans it for personal data before an external model sees it (plan 0054, E1244, W1022) |
 | `@was(old)` | a renamed published name (§31.3.1) |
 | `@default` | a scope applied to every caller |
 | `@configurable` | an actor whose permissions are data |
