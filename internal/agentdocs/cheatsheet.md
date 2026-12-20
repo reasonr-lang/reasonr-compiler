@@ -421,6 +421,7 @@ app(dispatcher, admin) Dispatch
 - **Texts** (§22.11): `@title` and layout strings are the base language; `texts de` blocks translate (`Ride.cancelled "Storniert: {why}"`, `RideRow.rider "Fahrgast"`); without a text a name reads in words.
 - **Plurals and choices** (plan 0053): an ICU argument in a text or a `@title` of an error, a notification or an event — `{n, plural, =0 {none} one {# ride} other {# rides}}`, `{kind, select, car {…} other {…}}`, `selectordinal`; `other` is required, `#` is the number; a plural's parameter is a number; not in code (E0714).
 - **The runtime's own words** (`std/runtime.rr`: en, de, ru) are keys `ui.<name>` (`ui.signIn`, `ui.error.forbidden`); a project gives another language in `src/i18n/` (texts only), W1304 lists what it misses. `reasonr texts export --lang es [--app Rider]` / `reasonr texts import file` / `reasonr check --texts es` (missing or stale by `texts.lock`).
+- **OpenSpec** (plan 0038): a scenario of `openspec/specs/**/spec.md` or of an open change is a test of the same name; `reasonr specs` fails on a scenario without its test and on a test that names no scenario.
 - `@platforms(web, mobile, desktop)`: desktop — the app in the desktop shell (`reasonr-web/desktop`).
 
 ```rr
