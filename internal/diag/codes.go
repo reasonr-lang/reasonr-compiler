@@ -712,6 +712,9 @@ var (
 	E1425 = errorSpec("E1425",
 		"shared primitive with a context's type",
 		"shared primitive %s uses %s of context %[3]s: declare it in contexts/%[3]s/ as the context's own, or make it generic")
+	E1426 = errorSpec("E1426",
+		"invalid actor field",
+		"actor %s = %s by %s: %s")
 )
 
 // E15xx — feature flags (RFC §23.4).

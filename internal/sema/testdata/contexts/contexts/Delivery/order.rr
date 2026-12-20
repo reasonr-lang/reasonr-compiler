@@ -37,3 +37,32 @@ actor Rider
 
 actor Clerk
   id uuid
+
+## A customer has an id of its own: the user who signed in is the customer
+## whose account they are
+actor Customer
+  id uuid
+  account uuid?
+  login uuid
+  title string
+
+  @unique(accountTaken)
+  index byAccount(account)
+  index byLogin(login)
+
+actor Agent
+  id uuid
+  login uuid
+
+actor Partner
+  id uuid
+  other string
+  @unique(otherTaken)
+  index byOther(other)
+
+## A merchant is linked to the courier the user who signed in is
+actor Merchant
+  id uuid
+  courier Courier.Id?
+  @unique(courierTaken)
+  index byCourier(courier)

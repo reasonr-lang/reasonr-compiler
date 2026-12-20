@@ -233,6 +233,10 @@ type Type = model.Type
 // TypeInfo is a declaring type.
 type TypeInfo = model.TypeInfo
 
+// CallerBy is an actor of another bounded context that acts as an actor by
+// its field (actor Customer = Auth.User by account, plan 0050).
+type CallerBy = model.CallerBy
+
 // TypeKind is the kind of a declaring type.
 type TypeKind = model.TypeKind
 

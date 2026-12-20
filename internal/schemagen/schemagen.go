@@ -165,6 +165,10 @@ func (g *gen) typeInfo(d *types.Decl) model.TypeInfo {
 	for _, from := range d.Callers {
 		t.Callers = append(t.Callers, g.refs[from])
 	}
+	for _, by := range d.CallersBy {
+		t.CallersBy = append(t.CallersBy, model.CallerBy{Caller: g.refs[by.Caller],
+			Field: model.FieldRef(fieldIndex(d, by.Field.Name)), Index: model.IndexRef(slices.Index(d.Indexes, by.Index))})
+	}
 	for _, v := range d.Values {
 		t.Enum = append(t.Enum, v.Name)
 		if v.Node != nil && v.Node.Was != nil {

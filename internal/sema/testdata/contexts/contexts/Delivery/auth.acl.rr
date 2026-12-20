@@ -2,6 +2,11 @@ acl Auth
   actor Courier = Auth.User
   actor Rider = Auth.User
   actor Clerk = Auth.Admin   # want "E1417"
+  actor Merchant = Auth.User by courier
+  actor Customer = Auth.User by account
+  actor Agent = Auth.User by login   # want "E1426"
+  actor Partner = Auth.User by other   # want "E1426"
+  actor Partner = Auth.Admin by title   # want "E1426"
 
 acl Delivery  # want "E1414"
   on Delivery.Order.shippedNow

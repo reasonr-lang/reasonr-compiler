@@ -159,6 +159,10 @@ type ActorAsDecl struct {
 	Actor source.Pos
 	From  []*Ident // the source actor: Auth.User
 	To    *Ident   // the actor of its own bounded context
+	// By is the field of To that holds the source actor's id (actor
+	// Customer = Auth.User by account, plan 0050): To has an id of its own,
+	// and a caller is the To whose By is its id; nil — the same id.
+	By *Ident
 }
 
 // CheckDecl is a value object invariant: check expression.
@@ -259,6 +263,9 @@ func (m *RuleDecl) End() source.Pos  { return m.Body.End() }
 func (m *OnDecl) End() source.Pos    { return m.Body.End() }
 func (m *CheckDecl) End() source.Pos { return m.Cond.End() }
 func (m *ActorAsDecl) End() source.Pos {
+	if m.By != nil {
+		return m.By.End()
+	}
 	if n := len(m.From); n > 0 {
 		return maxPos(m.To.End(), m.From[n-1].End())
 	}

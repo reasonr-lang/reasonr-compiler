@@ -376,6 +376,11 @@ func (p *parser) parseACLMember() ast.Member {
 			p.next()
 			m.From = append(m.From, p.parseIdent())
 		}
+		if p.atWord("by") {
+			// actor Customer = Auth.User by account (plan 0050)
+			p.next()
+			m.By = p.parseIdent()
+		}
 		p.expectNewline()
 		return m
 	}

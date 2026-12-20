@@ -422,6 +422,30 @@ type TypeInfo struct {
 	// Auth.User as Customer, docs/plans/0011): caller Auth.User:u passes
 	// Customer access, and me is Customer:u.
 	Callers []TypeRef `json:"callers,omitempty"`
+	// CallersBy, for an actor with an id of its own, are the actors of
+	// other bounded contexts that act as it by a field that holds their id
+	// (actor Customer = Auth.User by account, plan 0050): the engine finds
+	// the Customer of caller Auth.User:u by its unique index, and the call
+	// is that Customer's. ActsAs does not count them: the id is not the same.
+	CallersBy []CallerBy `json:"callersBy,omitempty"`
+}
+
+// CallerBy is an actor of another bounded context that acts as an actor by
+// its field Field, found by the unique index Index.
+type CallerBy struct {
+	Caller TypeRef  `json:"caller"`
+	Field  FieldRef `json:"field"`
+	Index  IndexRef `json:"index"`
+}
+
+// By returns how caller acts as actor t by a field, or nil.
+func (t *TypeInfo) By(caller TypeRef) *CallerBy {
+	for i := range t.CallersBy {
+		if t.CallersBy[i].Caller == caller {
+			return &t.CallersBy[i]
+		}
+	}
+	return nil
 }
 
 // ActsAs reports whether calling actor caller acts as actor t: it is t

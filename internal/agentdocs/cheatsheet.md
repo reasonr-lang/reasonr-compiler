@@ -365,6 +365,7 @@ acl Organization
 
 - `on Source.Type.event` runs in the same unit of work (its error cancels the source command); the body sees the event's arguments and the source `id`.
 - `actor X = Source.Actor` — the source caller acts as this context's actor with the same id.
+- `actor X = Source.Actor by field` — X has an id of its own; the source caller is the X whose `field` holds its id — the source id's kind (`uuid?`) or the id of an actor with the same id (`account Account.Id?` with `actor Account = Auth.User`, set to `me` in a command of `Account`) —, found by a `@unique` index by the field alone (E1426); none found — the caller is not X.
 - An ACL query translates the source's query results into own types; own queries, scopes and `prepare` call it by name, a command body may not.
 - Translate an id 1:1 as `Ride.Id(id)` (only in ACLs and tests), a value with an own constructor, an enum by value names `CarClass(cls)`.
 

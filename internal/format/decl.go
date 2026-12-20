@@ -285,6 +285,9 @@ func (p *printer) member(m ast.Member) doc {
 			}
 			head = cat(head, p.ident(id))
 		}
+		if m.By != nil {
+			head = cat(head, text(" by "), p.ident(m.By))
+		}
 		return head
 	case *ast.CheckDecl:
 		return cat(text("check("), p.expr(m.Cond), text(")"))
