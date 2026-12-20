@@ -3,3 +3,4 @@
 app(Rides.Rider, Rides.Clerk) Desk
   Menu
     DeskAccount
+    DeskOwner

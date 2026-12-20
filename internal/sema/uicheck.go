@@ -456,9 +456,21 @@ func (c *checker) access(a *App, owner *types.Decl, m *types.Method, actorRoles 
 			}
 		}
 		for _, x := range a.Actors {
-			if actor != nil && (x == actor || actsAs(x, actor)) {
+			if actor != nil && (x == actor || actsAs(x, actor) || actsBy(x, actor)) {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// actsBy reports whether actor x acts as actor d by a field of d (actor
+// Customer = Auth.User by account, plan 0050): the engine finds the
+// customer of the user.
+func actsBy(x, d *types.Decl) bool {
+	for _, by := range d.CallersBy {
+		if by.Caller == x {
+			return true
 		}
 	}
 	return false

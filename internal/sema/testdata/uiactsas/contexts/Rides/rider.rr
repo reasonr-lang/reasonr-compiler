@@ -13,3 +13,24 @@ value Profile
 
 screen Home
   Card(Rider.Me)
+
+## A user acts as the owner whose account they are (plan 0050): the
+## owner's queries are the user's in the user's app
+actor Owner
+  id uuid
+  account uuid?
+  name string
+
+  @unique(accountTaken)
+  index byAccount(account)
+
+  query(Owner) Mine() Profile
+    return Profile(name: [me]?.name ?? "")
+
+  error accountTaken
+
+screen OwnerHome
+  Card(Owner.Mine)
+
+screen DeskOwner
+  Card(Owner.Mine)  # want "W1301"
