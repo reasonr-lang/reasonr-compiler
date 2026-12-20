@@ -16,7 +16,7 @@ var historyFunc = bytecode.IntrinsicIndex("history")
 // history runs history(id, pageReq) in a query of entity owner: a page of
 // rows of the value type s.Type, filled by field name (name, at, args).
 func (r *run) history(owner model.TypeRef, s *bytecode.Site, regs []model.Value) (model.Value, error) {
-	he, ok := r.env.(model.HistoryEnv)
+	he, ok := r.caps.(model.HistoryEnv)
 	if !ok {
 		return model.None, fmt.Errorf("%w: history", ErrUnsupported)
 	}

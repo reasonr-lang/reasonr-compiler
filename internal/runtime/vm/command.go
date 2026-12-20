@@ -77,7 +77,14 @@ func (r *run) command(fi int32, e *entity, args []model.Value) error {
 // Execute runs a command called from outside: it loads the entity, checks
 // access (by the state before the command) and the arguments, runs the
 // command and assembles the unit of work or the errors.
-func (m *Machine) Execute(ctx context.Context, call model.CommandCall, env model.Env) (out *model.Outcome, err error) {
+func (m *Machine) Execute(ctx context.Context, call model.CommandCall, env model.Env) (*model.Outcome, error) {
+	if m.Execution() == Differential {
+		return m.executeBoth(ctx, call, env)
+	}
+	return m.safeExecute(ctx, call, env)
+}
+
+func (m *Machine) safeExecute(ctx context.Context, call model.CommandCall, env model.Env) (out *model.Outcome, err error) {
 	defer func() {
 		if p := recover(); p != nil {
 			out, err = nil, caught(p)
@@ -619,4 +626,11 @@ func (m *Machine) deliver(ctx context.Context, call model.CommandCall, env model
 		return fail(err)
 	}
 	return r.outcome(), nil
+}
+
+// executeBoth runs the call differentially (plan 0055): a function of its
+// own, so that the closures' captures do not escape from the common path.
+func (m *Machine) executeBoth(ctx context.Context, call model.CommandCall, env model.Env) (*model.Outcome, error) {
+	return both(m, ctx, func(ctx context.Context) (*model.Outcome, error) { return m.safeExecute(ctx, call, env) },
+		func(o *model.Outcome) (*model.Arena, any) { return o.Arena, o }, (*model.Outcome).Release)
 }

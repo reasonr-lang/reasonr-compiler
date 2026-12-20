@@ -200,6 +200,7 @@ func load(t *testing.T, dir, ext string) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
+	compiledFixture(t, bc, m)
 	return &fixture{t: t, m: m, s: s, env: newEnv(s), now: time.Date(2026, 10, 4, 12, 0, 0, 0, time.UTC)}
 }
 

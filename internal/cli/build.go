@@ -38,7 +38,8 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 	platform := fl.String("platform", "web", "the platform for --ui-types: web")
 	dumpImpact := fl.Bool("dump-impact", false, "print the test impact analysis graph as JSON: nodes with hashes, the nodes of each test")
 	out := fl.String("o", "", "write the model file the engine runs (reasonrd --model file)")
-	test := fl.Bool("test", false, "-o: the test program, with tests, scenarios and fakes")
+	test := fl.Bool("test", false, "-o, --go: the test program, with tests, scenarios and fakes")
+	goDir := fl.String("go", "", "write the programs compiled to Go into this directory (reasonr-build --compiled links them): the base model's and each extension's, or --extension's; with -o the model file carries no code for the interpreter")
 	if err := fl.Parse(args); err != nil {
 		return 2
 	}
@@ -56,8 +57,23 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 		_, _ = stdout.Write(append(data, '\n'))
 		return 0
 	}
+	if *goDir != "" {
+		b, n, err := GenerateGo(path, *ext, *test, *goDir)
+		_, _ = stderr.Write(b.Diagnostics)
+		if err != nil || b.HasErrors {
+			if err == nil {
+				return 1
+			}
+			fmt.Fprintf(stderr, "reasonr: %v\n", err)
+			return 2
+		}
+		fmt.Fprintf(stdout, "%s: %d functions compiled to Go, %d files in %s\n", path, b.Funcs, n, *goDir)
+		if *out == "" {
+			return 0
+		}
+	}
 	if *out != "" && !*dumpIR && !*dumpSchema && !*dumpBytecode && !*dumpUI && !*uiTypes {
-		return writeModel(path, *ext, *test, *out, stdout, stderr)
+		return writeModel(path, *ext, *test, *goDir != "", *out, stdout, stderr)
 	}
 	m, code := loadModel(path, *ext, true, stderr)
 	if m == nil {
@@ -134,7 +150,7 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 		if err == nil {
 			w := bufio.NewWriterSize(f, 1<<20)
 			var b Built
-			if b, err = EncodeModel(path, *ext, *test, w); err == nil && b.HasErrors {
+			if b, err = EncodeModel(path, *ext, *test, *goDir != "", w); err == nil && b.HasErrors {
 				err = errors.New("the model has errors")
 			}
 			if err == nil {
@@ -159,8 +175,15 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 // EncodeModel writes the model file of a module to w (reasonr build -o):
 // one build, in parts; the public package sets it, which builds models and
 // imports this one.
-var EncodeModel = func(dir, ext string, test bool, w io.Writer) (Built, error) {
+var EncodeModel = func(dir, ext string, test, strip bool, w io.Writer) (Built, error) {
 	return Built{}, errors.New("no model builder")
+}
+
+// GenerateGo writes the Go code of a module's programs into a directory
+// (reasonr build --go): the base model's and each extension's, or ext's;
+// it returns the files' count.
+var GenerateGo = func(dir, ext string, test bool, out string) (Built, int, error) {
+	return Built{}, 0, errors.New("no model builder")
 }
 
 // Built is what a model file's build says: the model's diagnostics (as
@@ -175,14 +198,14 @@ type Built struct {
 
 // writeModel is reasonr build -o file without dumps: the model file alone,
 // built once.
-func writeModel(path, ext string, test bool, out string, stdout, stderr io.Writer) int {
+func writeModel(path, ext string, test, strip bool, out string, stdout, stderr io.Writer) int {
 	f, err := os.Create(out)
 	if err != nil {
 		fmt.Fprintf(stderr, "reasonr: %v\n", err)
 		return 2
 	}
 	w := bufio.NewWriterSize(f, 1<<20)
-	b, err := EncodeModel(path, ext, test, w)
+	b, err := EncodeModel(path, ext, test, strip, w)
 	if err == nil {
 		err = w.Flush()
 	}

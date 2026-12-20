@@ -12,7 +12,13 @@ import (
 // instruction starts; code does not run past the end of a function; and
 // the operands of typed operations, conditions and returns are of the right
 // kind. The VM runs only verified programs and does not recheck this.
-func Verify(p *Program) error {
+func Verify(p *Program) error { return verify(p, false) }
+
+// VerifyStripped verifies a program whose compilable functions have no
+// code (compiler plan 0055): their code is the compiled binary's.
+func VerifyStripped(p *Program) error { return verify(p, true) }
+
+func verify(p *Program, stripped bool) error {
 	if p.Schema == nil {
 		return fmt.Errorf("bytecode: no schema")
 	}
@@ -25,7 +31,7 @@ func Verify(p *Program) error {
 		}
 	}
 	for i := range p.Funcs {
-		v := &verifier{p: p, f: &p.Funcs[i]}
+		v := &verifier{p: p, f: &p.Funcs[i], stripped: stripped}
 		if err := v.fn(); err != nil {
 			return fmt.Errorf("bytecode: %s %s: %w", p.Funcs[i].Kind, p.Funcs[i].Name, err)
 		}
@@ -92,8 +98,9 @@ func methodOf(s *model.Schema, t model.TypeRef, m model.MethodRef, kind model.Me
 }
 
 type verifier struct {
-	p *Program
-	f *Func
+	p        *Program
+	f        *Func
+	stripped bool // a compilable function may have no code
 }
 
 func (v *verifier) fn() error {
@@ -134,6 +141,9 @@ func (v *verifier) fn() error {
 		}
 	}
 	if len(f.Code) == 0 {
+		if v.stripped && f.Kind != FuncTest {
+			return nil
+		}
 		return fmt.Errorf("no code")
 	}
 	starts := map[uint32]bool{}

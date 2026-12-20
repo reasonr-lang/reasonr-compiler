@@ -69,6 +69,12 @@ type Machine struct {
 	aclContext map[int32]string
 	regexps    sync.Map // string → *regexp.Regexp (or error)
 	runs       sync.Pool
+	// compiled is the program's compiled code linked into the binary (by
+	// function number; nil — none), execution how the machine runs it,
+	// stripped that the program has no code for the interpreter (plan 0055).
+	compiled  []compiledFunc
+	execution atomic.Int32
+	stripped  bool
 }
 
 // initLimited finds the fields and the event parameters with @file limits.
@@ -133,8 +139,22 @@ type methodKey struct {
 
 // New verifies a program and prepares it for running.
 func New(p *bytecode.Program, limits Limits) (*Machine, error) {
-	if err := bytecode.Verify(p); err != nil {
+	stripped := Stripped(p)
+	verify := bytecode.Verify
+	if stripped {
+		verify = bytecode.VerifyStripped
+	}
+	if err := verify(p); err != nil {
 		return nil, err
+	}
+	compiled, err := compiledFor(p)
+	if err != nil && !stripped {
+		compiled = nil // the interpreter runs it
+	} else if err != nil {
+		return nil, err
+	}
+	if stripped && compiled == nil {
+		return nil, fmt.Errorf("vm: the program is compiled (reasonr build --go): it runs only on the binary built with its code")
 	}
 	static, consts, err := p.Constants()
 	if err != nil {
@@ -177,6 +197,10 @@ func New(p *bytecode.Program, limits Limits) (*Machine, error) {
 		}
 	}
 	m.runs.New = func() any { return &run{m: m} }
+	m.compiled, m.stripped = compiled, stripped
+	if stripped {
+		m.execution.Store(int32(Compiled))
+	}
 	return m, nil
 }
 
@@ -327,7 +351,14 @@ func (m *Machine) regexp(src string) (*regexp.Regexp, error) {
 
 // Query runs a public query called from outside: it checks access and the
 // arguments, then runs the query function.
-func (m *Machine) Query(ctx context.Context, call model.QueryCall, env model.Env) (out *model.QueryOutcome, err error) {
+func (m *Machine) Query(ctx context.Context, call model.QueryCall, env model.Env) (*model.QueryOutcome, error) {
+	if m.Execution() == Differential && call.Stream == nil {
+		return m.queryBoth(ctx, call, env)
+	}
+	return m.safeQuery(ctx, call, env)
+}
+
+func (m *Machine) safeQuery(ctx context.Context, call model.QueryCall, env model.Env) (out *model.QueryOutcome, err error) {
 	defer func() {
 		if p := recover(); p != nil {
 			out, err = nil, caught(p)
@@ -447,4 +478,11 @@ func (r *run) actsAs(t model.TypeRef) bool {
 	r.subject.Type = t
 	c.Actor = t
 	return true
+}
+
+// queryBoth runs the call differentially (plan 0055): a function of its
+// own, so that the closures' captures do not escape from the common path.
+func (m *Machine) queryBoth(ctx context.Context, call model.QueryCall, env model.Env) (*model.QueryOutcome, error) {
+	return both(m, ctx, func(ctx context.Context) (*model.QueryOutcome, error) { return m.safeQuery(ctx, call, env) },
+		func(o *model.QueryOutcome) (*model.Arena, any) { return o.Arena, o }, (*model.QueryOutcome).Release)
 }

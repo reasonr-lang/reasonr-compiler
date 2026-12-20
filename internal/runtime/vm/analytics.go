@@ -18,7 +18,7 @@ var aggFunc, aggGetFunc = bytecode.AggFuncs()
 // is a list of groups (records of the keys, then the aggregates) or a page
 // of them; the totals are a list of one group.
 func (r *run) aggregate(f *bytecode.Func, s *bytecode.Site, regs []model.Value) (model.Value, error) {
-	ae, ok := r.env.(model.AnalyticsEnv)
+	ae, ok := r.caps.(model.AnalyticsEnv)
 	if !ok {
 		return model.None, fmt.Errorf("%w: an aggregate search", ErrUnsupported)
 	}
@@ -151,11 +151,11 @@ func (r *run) aggregateStream(t *bytecode.Agg, spec *model.AggSpec) (model.Value
 		return r.stream(ga, it)
 	}
 	var err error
-	if se, ok := r.env.(model.StreamEnv); ok {
+	if se, ok := r.caps.(model.StreamEnv); ok {
 		err = se.AggregateStream(r.ctx, r.a, spec, emit)
 	} else {
 		var rows model.AggRows
-		rows, err = r.env.(model.AnalyticsEnv).Aggregate(r.ctx, r.a, spec)
+		rows, err = r.caps.(model.AnalyticsEnv).Aggregate(r.ctx, r.a, spec)
 		if err == nil && rows.Groups.Kind == model.KindList {
 			for _, g := range r.a.Elems(rows.Groups) {
 				if err = emit(r.a, g); err != nil {
