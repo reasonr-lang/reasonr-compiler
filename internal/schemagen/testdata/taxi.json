@@ -2959,6 +2959,9 @@
               "ref": 18
             }
           },
+          "sensitiveResult": [
+            "Ordering.CustomerRow.phone"
+          ],
           "doc": "Find a customer by phone",
           "mcp": "Find a customer by phone",
           "reads": [
@@ -3000,6 +3003,9 @@
             "kind": "record",
             "ref": 17
           },
+          "sensitiveResult": [
+            "Ordering.CustomerProfile.phone"
+          ],
           "mcp": "The signed-in customer's phone and whether they are blocked.",
           "reads": [
             "Ordering.Customer"
@@ -3182,6 +3188,9 @@
             "kind": "record",
             "ref": 26
           },
+          "sensitiveResult": [
+            "Ordering.StaffProfile.email"
+          ],
           "doc": "My profile",
           "mcp": "My profile",
           "reads": [

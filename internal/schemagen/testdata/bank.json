@@ -652,6 +652,9 @@
             "kind": "record",
             "ref": 4
           },
+          "sensitiveResult": [
+            "Accounts.ClientProfile.fullName"
+          ],
           "mcp": "The signed-in client's full name.",
           "reads": [
             "Accounts.Client"

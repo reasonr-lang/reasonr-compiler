@@ -1,6 +1,7 @@
 package check
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -282,6 +283,9 @@ func (p *piiPass) body(m member, subjects map[*types.Decl]bool) {
 				}
 			}
 		case *ast.CallExpr:
+			if inQuery {
+				p.resultFields(query, s)
+			}
 			p.call(s, inCommand, cmd)
 		case *ast.ForgetStmt:
 			if id, ok := types.Unwrap(p.Info.Types[s.X]).(*types.ID); ok {
@@ -439,6 +443,27 @@ func (p *piiPass) sink(value ast.Expr, name string, personal bool, subject *type
 		return false
 	}
 	return true
+}
+
+// resultFields records the fields of a value a query builds that carry
+// sensitive data (plan 0054): its answer's, for the egress guard.
+func (p *piiPass) resultFields(query *ast.QueryDecl, x *ast.CallExpr) {
+	c := p.Info.Calls[x]
+	if c == nil || c.Kind != sema.CallConstruct || c.Decl == nil || x.Args == nil {
+		return
+	}
+	for _, a := range x.Args.Args {
+		if a.Name == nil || len(p.label(a.Value)) == 0 {
+			continue
+		}
+		if p.Info.SensitiveResults == nil {
+			p.Info.SensitiveResults = map[ast.Node][]string{}
+		}
+		f := c.Decl.Name + "." + a.Name.Name
+		if !slices.Contains(p.Info.SensitiveResults[query], f) {
+			p.Info.SensitiveResults[query] = append(p.Info.SensitiveResults[query], f)
+		}
+	}
 }
 
 // freeTextOut: free text a person typed (@freetext) goes to an external

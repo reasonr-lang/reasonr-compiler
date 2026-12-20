@@ -23,6 +23,11 @@ import (
 
 // Info is the result of the analysis: the model symbols and the resolved names.
 type Info struct {
+	// SensitiveResults are, by query, the fields of the values its answer
+	// builds that carry sensitive data — Type.field — whatever the value
+	// type marks (plan 0054): the engine's egress guard masks them. The
+	// personal data analysis (check.PII) fills it.
+	SensitiveResults map[ast.Node][]string
 	// Decls are the declaring types by name; DeclList is in declaration order.
 	Decls    map[string]*types.Decl
 	DeclList []*types.Decl
