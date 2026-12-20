@@ -39,6 +39,7 @@ const usage = `Usage:
                                  the texts a language misses, for a translator or an agent
   reasonr texts import file [path]   the translations into the model's texts files and texts.lock
   reasonr texts check --lang es,… [--app App,…] [path]   fail on a text missing or stale
+  reasonr specs [--format text|json] [path]   the OpenSpec scenarios traced to the tests, both ways
   reasonr api publish|unpublish Method... [path]
   reasonr api release [--date YYYY-MM-DD] [path]
   reasonr api deprecate Method --sunset YYYY-MM-DD [path]
@@ -197,6 +198,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return scenariosCmd(args[1:], stdout, stderr)
 	case "texts":
 		return textsCmd(args[1:], stdout, stderr)
+	case "specs":
+		return specsCmd(args[1:], stdout, stderr)
 	}
 	fmt.Fprintf(stderr, "reasonr: unknown command %q\n\n%s", args[0], usage)
 	return 2
