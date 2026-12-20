@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -159,6 +160,33 @@ type MapTiles struct {
 type Builder struct {
 	UI  *model.UI
 	App *model.UIApp
+	// used records the texts the descriptions read in the base language;
+	// nil — none (UsedTexts).
+	used map[string]UsedText
+}
+
+// UsedText is a text a description reads: the base language's text (or
+// what a user reads without one) and the keys it is looked up by, the one
+// a translation gives first.
+type UsedText struct {
+	Source string
+	Keys   []string
+}
+
+// UsedTexts are the texts an app's descriptions read (plan 0053, U2) —
+// its manifest and every screen on each of its platforms — by key, each
+// with the base language's text, or what a user reads without one (the
+// name in words): what a translation of the app needs.
+func UsedTexts(ui *model.UI, app string) map[string]UsedText {
+	b := New(ui, app)
+	if b == nil {
+		return nil
+	}
+	b.used = map[string]UsedText{}
+	for _, p := range b.App.Platforms {
+		b.Manifest(b.App.Language, p)
+	}
+	return b.used
 }
 
 // New returns the description builder of the app or nil if there is none.
@@ -388,6 +416,11 @@ func (b *Builder) messages(t *texts, nodes []model.UINode) map[string]Message {
 			out[key] = Message{Text: text}
 		}
 	}
+	if t.used != nil {
+		for key, m := range out {
+			t.used[key] = UsedText{Source: m.Text, Keys: []string{key}}
+		}
+	}
 	if len(out) == 0 {
 		return nil
 	}
@@ -405,15 +438,19 @@ func isMessage(key string) bool {
 type texts struct {
 	ui         *model.UI
 	lang, base string
+	used       map[string]UsedText
 }
 
 func (b *Builder) texts(lang string) *texts {
-	return &texts{ui: b.UI, lang: lang, base: b.App.Language}
+	return &texts{ui: b.UI, lang: lang, base: b.App.Language, used: b.used}
 }
 
 // get looks up a text by keys in the user's language, then in the app's
 // base language — the layout strings among them; otherwise the fallback text.
 func (t *texts) get(keys []string, fallback string) string {
+	if t.used != nil && len(keys) > 0 {
+		t.record(keys, fallback)
+	}
 	for _, lang := range []string{t.lang, t.base} {
 		for _, k := range keys {
 			if s, ok := t.ui.Texts[lang][k]; ok {
@@ -422,6 +459,20 @@ func (t *texts) get(keys []string, fallback string) string {
 		}
 	}
 	return fallback
+}
+
+// record keeps the key a translation gives: the first with a base text,
+// else the first with what a user reads in its place.
+func (t *texts) record(keys []string, fallback string) {
+	for i, k := range keys {
+		if s, ok := t.ui.Texts[t.base][k]; ok {
+			t.used[k] = UsedText{Source: s, Keys: append([]string{k}, append(slices.Clone(keys[:i]), keys[i+1:]...)...)}
+			return
+		}
+	}
+	if fallback != "" {
+		t.used[keys[0]] = UsedText{Source: fallback, Keys: slices.Clone(keys)}
+	}
 }
 
 func (t *texts) title(key, layout string) string {

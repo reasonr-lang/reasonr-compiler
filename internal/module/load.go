@@ -75,6 +75,7 @@ type File struct {
 	App        string
 	Primitives bool
 	Traits     bool
+	Texts      bool // in i18n/: only texts
 	Outside    bool
 	// Dep is the dependency module the file comes from: the module path; "" for the project.
 	Dep string

@@ -26,6 +26,8 @@ func checkCmd(args []string, stdout, stderr io.Writer) int {
 	format := fl.String("format", "text", "output format: text or json")
 	ext := fl.String("extension", "", "check only the model with an extension (the base model and extensions/<name>/), or base for the base one only; all by default")
 	againstPath := fl.String("against", "", "compare the model with the schema of a previous version (reasonr build --dump-schema)")
+	textLangs := fl.String("texts", "", "fail on a text missing or stale in these languages, comma-separated (plan 0053, U2): what reasonr texts check reports")
+	textApps := fl.String("texts-app", "", "with --texts: only the texts of these apps")
 	sloList := fl.Bool("slo", false, "list the public commands and queries without an objective (@slo): the environment's default applies to them")
 	var againstUI []releaseUI
 	fl.Func("against-ui", "compare the model's primitives with a previous release's UI (reasonr build --dump-ui), whose apps phones still run (compiler plan 0046); repeated for each release, the file's name naming it", func(path string) error {
@@ -127,6 +129,17 @@ func checkCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	if diag.HasErrors(all) {
 		return 1
+	}
+	if *textLangs != "" {
+		path, ok := onePath(paths, "check --texts", stderr)
+		if !ok {
+			return 2
+		}
+		m, code := loadModel(path, "", false, io.Discard)
+		if m == nil {
+			return code
+		}
+		return checkTexts(m, splitList(*textLangs), splitList(*textApps), stdout)
 	}
 	return 0
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
+	"github.com/tycheg/reasonr-compiler/internal/source"
 	"github.com/tycheg/reasonr-compiler/internal/std"
 	"github.com/tycheg/reasonr-compiler/internal/types"
 )
@@ -121,7 +122,9 @@ func layoutTexts(u *UI, lang, owner string, nodes []*Node) {
 }
 
 // translations warns about texts of the apps' base languages that are
-// missing from the model's other languages.
+// missing from the model's other languages: in a project, from those a
+// text's context or app is translated into (has a texts block of), so an
+// app translated alone warns of its own texts only.
 func (c *checker) translations(u *UI) {
 	var langs []string
 	for lang := range u.Texts {
@@ -132,6 +135,7 @@ func (c *checker) translations(u *UI) {
 	for _, a := range u.Apps {
 		base[a.Language] = true
 	}
+	partOf, translated := c.textParts()
 	var missing []*Text
 	var to []string
 	for _, b := range langs {
@@ -145,6 +149,9 @@ func (c *checker) translations(u *UI) {
 			for _, t := range u.Texts[b] {
 				if _, ok := std.RuntimeTexts()[l][t.Key]; ok {
 					continue // the runtime's own text in that language
+				}
+				if part, ok := partOf(t.Node); ok && part != "" && !translated[part][l] {
+					continue // the text's context or app is not translated into l
 				}
 				if u.Texts[l][t.Key] == nil {
 					missing = append(missing, t)
@@ -174,6 +181,50 @@ func (c *checker) translations(u *UI) {
 			}
 		}
 	}
+}
+
+// textParts finds a node's project part — a context or an app, "" for a
+// flat module or another part — and the languages each part has texts
+// blocks of.
+func (c *checker) textParts() (func(ast.Node) (string, bool), map[string]map[string]bool) {
+	type span struct {
+		from, to source.Pos
+		part     string
+	}
+	var spans []span
+	translated := map[string]map[string]bool{}
+	if c.prog != nil {
+		for _, f := range c.prog.Files {
+			part := ""
+			switch {
+			case f.Context != "":
+				part = "context " + f.Context
+			case f.App != "":
+				part = "app " + f.App
+			}
+			spans = append(spans, span{f.AST.Pos(), f.AST.End(), part})
+			for _, d := range f.AST.Decls {
+				if td, ok := d.(*ast.TextsDecl); ok && part != "" {
+					if translated[part] == nil {
+						translated[part] = map[string]bool{}
+					}
+					translated[part][td.Lang.Name] = true
+				}
+			}
+		}
+	}
+	return func(n ast.Node) (string, bool) {
+		if n == nil {
+			return "", false
+		}
+		p := n.Pos()
+		for _, s := range spans {
+			if s.from <= p && p <= s.to {
+				return s.part, true
+			}
+		}
+		return "", false
+	}, translated
 }
 
 // textsBlock is the first texts block of a language, or nil.
