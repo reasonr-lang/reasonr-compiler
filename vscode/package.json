@@ -1,7 +1,7 @@
 {
   "name": "reasonr",
   "displayName": "ReasonR",
-  "description": "The ReasonR business logic language: highlighting (the Markdown preview too), diagnostics, formatting, hover, completion symbol search and the test explorer",
+  "description": "The ReasonR business logic language: highlighting (the Markdown preview too), diagnostics, formatting, hover, completion symbol search the test explorer and the debugger",
   "version": "0.1.8",
   "publisher": "tycheg",
   "license": "Apache-2.0",
@@ -20,7 +20,8 @@
   "main": "./out/extension.js",
   "activationEvents": [
     "workspaceContains:**/reasonr.yaml",
-    "onLanguage:reasonr"
+    "onLanguage:reasonr",
+    "onDebugResolve:reasonr"
   ],
   "contributes": {
     "languages": [
@@ -145,6 +146,61 @@
             "variable.other.constant.feature.reasonr"
           ]
         }
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "reasonr",
+        "label": "ReasonR",
+        "languages": [
+          "reasonr"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "module": {
+                "type": "string",
+                "description": "The model's directory (its src)",
+                "default": "${workspaceFolder}/src"
+              },
+              "test": {
+                "type": "string",
+                "description": "The test to debug on the memory driver"
+              },
+              "position": {
+                "type": "number",
+                "description": "Or a unit of work to replay (reasonrd replay)"
+              },
+              "config": {
+                "type": "string",
+                "description": "With position: the engine configuration",
+                "default": "engine.yaml"
+              },
+              "tenant": {
+                "type": "string",
+                "description": "With position: the tenant"
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "reasonr",
+            "request": "launch",
+            "name": "Debug a test",
+            "module": "${workspaceFolder}/src",
+            "test": "…"
+          }
+        ]
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "reasonr"
       }
     ]
   },

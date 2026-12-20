@@ -27,7 +27,11 @@ func (r *run) exec(f *bytecode.Func, code []instr, base int, fr *frame) (model.V
 		}
 		start, t.resume = t.resume.pc, nil
 	}
+	dbg, dline := r.m.debug.Load(), 0 // a debugger stops at lines (plan 0051)
 	for pc := start; ; {
+		if dbg != nil {
+			r.debugLine(dbg, f, pc, &dline, regs, self)
+		}
 		in := &code[pc]
 		next := pc + int(in.Size)
 		var err error

@@ -280,6 +280,10 @@ func (m *Model) RunScenario(ctx context.Context, name string, d Driver, o TestOp
 // them, Branches.Untaken lists the arms none took.
 func (m *Model) CoverBranches() *Branches { return m.mach.CoverBranches() }
 
+// SetDebugger sets the debugger the model's runs stop for at lines (plan
+// 0051, G5); nil removes it.
+func (m *Model) SetDebugger(d Debugger) { m.mach.SetDebugger(d) }
+
 // Files maps the paths of the model's files relative to the module (as
 // test failures name them) to their paths as the module was loaded.
 func (m *Model) Files() map[string]string { return maps.Clone(m.files) }

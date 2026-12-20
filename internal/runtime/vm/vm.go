@@ -60,6 +60,7 @@ type Machine struct {
 	limitedEv map[methodKey][]int
 	sharded   map[model.TypeRef][]model.FieldRef // the @sharded counters of a type (plan 0049)
 	cover     atomic.Pointer[Branches]           // the branches' counts (--coverage branches); nil — not counted
+	debug     atomic.Pointer[debugger]           // the debugger a run stops for at lines (plan 0051, G5); nil — none
 	code      [][]instr                          // the decoded code of functions by address
 	defaults  map[methodKey][]model.Value        // default values of parameters (the static arena)
 	inner     map[model.TypeRef]*innerInfo       // inner entities of aggregates (inner.go)

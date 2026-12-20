@@ -33,6 +33,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ exte
   );
   await highlight.load(context.extensionPath);
   testController = tests.register(context, () => client);
+  // The model's debugger (plan 0051, G5): reasonrd debug speaks the Debug
+  // Adapter Protocol on its stdin and stdout.
+  context.subscriptions.push(
+    vscode.debug.registerDebugAdapterDescriptorFactory("reasonr", {
+      createDebugAdapterDescriptor: () => {
+        const command = vscode.workspace.getConfiguration("reasonr").get<string>("test.command") || "reasonrd";
+        return new vscode.DebugAdapterExecutable(command, ["debug"]);
+      },
+    }),
+  );
   // The Markdown preview activates the extension in any workspace; the
   // server starts where there is a model or once a *.rr file is opened.
   if ((await vscode.workspace.findFiles("**/reasonr.yaml", "**/node_modules/**", 1)).length > 0) {

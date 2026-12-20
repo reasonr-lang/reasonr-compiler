@@ -27,6 +27,21 @@ export function register(context: vscode.ExtensionContext, client: () => Languag
     await discover(ctrl, client());
   };
   ctrl.createRunProfile("Run", vscode.TestRunProfileKind.Run, (req, token) => run(ctrl, req, token), true);
+  ctrl.createRunProfile("Debug", vscode.TestRunProfileKind.Debug, async (req) => {
+    // One test at a time, in the model's debugger (reasonrd debug).
+    const it = req.include?.find((i) => moduleOf.has(i) && i.children.size === 0);
+    const dir = it && moduleOf.get(it);
+    if (!it || !dir) {
+      return;
+    }
+    await vscode.debug.startDebugging(vscode.workspace.getWorkspaceFolder(vscode.Uri.file(dir)), {
+      type: "reasonr",
+      request: "launch",
+      name: it.label,
+      module: path.join(dir, "src"),
+      test: it.label,
+    });
+  });
   context.subscriptions.push(
     vscode.workspace.onDidSaveTextDocument(async (doc) => {
       if (doc.languageId === "reasonr" && doc.fileName.endsWith(".test.rr")) {
