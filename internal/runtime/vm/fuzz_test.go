@@ -32,8 +32,8 @@ func fuzzFixture(i byte) *fixture {
 // mutate returns a copy of a program whose code words are replaced by the
 // data: a function number, an address (2 bytes) and a new word (4 bytes).
 func mutate(p *bytecode.Program, data []byte) *bytecode.Program {
-	out := *p
-	out.Funcs = append([]bytecode.Func(nil), p.Funcs...)
+	out := bytecode.Program{Schema: p.Schema, Files: p.Files, Consts: p.Consts, Reactions: p.Reactions,
+		Funcs: append([]bytecode.Func(nil), p.Funcs...)}
 	for ; len(data) >= 7; data = data[7:] {
 		f := &out.Funcs[int(data[0])%len(out.Funcs)]
 		f.Code = append([]uint32(nil), f.Code...)

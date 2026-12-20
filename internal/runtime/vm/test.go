@@ -794,7 +794,7 @@ func (r *run) varName(v model.Value) string {
 	}
 	regs := r.stack[t.base:]
 	for i, name := range t.f.RegNames {
-		if name != "" && i < len(regs) && regs[i].Kind == model.KindID && r.a.Equal(regs[i], v) {
+		if name != "" && i < len(regs) && regs[i].Kind == model.KindID && regs[i].Type == v.Type && r.a.Equal(regs[i], v) {
 			return name
 		}
 	}
