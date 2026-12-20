@@ -2,8 +2,11 @@ package lsp
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
+	"strings"
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/source"
@@ -164,6 +167,9 @@ func (s *server) executeCommand(params json.RawMessage) (any, *rpcError) {
 	if err := decode(params, &p); err != nil {
 		return nil, err
 	}
+	if p.Command == commandTests {
+		return s.tests(p.Arguments)
+	}
 	if p.Command != commandExplain {
 		return nil, errorf(codeInvalidParams, "unknown command %s", p.Command)
 	}
@@ -195,4 +201,46 @@ func (s *server) executeCommand(params json.RawMessage) (any, *rpcError) {
 		return nil, errorf(codeRequestFailed, "%v", err)
 	}
 	return text, nil
+}
+
+// testItem is a test of the module for the editor's test explorer.
+type testItem struct {
+	Name string `json:"name"`
+	URI  string `json:"uri"`
+	Line int    `json:"line"` // from 0
+	Kind string `json:"kind"` // test, demo
+}
+
+// tests lists the tests and demos of the module of a file (uri).
+func (s *server) tests(args []json.RawMessage) (any, *rpcError) {
+	var uri string
+	if len(args) != 1 || json.Unmarshal(args[0], &uri) != nil {
+		return nil, errorf(codeInvalidParams, "%s: a file's uri", commandTests)
+	}
+	snap, ref := s.file(uri)
+	if ref == nil || snap == nil || snap.base == nil {
+		return nil, errorf(codeRequestFailed, "file %s is not in a module", uri)
+	}
+	out := []testItem{}
+	p := snap.base.Program
+	for _, d := range p.Decls {
+		t, ok := d.(*ast.TestDecl)
+		if !ok || t.Name == nil {
+			continue
+		}
+		f := p.FileAt(t.Pos())
+		if f == nil || f.Dep != "" {
+			continue
+		}
+		name, err := strconv.Unquote(t.Name.Value)
+		if err != nil {
+			name = strings.Trim(t.Name.Value, `"`)
+		}
+		kind := "test"
+		if t.Demo {
+			kind = "demo"
+		}
+		out = append(out, testItem{Name: name, URI: uriFromPath(filepath.FromSlash(f.Src.Name())), Line: f.Src.Line(t.Pos()) - 1, Kind: kind})
+	}
+	return out, nil
 }

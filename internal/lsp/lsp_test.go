@@ -492,3 +492,27 @@ func TestHoverState(t *testing.T) {
 		}
 	}
 }
+
+func TestTestsCommand(t *testing.T) {
+	dir := copyModule(t, "shop")
+	test := "let c1 = new Customer.Id\n\ntest \"A customer signs up\"\n  when\n    [c1].SignUp(phoneNumber: \"+1\").as(c1)\n  then\n    error()\n"
+	if err := os.WriteFile(filepath.Join(dir, "order.test.rr"), []byte(test), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := start(t)
+	path := filepath.Join(dir, "order.rr")
+	uri := c.open(path, read(t, path))
+	c.waitDiags(uri)
+	var out []testItem
+	if err := c.call("workspace/executeCommand", executeCommandParams{Command: commandTests, Arguments: rawArgs(t, uri)}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out) == 0 {
+		t.Fatal("no tests")
+	}
+	for _, it := range out {
+		if it.Name == "" || !strings.HasSuffix(it.URI, ".test.rr") || it.Line < 0 {
+			t.Errorf("a test: %+v", it)
+		}
+	}
+}

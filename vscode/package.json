@@ -1,7 +1,7 @@
 {
   "name": "reasonr",
   "displayName": "ReasonR",
-  "description": "The ReasonR business logic language: highlighting (the Markdown preview too), diagnostics, formatting, hover, completion and symbol search",
+  "description": "The ReasonR business logic language: highlighting (the Markdown preview too), diagnostics, formatting, hover, completion symbol search and the test explorer",
   "version": "0.1.8",
   "publisher": "tycheg",
   "license": "Apache-2.0",
@@ -86,6 +86,11 @@
           "type": "string",
           "default": "reasonr",
           "description": "The path to the reasonr compiler: the server starts with the command \"reasonr lsp\"."
+        },
+        "reasonr.test.command": {
+          "type": "string",
+          "default": "reasonrd",
+          "description": "The engine that runs the tests of the test explorer: \"reasonrd test --run <names> <module>/src\"."
         }
       }
     },
@@ -148,7 +153,7 @@
     "watch": "tsc -watch -p ./",
     "package": "vsce package",
     "vscode:prepublish": "npm run compile",
-    "test": "tsc -p ./ && node test/grammar.test.js && node test/highlight.test.js"
+    "test": "tsc -p ./ && node test/grammar.test.js && node test/highlight.test.js && node test/tests.test.js"
   },
   "dependencies": {
     "vscode-languageclient": "^12.0.0",

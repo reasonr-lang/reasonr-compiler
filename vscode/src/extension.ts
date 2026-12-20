@@ -3,6 +3,7 @@
 // and highlights ```rr blocks in the Markdown preview.
 import * as vscode from "vscode";
 import * as highlight from "./highlight";
+import * as tests from "./tests";
 import {
   ExecuteCommandRequest,
   LanguageClient,
@@ -11,6 +12,7 @@ import {
 } from "vscode-languageclient/node";
 
 let client: LanguageClient | undefined;
+let testController: vscode.TestController | undefined;
 
 export async function activate(context: vscode.ExtensionContext): Promise<{ extendMarkdownIt: typeof highlight.extendMarkdownIt }> {
   context.subscriptions.push(
@@ -30,6 +32,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ exte
     }),
   );
   await highlight.load(context.extensionPath);
+  testController = tests.register(context, () => client);
   // The Markdown preview activates the extension in any workspace; the
   // server starts where there is a model or once a *.rr file is opened.
   if ((await vscode.workspace.findFiles("**/reasonr.yaml", "**/node_modules/**", 1)).length > 0) {
@@ -63,6 +66,9 @@ async function start(context: vscode.ExtensionContext): Promise<void> {
   client = new LanguageClient("reasonr", "ReasonR", serverOptions, clientOptions);
   try {
     await client.start();
+    if (testController) {
+      await tests.discover(testController, client);
+    }
   } catch (err) {
     client = undefined;
     vscode.window.showErrorMessage(
