@@ -629,6 +629,9 @@ type MethodInfo struct {
 	// that carry sensitive data, Type.field (plan 0054), whatever the value
 	// type marks: the egress guard masks them on the way to external models.
 	SensitiveResult []string `json:"sensitiveResult,omitempty"`
+	// FreeTextResult are the fields its answer's values take from free
+	// text (@freetext), Type.field: the guard scans them.
+	FreeTextResult []string `json:"freeTextResult,omitempty"`
 	// Stream: the query answers stream<Result> (plan 0047), its items sent
 	// in chunks to the call's sink as the store reads the groups.
 	Stream bool `json:"stream,omitempty"`

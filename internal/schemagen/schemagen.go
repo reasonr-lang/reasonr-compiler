@@ -551,6 +551,7 @@ func (g *gen) methods(d *types.Decl) []model.MethodInfo {
 			}
 		case *ast.QueryDecl:
 			mi.SensitiveResult = slices.Sorted(slices.Values(g.info.SensitiveResults[n]))
+			mi.FreeTextResult = slices.Sorted(slices.Values(g.info.FreeTextResults[n]))
 			mi.Access = g.access(n.Access, mi.Public)
 			mi.SLO = slo(n.SLO)
 			mi.Rarely = rarely(n.Rarely)

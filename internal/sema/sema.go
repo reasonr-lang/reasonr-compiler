@@ -28,6 +28,9 @@ type Info struct {
 	// type marks (plan 0054): the engine's egress guard masks them. The
 	// personal data analysis (check.PII) fills it.
 	SensitiveResults map[ast.Node][]string
+	// FreeTextResults are, by query, the fields its answer's values take
+	// from @freetext fields or parameters: the guard scans them.
+	FreeTextResults map[ast.Node][]string
 	// Decls are the declaring types by name; DeclList is in declaration order.
 	Decls    map[string]*types.Decl
 	DeclList []*types.Decl

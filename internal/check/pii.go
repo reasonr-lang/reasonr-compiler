@@ -142,6 +142,9 @@ type piiPass struct {
 	locals map[ast.Node]label         // labels of local variables (by declaration)
 	out    *PIIMap
 	cur    member // the member being checked
+	// calls are the queries each query calls: their answers' marked
+	// fields are its own (plan 0054).
+	calls map[ast.Node][]ast.Node
 }
 
 // flow records the flow of a value with label l.
@@ -182,7 +185,31 @@ func runPII(pass *Pass) any {
 		p.cur = m
 		p.body(m, subjects)
 	}
+	p.propagateResults()
 	return p.out
+}
+
+// propagateResults gives a query the marked fields of the queries it
+// calls, to a fixed point: a public query answering with a private one's.
+func (p *piiPass) propagateResults() {
+	for _, m := range []map[ast.Node][]string{p.Info.SensitiveResults, p.Info.FreeTextResults} {
+		if m == nil {
+			continue
+		}
+		for changed := true; changed; {
+			changed = false
+			for q, callees := range p.calls {
+				for _, c := range callees {
+					for _, f := range m[c] {
+						if !slices.Contains(m[q], f) {
+							m[q] = append(m[q], f)
+							changed = true
+						}
+					}
+				}
+			}
+		}
+	}
 }
 
 // optional: personal fields and event parameters must be T? (E0904).
@@ -449,19 +476,36 @@ func (p *piiPass) sink(value ast.Expr, name string, personal bool, subject *type
 // sensitive data (plan 0054): its answer's, for the egress guard.
 func (p *piiPass) resultFields(query *ast.QueryDecl, x *ast.CallExpr) {
 	c := p.Info.Calls[x]
+	if c != nil && c.Method != nil && c.Method.Kind == types.Query && c.Method.Node != nil {
+		if p.calls == nil {
+			p.calls = map[ast.Node][]ast.Node{}
+		}
+		p.calls[query] = append(p.calls[query], c.Method.Node)
+		return
+	}
 	if c == nil || c.Kind != sema.CallConstruct || c.Decl == nil || x.Args == nil {
 		return
 	}
 	for _, a := range x.Args.Args {
-		if a.Name == nil || len(p.label(a.Value)) == 0 {
+		if a.Name == nil {
 			continue
 		}
-		if p.Info.SensitiveResults == nil {
-			p.Info.SensitiveResults = map[ast.Node][]string{}
-		}
 		f := c.Decl.Name + "." + a.Name.Name
-		if !slices.Contains(p.Info.SensitiveResults[query], f) {
-			p.Info.SensitiveResults[query] = append(p.Info.SensitiveResults[query], f)
+		if len(p.label(a.Value)) > 0 {
+			if p.Info.SensitiveResults == nil {
+				p.Info.SensitiveResults = map[ast.Node][]string{}
+			}
+			if !slices.Contains(p.Info.SensitiveResults[query], f) {
+				p.Info.SensitiveResults[query] = append(p.Info.SensitiveResults[query], f)
+			}
+		}
+		if p.readsFreeText(a.Value) {
+			if p.Info.FreeTextResults == nil {
+				p.Info.FreeTextResults = map[ast.Node][]string{}
+			}
+			if !slices.Contains(p.Info.FreeTextResults[query], f) {
+				p.Info.FreeTextResults[query] = append(p.Info.FreeTextResults[query], f)
+			}
 		}
 	}
 }
@@ -478,6 +522,29 @@ func (p *piiPass) freeTextOut(value ast.Expr, target, name string) {
 		}
 		return true
 	})
+}
+
+// readsFreeText reports whether an expression reads a @freetext field or
+// parameter.
+func (p *piiPass) readsFreeText(x ast.Expr) bool {
+	found := false
+	ast.Inspect(x, func(n ast.Node) bool {
+		switch e := n.(type) {
+		case *ast.Ident:
+			if o := p.Info.Uses[e]; o != nil && o.Var != nil && freeText(o.Var) {
+				found = true
+			}
+		case *ast.SelectorExpr:
+			// A record's field: r.remark of a ride read in a query.
+			if r, ok := types.Unwrap(p.Info.Types[e.X]).(*types.Record); ok {
+				if f := r.Owner.Field(e.Sel.Name); f != nil && freeText(f) {
+					found = true
+				}
+			}
+		}
+		return !found
+	})
+	return found
 }
 
 // freeText reports whether a field or a parameter is marked @freetext.

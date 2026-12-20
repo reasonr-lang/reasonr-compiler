@@ -1,13 +1,17 @@
 package cli
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/tycheg/reasonr-compiler/internal/compat"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
@@ -17,6 +21,7 @@ import (
 	"github.com/tycheg/reasonr-compiler/internal/pipeline"
 	"github.com/tycheg/reasonr-compiler/internal/schemagen"
 	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/tycheg/reasonr-compiler/internal/tools"
 )
 
 // checkCmd is reasonr check [--extension name] [--against schema.json] [--format text|json] [path ...].
@@ -28,6 +33,8 @@ func checkCmd(args []string, stdout, stderr io.Writer) int {
 	againstPath := fl.String("against", "", "compare the model with the schema of a previous version (reasonr build --dump-schema)")
 	textLangs := fl.String("texts", "", "fail on a text missing or stale in these languages, comma-separated (plan 0053, U2): what reasonr texts check reports")
 	textApps := fl.String("texts-app", "", "with --texts: only the texts of these apps")
+	suggest := fl.Bool("suggest-sensitive", false, "list the parameters not marked @sensitive whose test and demo values look personal to Presidio's analyzer (plan 0054)")
+	presidioURL := fl.String("presidio", os.Getenv("REASONR_PRESIDIO"), "with --suggest-sensitive: the analyzer's address (REASONR_PRESIDIO), http://localhost:5002")
 	sloList := fl.Bool("slo", false, "list the public commands and queries without an objective (@slo): the environment's default applies to them")
 	var againstUI []releaseUI
 	fl.Func("against-ui", "compare the model's primitives with a previous release's UI (reasonr build --dump-ui), whose apps phones still run (compiler plan 0046); repeated for each release, the file's name naming it", func(path string) error {
@@ -129,6 +136,17 @@ func checkCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	if diag.HasErrors(all) {
 		return 1
+	}
+	if *suggest {
+		path, ok := onePath(paths, "check --suggest-sensitive", stderr)
+		if !ok {
+			return 2
+		}
+		m, code := loadModel(path, "", false, io.Discard)
+		if m == nil {
+			return code
+		}
+		return suggestSensitive(m, *presidioURL, stdout, stderr)
 	}
 	if *textLangs != "" {
 		path, ok := onePath(paths, "check --texts", stderr)
@@ -242,5 +260,50 @@ func listSLO(paths []string, ext, format string, stdout, stderr io.Writer) int {
 	for _, c := range missing {
 		fmt.Fprintf(stdout, "  %s %s\n", c.Kind, c.Method)
 	}
+	return 0
+}
+
+// presidioKinds are the egress guard's kinds of Presidio's entities.
+var presidioKinds = map[string]string{"PHONE_NUMBER": "phone", "EMAIL_ADDRESS": "email", "CREDIT_CARD": "card", "IBAN_CODE": "iban",
+	"PERSON": "person", "LOCATION": "location", "IP_ADDRESS": "ip", "US_PASSPORT": "document", "US_DRIVER_LICENSE": "document", "US_SSN": "document"}
+
+// suggestSensitive is reasonr check --suggest-sensitive: the analyzer
+// over the tests' and demos' values.
+func suggestSensitive(m *pipeline.Model, url string, stdout, stderr io.Writer) int {
+	if url == "" {
+		fmt.Fprintln(stderr, "reasonr: --suggest-sensitive needs Presidio's analyzer: --presidio http://localhost:5002 (docker run -p 5002:3000 mcr.microsoft.com/presidio-analyzer)")
+		return 2
+	}
+	client := &http.Client{Timeout: 10 * time.Second}
+	analyze := func(ctx context.Context, text string) ([]string, error) {
+		body, _ := json.Marshal(map[string]any{"text": text, "language": "en", "score_threshold": 0.5})
+		resp, err := client.Post(strings.TrimRight(url, "/")+"/analyze", "application/json", bytes.NewReader(body))
+		if err != nil {
+			return nil, err
+		}
+		defer resp.Body.Close()
+		var found []struct {
+			Entity string `json:"entity_type"`
+		}
+		if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&found) != nil {
+			return nil, fmt.Errorf("presidio: HTTP %d", resp.StatusCode)
+		}
+		var kinds []string
+		for _, f := range found {
+			if k := presidioKinds[f.Entity]; k != "" {
+				kinds = append(kinds, k)
+			}
+		}
+		return kinds, nil
+	}
+	list, err := tools.SuggestSensitive(context.Background(), m.Program, m.Info, analyze)
+	if err != nil {
+		fmt.Fprintf(stderr, "reasonr: %v\n", err)
+		return 2
+	}
+	for _, s := range list {
+		fmt.Fprintln(stdout, s.String())
+	}
+	fmt.Fprintf(stdout, "%d parameters look personal\n", len(list))
 	return 0
 }
