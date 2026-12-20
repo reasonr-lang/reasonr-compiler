@@ -143,6 +143,26 @@ type Manifest struct {
 	// Texts are the runtime's own texts in the language (std/runtime.rr
 	// and the model's ui.<name> texts), by the runtime's name: signIn.
 	Texts map[string]string `json:"texts,omitempty"`
+	// Theme is the brand the engine's configuration gives the tenant's app
+	// (plan 0053, U3); nil — the catalog's own look.
+	Theme *Theme `json:"theme,omitempty"`
+}
+
+// Theme is a brand: tokens both runtimes map to their catalogs, a logo,
+// a map style.
+type Theme struct {
+	Name string `json:"name"`
+	// Tokens are colours (primary, background, surface, text, muted,
+	// danger, success, warning, line — #rrggbb), font (a CSS font family),
+	// radius (pixels) and density (compact or comfortable).
+	Tokens map[string]string `json:"tokens"`
+	// Dark overrides the colours in the dark theme.
+	Dark map[string]string `json:"dark,omitempty"`
+	// Logo is an image's URL, absolute or of the UI.
+	Logo string `json:"logo,omitempty"`
+	// MapStyle and MapStyleDark are MapLibre styles in place of ui.map's.
+	MapStyle     string `json:"mapStyle,omitempty"`
+	MapStyleDark string `json:"mapStyleDark,omitempty"`
 }
 
 // MapTiles is a raster tile source: a URL template with {z}, {x} and {y},
