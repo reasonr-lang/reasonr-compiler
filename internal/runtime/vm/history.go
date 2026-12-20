@@ -119,28 +119,6 @@ func eventText(owner *model.TypeInfo, e *model.HistoryEntry) string {
 	})
 }
 
-// Fill substitutes the {parameter} placeholders of a @title text; a
-// placeholder value does not know stays as it is.
-func Fill(text string, value func(name string) (string, bool)) string {
-	var b strings.Builder
-	for {
-		i := strings.IndexByte(text, '{')
-		j := strings.IndexByte(text[i+1:], '}')
-		if i < 0 || j < 0 {
-			b.WriteString(text)
-			return b.String()
-		}
-		name := text[i+1 : i+1+j]
-		b.WriteString(text[:i])
-		if v, ok := value(name); ok {
-			b.WriteString(v)
-		} else {
-			b.WriteString("{" + name + "}")
-		}
-		text = text[i+j+2:]
-	}
-}
-
 // Words is a name in words: movedToBase — Moved to base.
 func Words(name string) string {
 	var b strings.Builder

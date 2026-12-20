@@ -15,6 +15,7 @@ import (
 	"unicode"
 
 	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/tycheg/reasonr-compiler/internal/std"
 )
 
 // Version is the version of the description format: the runtime
@@ -135,6 +136,12 @@ type Manifest struct {
 	// Scopes are the names of the scopes a role may grant, which ScopeInput
 	// offers; the engine fills them.
 	Scopes []string `json:"scopes,omitempty"`
+	// Languages are the languages the model has texts in, the app's base
+	// language first (plan 0053, U1): the user picks among them.
+	Languages []string `json:"languages,omitempty"`
+	// Texts are the runtime's own texts in the language (std/runtime.rr
+	// and the model's ui.<name> texts), by the runtime's name: signIn.
+	Texts map[string]string `json:"texts,omitempty"`
 }
 
 // MapTiles is a raster tile source: a URL template with {z}, {x} and {y},
@@ -195,6 +202,40 @@ func (b *Builder) Manifest(lang, platform string) *Manifest {
 	out.Messages = b.messages(t, b.App.Nodes)
 	for _, name := range b.App.Screens {
 		out.Screens[name] = Hash(b.Screen(name, lang, platform))
+	}
+	out.Languages = b.Languages()
+	out.Texts = b.RuntimeTexts(lang)
+	return out
+}
+
+// Languages are the languages the model has texts in, the app's base
+// language first.
+func (b *Builder) Languages() []string {
+	out := []string{b.App.Language}
+	var more []string
+	for l := range b.UI.Texts {
+		if l != b.App.Language {
+			more = append(more, l)
+		}
+	}
+	sort.Strings(more)
+	return append(out, more...)
+}
+
+// RuntimeTexts are the runtime's own texts in a language by their names:
+// English, then the app's base language, then the language — the
+// runtime's own (std/runtime.rr) under the model's ui.<name> texts.
+func (b *Builder) RuntimeTexts(lang string) map[string]string {
+	out := map[string]string{}
+	for _, l := range []string{"en", b.App.Language, lang} {
+		for k, v := range std.RuntimeTexts()[l] {
+			out[strings.TrimPrefix(k, "ui.")] = v
+		}
+		for k, v := range b.UI.Texts[l] {
+			if name, ok := strings.CutPrefix(k, "ui."); ok {
+				out[name] = v
+			}
+		}
 	}
 	return out
 }

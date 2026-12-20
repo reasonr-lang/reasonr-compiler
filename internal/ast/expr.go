@@ -27,6 +27,9 @@ type InterpString struct {
 type InterpPart struct {
 	Text string
 	X    Expr
+	// Format is the rest of an ICU argument of a text (plan 0053, U1), X
+	// its name: "plural, one {# ride} other {# rides}".
+	Format string
 }
 
 // ParenExpr is an expression in parentheses.

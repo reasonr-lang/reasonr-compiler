@@ -82,6 +82,10 @@ func (b *body) expr0(x ast.Expr, want types.Type) types.Type {
 		return literal(x, want)
 	case *ast.InterpString:
 		for _, p := range x.Parts {
+			if p.Format != "" {
+				b.c.bag.Add(diag.E0714, rangeOf(p.X), textFormatCode)
+				continue
+			}
 			if p.X != nil {
 				b.expr(p.X, nil)
 			}

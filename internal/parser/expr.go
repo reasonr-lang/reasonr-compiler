@@ -273,7 +273,7 @@ func (p *parser) parseString() ast.Expr {
 		if !sub.at(token.EOF) {
 			sub.errorExpected(quote("}"))
 		}
-		s.Parts = append(s.Parts, ast.InterpPart{X: x})
+		s.Parts = append(s.Parts, ast.InterpPart{X: x, Format: part.Format})
 	}
 	return s
 }

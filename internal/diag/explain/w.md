@@ -626,6 +626,45 @@ texts en
   Shop "Shop"
 ```
 
+
+## W1304
+
+The model has texts in a language the runtime has no texts of its own in (std/runtime.rr has English, German and Russian): a user in that language reads the model in it, but signing in, the menu's search, the periods' presets and the engine's errors in English. Give the runtime's texts in a texts block of that language: `reasonr texts export --lang fr` writes the missing ones for a translator or an agent, `reasonr texts import` brings them back.
+
+```rr skip
+actor Customer
+  id uuid
+
+@title("Shop")
+app(Customer) Shop
+  Menu
+    Home
+
+screen Home
+  Toolbar
+
+texts fr
+  Shop "Boutique"
+```
+
+```rr skip
+actor Customer
+  id uuid
+
+@title("Shop")
+app(Customer) Shop
+  Menu
+    Home
+
+screen Home
+  Toolbar
+
+texts fr
+  Shop "Boutique"
+  ui.signIn "Se connecter"
+  ui.signOut "Se déconnecter"
+  # … every ui text of std/runtime.rr
+```
 ## W1270
 
 No transition of the machine leads to the state from the first state of the enumeration (the default): it can never be entered.

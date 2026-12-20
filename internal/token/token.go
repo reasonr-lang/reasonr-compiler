@@ -259,6 +259,10 @@ type StringPart struct {
 	IsExpr bool
 	// Tokens are the expression's tokens; the last is EOF in place of "}".
 	Tokens []Token
+	// Format is the rest of an ICU argument in a text (plan 0053, U1):
+	// {count, plural, one {# ride} other {# rides}} — its tokens are the
+	// argument's name, Format is "plural, one {# ride} other {# rides}".
+	Format string
 }
 
 // Comment is a comment. Doc is a documentation comment "##".

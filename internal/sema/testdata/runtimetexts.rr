@@ -1,0 +1,27 @@
+actor Customer
+  id uuid
+
+@title("Shop")
+app(Customer) Shop
+  Menu
+    Home
+
+@title("Home")
+screen Home
+  Toolbar
+
+texts de
+  Shop "Laden"
+  Home "Start"
+  ui.signIn "Einloggen"
+
+texts fr  # want "W1304"
+  Shop "Boutique"
+  Home "Accueil"
+  ui.signIn "Se connecter"
+  ui.now "Maintenant"
+  ui.signInn "x"                              # want "E0713"
+  ui.noAccess "Pas d'accès à {appName}"
+  ui.noScreen "Pas d'écran {screenName.x}"    # want "E0714"
+  ui.noActAs "{who} dans {appName}: {nobody}" # want "E0714"
+  ui.openAs "{who, select, admin {Admin} other {{who}}} dans {appName}"

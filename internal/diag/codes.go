@@ -380,6 +380,9 @@ var (
 	W1303 = warningSpec("W1303",
 		"missing text translation",
 		"no translation of %q into %s: add it to texts %s")
+	W1304 = warningSpec("W1304",
+		"the runtime's texts are missing in a language",
+		"the runtime has no texts in %s: %d of its %d texts are missing; give them in texts %s (reasonr texts export --lang %s)")
 )
 
 // E06xx — access.
