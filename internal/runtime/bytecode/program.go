@@ -16,6 +16,7 @@ package bytecode
 import (
 	"fmt"
 	"sort"
+	"sync"
 
 	"github.com/tycheg/reasonr-compiler/internal/model"
 	"github.com/tycheg/reasonr-compiler/internal/runtime/record"
@@ -33,6 +34,17 @@ type Program struct {
 	Consts    []Const // the program's constant pool
 	Funcs     []Func
 	Reactions []Reaction // on reactions by event, in declaration order
+
+	// index finds a function by kind and name (FuncIndex), built on the
+	// first lookup: a test, a UI expression or a migration is looked up on
+	// every run, among thousands of functions.
+	indexOnce sync.Once
+	index     map[funcKey]int32
+}
+
+type funcKey struct {
+	kind FuncKind
+	name string
 }
 
 // Const is a constant: the value of a literal of type Type. Lit.Kind == KindNone is none.
@@ -221,10 +233,14 @@ func (p *Program) Constants() (*model.Arena, []model.Value, error) {
 
 // FuncIndex returns the number of a function by kind and name, or NoFunc.
 func (p *Program) FuncIndex(kind FuncKind, name string) int32 {
-	for i := range p.Funcs {
-		if p.Funcs[i].Kind == kind && p.Funcs[i].Name == name {
-			return int32(i)
+	p.indexOnce.Do(func() {
+		p.index = make(map[funcKey]int32, len(p.Funcs))
+		for i := len(p.Funcs) - 1; i >= 0; i-- { // the first of the same name wins
+			p.index[funcKey{p.Funcs[i].Kind, p.Funcs[i].Name}] = int32(i)
 		}
+	})
+	if i, ok := p.index[funcKey{kind, name}]; ok {
+		return i
 	}
 	return NoFunc
 }

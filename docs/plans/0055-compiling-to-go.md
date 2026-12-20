@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 9 (the former item 26; the RFC's former stage 10). A model compiled to Go and linked into the engine, for the models whose commands are bound by the interpreter rather than the store. The criterion: units of work equal to the interpreter's on every test |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed; not started. Stage G0 may show that it is not worth building yet |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed. G0 done 2026-12-20: by D3 the plan stops there — the interpreter's own time is 2 % of a command's CPU on a store and 6 % in the other kind's processor, a Go backend would save at most half of it (§7). G1–G3 not started |
 | **Repositories** | `reasonr-compiler` (the Go backend, the differential runner), `reasonr-engine` (loading a compiled program as a plugin), `reasonr-build` (linking it), the other engine kind (its processor runs the same interface), the pilot |
 
 ---
@@ -54,4 +54,24 @@ Its model compiled and run in staging, every test equal on both, its latency and
 
 ## 7. Progress
 
-Not started.
+G0 done 2026-12-20, nothing released: the compiler and the engine on their branches `compiled` (after item 8). The machine: 12 cores, 16 GB. A CPU profile's samples are given to the nearest owner from the leaf: the interpreter (the VM, the arena, the values), the engine, the store's driver, HTTP and JSON, the load generator, the garbage collector's workers.
+
+| Where | Measured | The interpreter's own share |
+|---|---|---|
+| The VM alone, a stub `Env` (`BenchmarkTypical`) | `Account.Transfer` 480 ns, `Account.Details` 141 ns, `Customer.OrderTaxi` 1.37 µs, `Driver.Accept` 763 ns, `Driver.FreeDrivers` (20 rows) 2.14 µs, no allocation | Of that time: dispatch and registers 49 %, the arena, the values and the decimals 22 %, Go's runtime 24 % |
+| The pilot under load on PostgreSQL (`reasonrd perf load` of the evening peak, 50 paths/s for a minute: 19,440 calls, p50 2.0 ms, p99 5.1 ms; `Ride.Request` p50 4.3 ms) | The store's driver 40 % of the process's CPU, the engine 6 %, HTTP and JSON 3 %, the collector 9 % | **1.9 %** |
+| The other engine kind's processor, state in memory (its `BenchmarkApply`: 0.46 µs a command, 2.2 million commands/s) | Decoding the entries and the engine 21 %, the collector 19 % | **5.6 %** |
+| The pilot's 694 tests' `when` steps in memory (`reasonrd test --bench`) | Median 7.4 µs a step | 47 % (the test harness's text and lookups in it) |
+| A synthetic model of a million lines (635 tests' steps in memory, 2 GB resident) | Median 2.4 µs a step; the collector 49 % (the program's heap) | 28 % |
+
+**The decision (D3): stop after G0.** A Go backend removes the dispatch and the registers, about half the interpreter's time (compiled code still calls the arena and the decimals), so it saves at most 1 % of the CPU and nothing measurable of the latency on a store (a command's microseconds against its milliseconds), at most 3 % in the other kind's processor, where decoding and the collector cost more; only the tests in memory would gain, up to a fifth. The hand-compiled prototype of three commands was not built: the share of dispatch bounds what any backend can gain, whatever its code. The 10-million-line model was not measured (its build needs 32 GB); the million-line one shows the interpreter's share falling as the program grows, the collector's rising.
+
+What the measurement found instead, outside the VM proper, in the tests (the pilot's median step 7.4 → 4.8 µs, −35 %):
+
+| Cost | Share of the test bench | Fix |
+|---|---|---|
+| `Program.FuncIndex` scanned every function for a test, a UI expression or a migration on each run | 9 % | An index built on the first lookup |
+| The engine's default logger formatted every call's record into `io.Discard` | 6 % | `slog.DiscardHandler` |
+| A step's text compared an identifier with every register of the test | 4 % | The register's type compared first |
+
+`reasonrd test` and `reasonrd perf` take `--cpuprofile file` for such measurements. Worth looking at next, if the tests' speed matters: the collector on a big program's heap (49 % at a million lines) and the steps' texts built for every step, not only for a failure.
