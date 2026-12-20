@@ -162,6 +162,10 @@ func (g *gen) typeInfo(d *types.Decl) model.TypeInfo {
 		t.Owner = g.refs[d.Owner]
 	}
 	g.innerParts(d, &t)
+	if _, ok := d.Node.(*ast.EntityDecl); ok && d.Owner == nil && !slices.Contains(t.Marks, "nocorrect") {
+		// An operator's correction (plan 0051), after every other method.
+		t.Methods = append(t.Methods, corrected(model.MethodRef(len(t.Methods))))
+	}
 	for _, from := range d.Callers {
 		t.Callers = append(t.Callers, g.refs[from])
 	}
@@ -722,4 +726,15 @@ func slo(ann *ast.Annotation) map[string]time.Duration {
 		}
 	}
 	return out
+}
+
+// corrected is the event of an operator's correction of a record (plan
+// 0051): corrected(by string, reason string, set map<string, string>).
+func corrected(ref model.MethodRef) model.MethodInfo {
+	str := model.Type{Kind: model.KindString}
+	return model.MethodInfo{Ref: ref, Name: model.CorrectedEvent, Kind: model.MethodEvent, Generated: true, Params: []model.FieldInfo{
+		{Ref: 0, Name: "by", Type: str},
+		{Ref: 1, Name: "reason", Type: str},
+		{Ref: 2, Name: "set", Type: model.Type{Kind: model.KindMap, Key: &model.Type{Kind: model.KindString}, Elem: &model.Type{Kind: model.KindString}}},
+	}}
 }

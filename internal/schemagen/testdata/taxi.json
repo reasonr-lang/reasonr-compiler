@@ -796,6 +796,41 @@
           ],
           "inner": 2,
           "innerEvent": 3
+        },
+        {
+          "ref": 34,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },
@@ -1816,6 +1851,41 @@
           "result": {
             "kind": "decimal"
           }
+        },
+        {
+          "ref": 39,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },
@@ -1898,6 +1968,41 @@
           "reads": [
             "Auth.User"
           ]
+        },
+        {
+          "ref": 4,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },
@@ -2414,6 +2519,41 @@
           "reads": [
             "Dispatch.Driver"
           ]
+        },
+        {
+          "ref": 31,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },
@@ -2864,6 +3004,41 @@
           "reads": [
             "Ordering.Customer"
           ]
+        },
+        {
+          "ref": 23,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ],
       "callers": [
@@ -3012,6 +3187,41 @@
           "reads": [
             "Ordering.Staff"
           ]
+        },
+        {
+          "ref": 7,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },

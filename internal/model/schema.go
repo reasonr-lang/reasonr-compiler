@@ -448,6 +448,13 @@ func (t *TypeInfo) By(caller TypeRef) *CallerBy {
 	return nil
 }
 
+// CorrectedEvent is the event an operator's correction of a record makes
+// (reasonrd entity correct, plan 0051): by the operator, why, and the
+// fields set — by name, each value as canonical JSON. Every aggregate and
+// actor has it but those marked @nocorrect; folding the history sets the
+// fields.
+const CorrectedEvent = "_corrected"
+
 // ActsAs reports whether calling actor caller acts as actor t: it is t
 // itself or an actor from t.Callers.
 func (t *TypeInfo) ActsAs(caller TypeRef) bool {

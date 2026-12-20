@@ -459,6 +459,41 @@
           "reads": [
             "Accounts.Account"
           ]
+        },
+        {
+          "ref": 20,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },
@@ -621,6 +656,41 @@
           "reads": [
             "Accounts.Client"
           ]
+        },
+        {
+          "ref": 9,
+          "name": "_corrected",
+          "kind": "event",
+          "params": [
+            {
+              "ref": 0,
+              "name": "by",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 1,
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              }
+            },
+            {
+              "ref": 2,
+              "name": "set",
+              "type": {
+                "kind": "map",
+                "elem": {
+                  "kind": "string"
+                },
+                "key": {
+                  "kind": "string"
+                }
+              }
+            }
+          ],
+          "generated": true
         }
       ]
     },

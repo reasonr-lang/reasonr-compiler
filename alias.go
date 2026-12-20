@@ -405,6 +405,9 @@ const NoIndex = model.NoIndex
 
 const OpEq = model.OpEq
 
+// CorrectedEvent is the event of an operator's correction of a record (plan 0051).
+const CorrectedEvent = model.CorrectedEvent
+
 const OpGe = model.OpGe
 
 const OpGt = model.OpGt
