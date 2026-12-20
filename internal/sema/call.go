@@ -547,8 +547,8 @@ func (b *body) namedArgs(n ast.Node, l *ast.ArgList, what string, params []*type
 
 // native returns function name of native module mod, or nil (plan 0030).
 func (c *checker) native(mod, name string) *ast.NativeFunc {
-	for _, d := range c.prog.Decls {
-		if n, ok := d.(*ast.NativeDecl); ok && n.Name.Name == mod {
+	for _, n := range c.nativeDecls() {
+		if n.Name.Name == mod {
 			for _, m := range n.Members {
 				if f, ok := m.(*ast.NativeFunc); ok && f.Name.Name == name {
 					return f
@@ -574,6 +574,20 @@ func (b *body) nativeCall(x *ast.CallExpr, mod string, f *ast.NativeFunc) types.
 	return b.c.resolveType(f.Result)
 }
 
+// nativeDecls are the native declarations, gathered once: a scan of every
+// declaration per name grew with the square of the model.
+func (c *checker) nativeDecls() []*ast.NativeDecl {
+	if c.natives == nil {
+		c.natives = []*ast.NativeDecl{}
+		for _, d := range c.prog.Decls {
+			if n, ok := d.(*ast.NativeDecl); ok {
+				c.natives = append(c.natives, n)
+			}
+		}
+	}
+	return c.natives
+}
+
 // nativeType resolves a type of a native module (plan 0030): Module.Name,
 // or Name inside the module's declaration; "" when t names none.
 func (c *checker) nativeType(t *ast.NamedType) string {
@@ -585,11 +599,7 @@ func (c *checker) nativeType(t *ast.NamedType) string {
 		}
 		return false
 	}
-	for _, d := range c.prog.Decls {
-		n, ok := d.(*ast.NativeDecl)
-		if !ok {
-			continue
-		}
+	for _, n := range c.nativeDecls() {
 		switch {
 		case len(t.Path) == 2 && t.Path[0].Name == n.Name.Name && has(n, t.Path[1].Name):
 			return n.Name.Name + "." + t.Path[1].Name

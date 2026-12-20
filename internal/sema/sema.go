@@ -127,6 +127,7 @@ type Access struct {
 }
 
 type checker struct {
+	natives  []*ast.NativeDecl // the native declarations (nativeType); nil — not gathered yet
 	prog     *module.Program
 	info     *Info
 	bag      diag.Bag
