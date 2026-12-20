@@ -74,6 +74,9 @@ texts en
 
   ui.signedOut "Signed out"
   ui.nothingYet "Nothing yet"
+  ui.pushReady "This device gets notifications"
+  ui.pushAsking "Asking the device…"
+  ui.pushRefused "The device gives no notifications: {why}"
 texts de
   ui.signIn "Anmelden"
   ui.signOut "Abmelden"
@@ -143,6 +146,9 @@ texts de
 
   ui.signedOut "Abgemeldet"
   ui.nothingYet "Noch nichts"
+  ui.pushReady "Dieses Gerät erhält Benachrichtigungen"
+  ui.pushAsking "Das Gerät wird gefragt…"
+  ui.pushRefused "Das Gerät erhält keine Benachrichtigungen: {why}"
 texts ru
   ui.signIn "Войти"
   ui.signOut "Выйти"
@@ -211,3 +217,6 @@ texts ru
   ui.error.unavailable "{system} недоступна: попробуйте позже"
   ui.signedOut "Вы вышли"
   ui.nothingYet "Пока ничего"
+  ui.pushReady "Это устройство получает уведомления"
+  ui.pushAsking "Спрашиваем устройство…"
+  ui.pushRefused "Устройство не получает уведомления: {why}"

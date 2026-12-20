@@ -146,6 +146,9 @@ type Manifest struct {
 	// Theme is the brand the engine's configuration gives the tenant's app
 	// (plan 0053, U3); nil — the catalog's own look.
 	Theme *Theme `json:"theme,omitempty"`
+	// PushKey is the VAPID public key a browser subscribes to Web Push with
+	// (U4), which the engine fills; "" — none.
+	PushKey string `json:"pushKey,omitempty"`
 }
 
 // Theme is a brand: tokens both runtimes map to their catalogs, a logo,

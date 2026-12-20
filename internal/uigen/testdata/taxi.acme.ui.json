@@ -4172,6 +4172,12 @@
       "bindType": "string"
     },
     {
+      "name": "PushToken",
+      "std": true,
+      "binds": "input",
+      "bindType": "string"
+    },
+    {
       "name": "ColorInput",
       "std": true,
       "binds": "input",
