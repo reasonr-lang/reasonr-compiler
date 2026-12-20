@@ -2,6 +2,7 @@ package vm
 
 import (
 	"context"
+	"os"
 	"testing"
 
 	"github.com/tycheg/reasonr-compiler/internal/model"
@@ -119,6 +120,9 @@ func typicalWork(t *testing.T) []work {
 func TestAllocs(t *testing.T) {
 	if raceEnabled {
 		t.Skip("sync.Pool loses objects under -race")
+	}
+	if os.Getenv("REASONR_VM_EXECUTION") == "differential" {
+		t.Skip("the differential runner tapes and compares")
 	}
 	for _, w := range typicalWork(t) {
 		for range 3 { // warm up the pools

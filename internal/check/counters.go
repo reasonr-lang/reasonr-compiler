@@ -109,6 +109,9 @@ func sharded(pass *Pass, d *types.Decl) {
 
 // assigns reports whether event e assigns field.
 func assigns(e *ast.EventDecl, field string) bool {
+	if e.Body == nil {
+		return false
+	}
 	found := false
 	ast.Inspect(e.Body, func(n ast.Node) bool {
 		if as, ok := n.(*ast.AssignStmt); ok {
@@ -123,6 +126,9 @@ func assigns(e *ast.EventDecl, field string) bool {
 
 // raises reports whether command c raises an event of d that adds to field.
 func raises(c *ast.CommandDecl, d *types.Decl, events map[string][]string, field string) bool {
+	if c.Body == nil {
+		return false
+	}
 	found := false
 	ast.Inspect(c.Body, func(n ast.Node) bool {
 		if call, ok := n.(*ast.CallExpr); ok {

@@ -648,7 +648,7 @@ export interface PhoneInputProps {
   rr: RR;
 }
 
-export interface PushTokenProps {
+export interface DevicePushTokenProps {
   value?: string;
   onChange(value: string | undefined): void;
   error?: string;
@@ -825,7 +825,7 @@ export interface PrimitiveProps {
   ZoneInput: ZoneInputProps;
   CountryInput: CountryInputProps;
   PhoneInput: PhoneInputProps;
-  PushToken: PushTokenProps;
+  DevicePushToken: DevicePushTokenProps;
   ColorInput: ColorInputProps;
   MoneyInput: MoneyInputProps;
   WeekScheduleInput: WeekScheduleInputProps<any>;

@@ -97,7 +97,7 @@ func init() {
 		}
 		typedOps[op] = f
 	}
-	for op := bytecode.NumFixedOps(); op < bytecode.NumOps(); op++ {
+	for op := bytecode.NumFixedOps(); op < bytecode.NumTypedOps(); op++ {
 		if typedOps[op] == nil {
 			panic("vm: operation not implemented: " + bytecode.Op(op).String())
 		}

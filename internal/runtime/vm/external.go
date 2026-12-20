@@ -25,7 +25,7 @@ func (e *Unavailable) Unwrap() error { return e.Err }
 // external calls an external query through the env.
 func (r *run) external(s *bytecode.Site, vals []model.Value) (model.Value, error) {
 	ti := r.m.schema.Type(s.Type)
-	ee, ok := r.env.(model.ExternalEnv)
+	ee, ok := r.caps.(model.ExternalEnv)
 	if !ok || ti == nil {
 		name := "?"
 		if ti != nil {
@@ -38,7 +38,7 @@ func (r *run) external(s *bytecode.Site, vals []model.Value) (model.Value, error
 		r.a.Push(v)
 	}
 	args := r.a.End(model.KindRecord, 0, m).Record()
-	v, err := ee.ExternalQuery(r.ctx, r.a, s.Type, s.Method, args)
+	v, err := r.externalQuery(ee, s.Type, s.Method, args)
 	if err != nil {
 		var u *Unavailable
 		if errors.As(err, &u) {

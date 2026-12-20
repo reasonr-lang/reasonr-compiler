@@ -21,6 +21,10 @@ type run struct {
 	use     *Usage    // its usage bits (plan 0051, G6)
 	ctx     context.Context
 	env     model.Env
+	caps    model.Env      // the engine's env, for its optional interfaces (env may be a differential run's tape)
+	cf      []compiledFunc // the compiled code the run runs; nil — the interpreter
+	tape    *tape          // a differential run's tape of identifiers and answers
+	frames  []*frame       // spare frames of compiled calls
 	a       *model.Arena
 	caller  model.Caller
 	subject model.Value // the id of the calling actor in the arena
@@ -64,7 +68,17 @@ type run struct {
 // start takes a state from the pool and the arena of the unit of work.
 func (m *Machine) start(ctx context.Context, env model.Env, caller model.Caller, src *model.Arena, now time.Time) *run {
 	r := m.runs.Get().(*run)
-	r.ctx, r.env = ctx, env
+	r.ctx, r.env, r.caps = ctx, env, env
+	r.cf, r.tape = nil, nil
+	switch Execution(m.execution.Load()) {
+	case Compiled:
+		r.cf = m.compiled
+	case Differential:
+		if d, _ := ctx.Value(differentialKey{}).(*differentialRun); d != nil {
+			r.cf, r.tape = d.cf, d.tape
+			r.env = tapeEnv{Env: env, t: d.tape}
+		}
+	}
 	r.dbg, r.use = m.debug.Load(), m.usage.Load()
 	r.a = model.GetArena()
 	r.a.SetStatic(m.static)
@@ -88,7 +102,8 @@ func (m *Machine) start(ctx context.Context, env model.Env, caller model.Caller,
 
 // finish returns the state to the pool; the arena belongs to the result.
 func (r *run) finish() {
-	r.ctx, r.env, r.a = nil, nil, nil
+	r.ctx, r.env, r.caps, r.a = nil, nil, nil, nil
+	r.cf, r.tape = nil, nil
 	r.caller = model.Caller{}
 	clear(r.errors)
 	r.recycle()
@@ -297,11 +312,34 @@ func (r *run) call(fi int32, args []model.Value, fr frame) (model.Value, error) 
 	if r.use != nil {
 		r.use.ranFunc(int(fi))
 	}
-	res, err := r.exec(f, fi, r.m.code[fi], base, &fr)
+	var res model.Value
+	var err error
+	if int(fi) < len(r.cf) && r.cf[fi] != nil {
+		res, err = r.callCompiled(r.cf[fi], f, fi, base, fr)
+	} else {
+		res, err = r.exec(f, fi, r.m.code[fi], base, &fr)
+	}
 	r.emitted = r.emitted[:emitStart]
 	clear(r.stack[base:])
 	r.stack = r.stack[:base]
 	r.depth--
+	return res, err
+}
+
+// callCompiled runs a compiled function with its frame from the run's
+// spares: a frame passed to a function by its value would escape to the
+// heap on every call (exec's does not, nor does it outlive the call).
+func (r *run) callCompiled(c compiledFunc, f *bytecode.Func, fi int32, base int, fr frame) (model.Value, error) {
+	var p *frame
+	if n := len(r.frames); n > 0 {
+		p, r.frames = r.frames[n-1], r.frames[:n-1]
+	} else {
+		p = new(frame)
+	}
+	*p = fr
+	res, err := c(r, f, fi, base, p)
+	*p = frame{}
+	r.frames = append(r.frames, p)
 	return res, err
 }
 

@@ -233,6 +233,13 @@ var (
 
 var byName = map[string]Op{}
 
+// numTypedOps is where the typed operations end: the branches on none come
+// after them (NumTypedOps).
+var numTypedOps int
+
+// OpBrNone jumps to Bx if A is none, OpBrSome if it is not (plan 0056).
+var OpBrNone, OpBrSome Op
+
 func init() {
 	add := func(name string) {
 		roles := "drr"
@@ -266,6 +273,12 @@ func init() {
 	// A duration times a fraction (plan 0052, D3), after the others.
 	add("mul.durdec")
 	add("mul.durf64")
+	// Branches on none (compiler plan 0056, F2): opt.isnone and the br.true
+	// or br.false after it in one instruction. Every engine reads them; the
+	// compiler writes them only when built with the build flag
+	// reasonr_brnone, until every engine that loads its programs reads them.
+	numTypedOps = len(ops)
+	ops = append(ops, op("br.none", "rj"), op("br.some", "rj"))
 	if len(ops) > 256 {
 		panic("bytecode: more than 256 operations")
 	}
@@ -278,6 +291,7 @@ func init() {
 		}
 		byName[info.Name] = Op(i)
 	}
+	OpBrNone, OpBrSome = byName["br.none"], byName["br.some"]
 }
 
 // Info returns the form of an operation.
@@ -301,6 +315,10 @@ func Lookup(name string) (Op, bool) {
 
 // NumFixedOps is the number of untyped operations: typed ones come after.
 func NumFixedOps() int { return int(numFixedOps) }
+
+// NumTypedOps is the end of the typed operations: those from NumFixedOps
+// up to it take three registers and the VM runs them from a table.
+func NumTypedOps() int { return numTypedOps }
 
 // NumOps is the number of operations.
 func NumOps() int { return len(ops) }

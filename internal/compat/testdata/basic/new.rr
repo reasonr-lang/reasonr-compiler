@@ -5,6 +5,11 @@ enum Color  # want "E1101"
   red
   green
 
+## An order only a query takes: a value it loses changes the API, not
+## the stored data
+enum Ordering
+  first
+
 value Tag
   label int  # want "E1101"
 
@@ -35,3 +40,12 @@ aggregate Item  # want "W1102" "W1101" "E1102"
     count = x
 
   error titleTaken(title string)
+
+aggregate Board
+  id uuid
+
+  query(admin) Count(by Ordering?) Total
+    return Total(n: 0)
+
+value Total
+  n int

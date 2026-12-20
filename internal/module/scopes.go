@@ -101,13 +101,20 @@ func (p *Program) expandScope(sd *ast.ScopeDecl, types map[string]int, bag *diag
 		return header(sd.Params.List[0].Type, "the type of me is an actor of this bounded context")
 	}
 	ai, ok := types[p.key(sd, at.Path[0].Name)]
-	actor, _ := p.Decls[ai].(*ast.EntityDecl)
-	if !ok || actor == nil || !actor.IsActor {
+	var actor *ast.EntityDecl
+	if ok {
+		actor, _ = p.Decls[ai].(*ast.EntityDecl)
+	}
+	if actor == nil || !actor.IsActor {
 		return header(at, at.Path[0].Name+" is not an actor of this bounded context")
 	}
 	ti, ok := types[p.key(sd, sd.Target.Name)]
 	var members []ast.Member
-	switch t := p.Decls[ti].(type) {
+	var targetDecl ast.Decl
+	if ok {
+		targetDecl = p.Decls[ti]
+	}
+	switch t := targetDecl.(type) {
 	case *ast.EntityDecl:
 		members = t.Members
 	case *ast.ProjectionDecl:

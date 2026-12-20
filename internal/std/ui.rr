@@ -305,7 +305,7 @@ primitive PhoneInput
 ## push_key), the phone's Expo push token; in test mode, without them, a
 ## token the device keeps. An external system of integrations' push type
 ## sends to it
-primitive PushToken
+primitive DevicePushToken
   binds(input string)
 
 ## A color as a hex code (#1677FF): a palette and the code

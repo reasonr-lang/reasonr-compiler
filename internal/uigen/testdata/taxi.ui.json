@@ -4126,7 +4126,7 @@
       "bindType": "string"
     },
     {
-      "name": "PushToken",
+      "name": "DevicePushToken",
       "std": true,
       "binds": "input",
       "bindType": "string"

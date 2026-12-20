@@ -180,7 +180,7 @@ func (c *checker) checkSeen(at ast.Node, d *types.Decl) bool {
 
 // closed reports E1407 about member name of bounded context ctx, once per place.
 func (c *checker) closed(at ast.Node, name, ctx string) {
-	if !c.reported[at.Pos()] {
+	if !c.wasReported(at.Pos()) {
 		c.reported[at.Pos()] = true
 		c.bag.Add(diag.E1407, rangeOf(at), name, ctx)
 	}
@@ -313,7 +313,7 @@ func (c *checker) onEvent(owner *types.Decl, on *ast.OnDecl) *types.Method {
 		}
 		return nil
 	}
-	if t, ok := c.info.On[on]; ok {
+	if t, ok := c.onOf(on); ok {
 		if t == nil {
 			return nil
 		}

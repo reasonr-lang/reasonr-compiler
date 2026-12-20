@@ -1,15 +1,24 @@
 package ir
 
+import "slices"
+
 // Optimize performs minimal optimizations of a function (plan, §13.5): a
 // branch on a constant becomes a jump, jumps through empty blocks are
 // shortened, unreachable blocks are removed, unused slots and constants are
-// dropped. Lowering folds constant expressions.
+// dropped. Lowering folds constant expressions. The blocks' instructions
+// keep no spare room: a large model's IR is held whole until the bytecode
+// is made of it (plan 0052).
 func Optimize(f *Func) {
 	foldBranches(f)
 	threadJumps(f)
 	removeUnreachable(f)
 	compactConsts(f)
 	compactSlots(f)
+	for _, b := range f.Blocks {
+		if cap(b.Instrs) > len(b.Instrs) {
+			b.Instrs = slices.Clone(b.Instrs)
+		}
+	}
 }
 
 func foldBranches(f *Func) {

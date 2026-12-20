@@ -1,9 +1,12 @@
 package check
 
 import (
+	"maps"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
@@ -145,6 +148,10 @@ type piiPass struct {
 	// calls are the queries each query calls: their answers' marked
 	// fields are its own (plan 0054).
 	calls map[ast.Node][]ast.Node
+	// sensitive and freeText are, by query, the fields of its answer that
+	// carry sensitive data and free text (Info.SensitiveResults and
+	// FreeTextResults, once the bodies are joined).
+	sensitive, freeText map[ast.Node][]string
 }
 
 // flow records the flow of a value with label l.
@@ -181,9 +188,54 @@ func runPII(pass *Pass) any {
 			}
 		}
 	}
-	for _, m := range bodies(pass.Info) {
-		p.cur = m
-		p.body(m, subjects)
+	// The bodies are labelled in parallel, in chunks of their own state,
+	// joined in their order.
+	ms := bodies(pass.Info)
+	const chunk = 256
+	parts := make([]*piiPass, (len(ms)+chunk-1)/chunk)
+	var wg sync.WaitGroup
+	next := make(chan int, len(parts))
+	for i := range parts {
+		next <- i
+	}
+	close(next)
+	var crash panics
+	for range min(runtime.GOMAXPROCS(0), len(parts)) {
+		wg.Go(func() {
+			defer crash.catch()
+			for k := range next {
+				q := &piiPass{Pass: &Pass{Program: pass.Program, Info: pass.Info, bag: &diag.Bag{}, results: pass.results}, owners: p.owners,
+					locals: map[ast.Node]label{}, out: &PIIMap{Sites: map[*ast.CallExpr][]SiteSubject{}},
+					calls: map[ast.Node][]ast.Node{}, sensitive: map[ast.Node][]string{}, freeText: map[ast.Node][]string{}}
+				for _, m := range ms[k*chunk : min(len(ms), (k+1)*chunk)] {
+					q.cur = m
+					q.body(m, subjects)
+				}
+				parts[k] = q
+			}
+		})
+	}
+	wg.Wait()
+	crash.raise()
+	p.calls = map[ast.Node][]ast.Node{}
+	for _, q := range parts {
+		pass.bag.Append(q.bag.List()...)
+		p.out.Flows = append(p.out.Flows, q.out.Flows...)
+		p.out.Forgets = append(p.out.Forgets, q.out.Forgets...)
+		maps.Copy(p.out.Sites, q.out.Sites)
+		maps.Copy(p.calls, q.calls)
+		if len(q.sensitive) > 0 {
+			if p.Info.SensitiveResults == nil {
+				p.Info.SensitiveResults = map[ast.Node][]string{}
+			}
+			maps.Copy(p.Info.SensitiveResults, q.sensitive)
+		}
+		if len(q.freeText) > 0 {
+			if p.Info.FreeTextResults == nil {
+				p.Info.FreeTextResults = map[ast.Node][]string{}
+			}
+			maps.Copy(p.Info.FreeTextResults, q.freeText)
+		}
 	}
 	p.propagateResults()
 	return p.out
@@ -298,7 +350,10 @@ func (p *piiPass) body(m member, subjects map[*types.Decl]bool) {
 			}
 			if id, ok := s.Target.(*ast.Ident); ok {
 				if o := p.Info.Uses[id]; o != nil && o.Kind == sema.ObjField && o.Var != nil {
-					if p.sink(s.Value, id.Name, o.Var.Personal, p.subjectOf(o.Var), inCommand) {
+					// An event's parameter that a sensitive field takes is
+					// kept in the event store and the calls' journal as it
+					// is unless it is sensitive too (W1021).
+					if p.sink(s.Value, id.Name, o.Var.Personal, p.subjectOf(o.Var), true) {
 						p.flow(p.label(s.Value), FlowField, m.decl.Name, id.Name, s)
 					}
 				}
@@ -477,9 +532,6 @@ func (p *piiPass) sink(value ast.Expr, name string, personal bool, subject *type
 func (p *piiPass) resultFields(query *ast.QueryDecl, x *ast.CallExpr) {
 	c := p.Info.Calls[x]
 	if c != nil && c.Method != nil && c.Method.Kind == types.Query && c.Method.Node != nil {
-		if p.calls == nil {
-			p.calls = map[ast.Node][]ast.Node{}
-		}
 		p.calls[query] = append(p.calls[query], c.Method.Node)
 		return
 	}
@@ -492,19 +544,13 @@ func (p *piiPass) resultFields(query *ast.QueryDecl, x *ast.CallExpr) {
 		}
 		f := c.Decl.Name + "." + a.Name.Name
 		if len(p.label(a.Value)) > 0 {
-			if p.Info.SensitiveResults == nil {
-				p.Info.SensitiveResults = map[ast.Node][]string{}
-			}
-			if !slices.Contains(p.Info.SensitiveResults[query], f) {
-				p.Info.SensitiveResults[query] = append(p.Info.SensitiveResults[query], f)
+			if !slices.Contains(p.sensitive[query], f) {
+				p.sensitive[query] = append(p.sensitive[query], f)
 			}
 		}
 		if p.readsFreeText(a.Value) {
-			if p.Info.FreeTextResults == nil {
-				p.Info.FreeTextResults = map[ast.Node][]string{}
-			}
-			if !slices.Contains(p.Info.FreeTextResults[query], f) {
-				p.Info.FreeTextResults[query] = append(p.Info.FreeTextResults[query], f)
+			if !slices.Contains(p.freeText[query], f) {
+				p.freeText[query] = append(p.freeText[query], f)
 			}
 		}
 	}
@@ -559,8 +605,17 @@ func freeText(v *types.Var) bool {
 }
 
 // plainParam: a non-personal command parameter in a personal place (W1021).
+// A value's personal field is not one: the engine seals it wherever the
+// value goes (profile.email of a parameter profile Profile).
 func (p *piiPass) plainParam(value ast.Expr, name string) {
 	ast.Inspect(value, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok {
+			if v, ok := types.Unwrap(p.Info.Types[sel.X]).(*types.Value); ok {
+				if f := v.Decl.Field(sel.Sel.Name); f != nil && f.Personal {
+					return false
+				}
+			}
+		}
 		if id, ok := n.(*ast.Ident); ok {
 			if o := p.Info.Uses[id]; o != nil && o.Kind == sema.ObjParam && o.Var != nil && !o.Var.Personal {
 				p.Report(diag.W1021, rangeOf(id), id.Name, name)

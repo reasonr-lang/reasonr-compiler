@@ -38,7 +38,7 @@ func genericArity(name string) string {
 
 // resolveType resolves a type expression and records the result in Info.Types.
 func (c *checker) resolveType(t ast.TypeExpr) types.Type {
-	if rt, ok := c.info.TypeExprs[t]; ok {
+	if rt, ok := c.typeExprOf(t); ok {
 		return rt
 	}
 	rt := c.resolve(t)

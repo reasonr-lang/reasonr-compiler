@@ -339,9 +339,7 @@ func (s *server) check(m *moduleState) *snapshot {
 	// greyed at their lines.
 	if u := loadUsage(m.dir); u != nil {
 		for path := range snap.files {
-			for _, h := range u.at(path) {
-				outs[path] = append(outs[path], h)
-			}
+			outs[path] = append(outs[path], u.at(path)...)
 		}
 	}
 	for path, out := range outs {

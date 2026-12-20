@@ -77,7 +77,14 @@ func (r *run) command(fi int32, e *entity, args []model.Value) error {
 // Execute runs a command called from outside: it loads the entity, checks
 // access (by the state before the command) and the arguments, runs the
 // command and assembles the unit of work or the errors.
-func (m *Machine) Execute(ctx context.Context, call model.CommandCall, env model.Env) (out *model.Outcome, err error) {
+func (m *Machine) Execute(ctx context.Context, call model.CommandCall, env model.Env) (*model.Outcome, error) {
+	if m.Execution() == Differential {
+		return m.executeBoth(ctx, call, env)
+	}
+	return m.safeExecute(ctx, call, env)
+}
+
+func (m *Machine) safeExecute(ctx context.Context, call model.CommandCall, env model.Env) (out *model.Outcome, err error) {
 	defer func() {
 		if p := recover(); p != nil {
 			out, err = nil, caught(p)
@@ -171,11 +178,33 @@ func (r *run) work(out *model.Outcome) {
 		if len(e.events) == 0 || e.parent != nil {
 			continue // an inner entity is in the state and events of its aggregate
 		}
+		added := r.added(out, e)
 		w.Entities = append(w.Entities, model.EntityChange{
 			Type: e.t, ID: e.id, Existed: e.loaded, Version: e.version, Events: out.Events(e.events), State: e.state.Record(),
-			Added: r.added(out, e),
+			Added: added, OnlyAdded: added != nil && r.onlyAdded(e),
 		})
 	}
+}
+
+// onlyAdded: every field but the entity's sharded counters is as loaded.
+func (r *run) onlyAdded(e *entity) bool {
+	if !e.loaded || e.orig.Kind != model.KindRecord {
+		return false
+	}
+	now, was := r.a.Elems(e.state), r.a.Elems(e.orig)
+	if len(now) != len(was) {
+		return false
+	}
+	sharded := r.m.sharded[e.t]
+	for i := range now {
+		if slices.Contains(sharded, model.FieldRef(i)) {
+			continue
+		}
+		if !model.Equal(r.a, now[i], r.a, was[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 // added are the increments of an entity's sharded counters in the unit:
@@ -597,4 +626,11 @@ func (m *Machine) deliver(ctx context.Context, call model.CommandCall, env model
 		return fail(err)
 	}
 	return r.outcome(), nil
+}
+
+// executeBoth runs the call differentially (plan 0055): a function of its
+// own, so that the closures' captures do not escape from the common path.
+func (m *Machine) executeBoth(ctx context.Context, call model.CommandCall, env model.Env) (*model.Outcome, error) {
+	return both(m, ctx, func(ctx context.Context) (*model.Outcome, error) { return m.safeExecute(ctx, call, env) },
+		func(o *model.Outcome) (*model.Arena, any) { return o.Arena, o }, (*model.Outcome).Release)
 }

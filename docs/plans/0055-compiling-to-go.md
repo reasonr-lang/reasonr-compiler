@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 9 (the former item 26; the RFC's former stage 10). A model compiled to Go and linked into the engine, for the models whose commands are bound by the interpreter rather than the store. The criterion: units of work equal to the interpreter's on every test |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed. G0 done 2026-12-20: by D3 the plan stops there — the interpreter's own time is 2 % of a command's CPU on a store and 6 % in the other kind's processor, a Go backend would save at most half of it (§7). G1–G3 not started |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed. G0 done 2026-12-20 (the interpreter's own time is 2 % of a command's CPU on a store, §7); the author's decision of 2026-12-20 (§6a): build it for the distribution. G1–G3 done 2026-12-20 (§8), nothing released; left of G3: the pilot's staging under load |
 | **Repositories** | `reasonr-compiler` (the Go backend, the differential runner), `reasonr-engine` (loading a compiled program as a plugin), `reasonr-build` (linking it), the other engine kind (its processor runs the same interface), the pilot |
 
 ---
@@ -52,6 +52,12 @@ Its model compiled and run in staging, every test equal on both, its latency and
 | D2 | The interpreter | **Stays the reference and the default** | Replaced: loses in-place changes and extensions at run time |
 | D3 | Starting | **Only after G0's measurement shows the gain** | Build at once |
 
+## 6a. The author's decision of 2026-12-20
+
+**Build it** — not for speed (G0 shows a few per cent at most), but for the distribution: a compiled program carries the model's logic as machine code, not as a documented bytecode a disassembler reads (`reasonr build --dump-bytecode`).
+
+**The approach:** the backend specializes the interpreter itself. A generator reads the VM's instruction cases (`vm/exec.go`, by `go/ast`) and writes, for each function of the program, a Go function whose body is those cases for its instructions in order, their operands constants, a jump a `goto` to its label, a branch an `if`. The interpreter stays the one source of the semantics: an instruction's compiled code is its case's code, so the two cannot drift by construction, and the differential runner (G1) checks it on every test. The compiled package lives beside the VM (it needs its registers, its arena and its helpers): `reasonr build --go` writes it into the binary's build by `reasonr-build`, with the program's hash; a tenant whose model's hash differs runs the interpreter.
+
 ## 7. Progress
 
 G0 done 2026-12-20, nothing released: the compiler and the engine on their branches `compiled` (after item 8). The machine: 12 cores, 16 GB. A CPU profile's samples are given to the nearest owner from the leaf: the interpreter (the VM, the arena, the values), the engine, the store's driver, HTTP and JSON, the load generator, the garbage collector's workers.
@@ -75,3 +81,26 @@ What the measurement found instead, outside the VM proper, in the tests (the pil
 | A step's text compared an identifier with every register of the test | 4 % | The register's type compared first |
 
 `reasonrd test` and `reasonrd perf` take `--cpuprofile file` for such measurements. Worth looking at next, if the tests' speed matters: the collector on a big program's heap (49 % at a million lines) and the steps' texts built for every step, not only for a failure.
+
+## 8. G1–G3 (2026-12-20)
+
+Done on the branches `fixes` of the compiler, the engine and reasonr-deploy, nothing released.
+
+| Part | What there is |
+|---|---|
+| The backend | `reasonr build --go DIR [--test] [--extension e]` writes each program of the module (the base model's and every extension's) as Go files of the VM's package, 2,000 functions a file. A function's body is `exec`'s cases for its instructions in order, read from `vm/exec.go` by `go/ast` (embedded in the binary), the operands typed constants, a case's `break` the end of its own `switch`, a jump a `goto` to the target's label. Tests are not compiled: they resume at their `when` step and stay with the interpreter |
+| Equality | A file registers its program by `StrippedHash` (the program without the code of its compiled functions) and `ExecHash` (of `exec.go`): on another VM it is not used. `Model.SetExecution(interpreted \| compiled \| differential)`; differential runs every call from outside on both and compares the results, the identifiers the environment issues and the external systems' answers taped from the interpreter's run |
+| Distribution | `-o model.rrm --go DIR` writes the model file stripped: no code for the interpreter, the logic only machine code in the binary built with DIR; the interpreter refuses it, an engine without its code says which binary it needs |
+| Linking | `reasonr-build --compiled DIR` (an overlay into the compiler module's VM package, the module cache's too); not into a binary plugin. `tenants.<t>.execution` in `engine.yaml`; a model without linked code falls back to the interpreter with a warning. `reasonrd test --execution compiled\|differential`. reasonr-deploy: `artifact.compiled: <manifest>` builds the engine image anew with the model's compiled program and the stripped file |
+
+Measured on the pilot (12 cores, 16 GB):
+
+| What | Result |
+|---|---|
+| The code | 4,675 functions of the test programs (base, lonestar): 36 MB of Go in 4 files, generated in 1 s; `reasonr-build` of the pilot's engine with them 27 s, peak RSS 3.9 GB |
+| Equality (`reasonrd test --execution differential`) | 702 + 706 tests equal on both. The check of the check: a case changed in the generated code (`hasErrors` always true) fails 597 of lonestar's 706 |
+| The VM's own tests | Every test of `internal/runtime/vm` on both (`TestCompiledCode`), with no allocation in compiled code |
+| Speed, the evening peak in memory (`reasonrd perf load --rate 200/s`, 20 s, twice each, alternately) | p50 228 µs both, p99 2.83–2.86 ms compiled against 2.82–2.93 ms interpreted, no errors; the CPU profile shows the compiled functions in place of `exec` |
+| The stripped file | 2.37 MB against 2.45 MB: the schema, the interface and the texts stay (the API needs them); the code goes |
+
+Left of G3: the pilot's staging running the compiled image under load (it needs the released modules: the image's build takes them from the proxy).

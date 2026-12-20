@@ -5,6 +5,7 @@ import (
 	"encoding/gob"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
@@ -17,14 +18,16 @@ import (
 // is the compiler's own: only Encode writes it and only Open
 // read it, of the same compiler version.
 
-// fileMagic starts a model file; the digit is the format version.
-const fileMagic = "reasonr-model-1\n"
+// fileMagic starts a model file; the digit is the format version. Then
+// comes the gob of modelFile, then the program (bytecode.Encode) to the
+// end: a large program is not copied into the gob (plan 0052).
+const fileMagic = "reasonr-model-2\n"
 
-// modelFile is the content of a model file.
+// modelFile is the content of a model file but its program.
 type modelFile struct {
 	Extension string
 	Test      bool
-	Program   []byte // bytecode.Encode
+	program   []byte // after the gob: gob leaves an unexported field out
 	UI        *UI
 	Scenarios []Scenario
 	Perf      map[string][]string
@@ -39,10 +42,21 @@ func (m *Model) Encode() ([]byte, error) {
 		return nil, err
 	}
 	var b bytes.Buffer
-	b.WriteString(fileMagic)
-	err = gob.NewEncoder(&b).Encode(&modelFile{Extension: m.ext, Test: m.test, Program: prog, UI: m.UI(),
+	err = writeModelFile(&b, &modelFile{Extension: m.ext, Test: m.test, program: prog, UI: m.UI(),
 		Scenarios: m.scenarios, Perf: m.perf, Files: m.files, Hash: m.hash})
 	return b.Bytes(), err
+}
+
+// writeModelFile writes a model file: the header, the gob, the program.
+func writeModelFile(w io.Writer, f *modelFile) error {
+	if _, err := io.WriteString(w, fileMagic); err != nil {
+		return err
+	}
+	if err := gob.NewEncoder(w).Encode(f); err != nil {
+		return err
+	}
+	_, err := w.Write(f.program)
+	return err
 }
 
 // decode reads a model from a model file's content.
@@ -52,10 +66,12 @@ func decode(data []byte) (*Model, error) {
 		return nil, errors.New("not a model file of this compiler version (reasonr build -o)")
 	}
 	var f modelFile
-	if err := gob.NewDecoder(bytes.NewReader(rest)).Decode(&f); err != nil {
+	r := bytes.NewReader(rest) // a ByteReader: the gob reads no further than its own
+	if err := gob.NewDecoder(r).Decode(&f); err != nil {
 		return nil, fmt.Errorf("model file: %w", err)
 	}
-	bc, err := bytecode.Decode(f.Program)
+	f.program = rest[len(rest)-r.Len():]
+	bc, err := bytecode.Decode(f.program)
 	if err != nil {
 		return nil, fmt.Errorf("model file: %w", err)
 	}

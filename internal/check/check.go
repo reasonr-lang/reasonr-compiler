@@ -4,12 +4,15 @@
 package check
 
 import (
+	"fmt"
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
 	"github.com/tycheg/reasonr-compiler/internal/module"
 	"github.com/tycheg/reasonr-compiler/internal/sema"
 	"github.com/tycheg/reasonr-compiler/internal/source"
 	"github.com/tycheg/reasonr-compiler/internal/types"
+	"runtime/debug"
+	"sync"
 )
 
 // Analyzer is one model check.
@@ -28,7 +31,13 @@ type Pass struct {
 	Info    *sema.Info
 
 	bag     *diag.Bag
-	results map[*Analyzer]any
+	results *results
+}
+
+// results are the analyzers' results: the analyzers run in parallel.
+type results struct {
+	mu sync.Mutex
+	of map[*Analyzer]any
 }
 
 // Report reports a diagnostic.
@@ -37,7 +46,11 @@ func (p *Pass) Report(spec *diag.Spec, r source.Range, args ...any) *diag.Diagno
 }
 
 // ResultOf returns the result of an analyzer from Requires.
-func (p *Pass) ResultOf(a *Analyzer) any { return p.results[a] }
+func (p *Pass) ResultOf(a *Analyzer) any {
+	p.results.mu.Lock()
+	defer p.results.mu.Unlock()
+	return p.results.of[a]
+}
 
 // File returns the source file a position belongs to.
 func (p *Pass) File(pos source.Pos) *source.File {
@@ -72,26 +85,79 @@ func Run(p *module.Program, info *sema.Info, analyzers []*Analyzer) []*diag.Diag
 
 // Analyze runs the analyzers (with dependencies) and returns their results.
 func Analyze(p *module.Program, info *sema.Info, analyzers []*Analyzer) *Result {
-	var bag diag.Bag
-	pass := &Pass{Program: p, Info: info, bag: &bag, results: map[*Analyzer]any{}}
-	done := map[*Analyzer]bool{}
-	var run func(a *Analyzer)
-	run = func(a *Analyzer) {
-		if done[a] {
+	// The order of a run one after another: an analyzer after those it
+	// requires. They run in parallel, each after its requirements, and
+	// their diagnostics join in this order.
+	var order []*Analyzer
+	seen := map[*Analyzer]bool{}
+	var visit func(a *Analyzer)
+	visit = func(a *Analyzer) {
+		if seen[a] {
 			return
 		}
-		done[a] = true
+		seen[a] = true
 		for _, r := range a.Requires {
-			run(r)
+			visit(r)
 		}
-		pass.results[a] = a.Run(pass)
+		order = append(order, a)
 	}
 	for _, a := range analyzers {
-		run(a)
+		visit(a)
 	}
-	list := bag.List()
+	res := &results{of: map[*Analyzer]any{}}
+	done := make(map[*Analyzer]chan struct{}, len(order))
+	bags := make(map[*Analyzer]*diag.Bag, len(order))
+	for _, a := range order {
+		done[a], bags[a] = make(chan struct{}), &diag.Bag{}
+	}
+	var wg sync.WaitGroup
+	var crash panics
+	for _, a := range order {
+		wg.Go(func() {
+			defer close(done[a])
+			defer crash.catch()
+			for _, r := range a.Requires {
+				<-done[r]
+			}
+			out := a.Run(&Pass{Program: p, Info: info, bag: bags[a], results: res})
+			res.mu.Lock()
+			res.of[a] = out
+			res.mu.Unlock()
+		})
+	}
+	wg.Wait()
+	crash.raise()
+	var list []*diag.Diagnostic
+	for _, a := range order {
+		list = append(list, bags[a].List()...)
+	}
 	diag.Sort(list)
-	return &Result{Diagnostics: list, results: pass.results}
+	return &Result{Diagnostics: list, results: res.of}
+}
+
+// panics carries a panic of an analyzer's goroutine to the caller's: one in
+// a goroutine of its own would end the process (a fuzzer's worker too)
+// without the caller seeing it.
+type panics struct {
+	mu    sync.Mutex
+	value any
+	stack []byte
+}
+
+func (c *panics) catch() {
+	if v := recover(); v != nil {
+		c.mu.Lock()
+		if c.value == nil {
+			c.value, c.stack = v, debug.Stack()
+		}
+		c.mu.Unlock()
+	}
+}
+
+func (c *panics) raise() {
+	if c.value != nil {
+		panic(fmt.Sprintf("%v\n\nin an analyzer:\n%s", c.value, c.stack))
+	}
 }
 
 func rangeOf(n ast.Node) source.Range { return source.Range{Start: n.Pos(), End: n.End()} }

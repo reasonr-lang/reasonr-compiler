@@ -292,7 +292,8 @@ func usageCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	dir := moduleRoot(path)
 	dst := filepath.Join(dir, ".reasonr", "usage.json")
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err == nil {
+	err = os.MkdirAll(filepath.Dir(dst), 0o755)
+	if err == nil {
 		err = os.WriteFile(dst, data, 0o644)
 	}
 	if err != nil {

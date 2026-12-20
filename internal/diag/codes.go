@@ -558,8 +558,8 @@ var (
 		"external query outside a query",
 		"%s is an external query, called in %s: an external system is called from queries, layouts and prepare, never from a unit of work")
 	E1241 = errorSpec("E1241",
-		"sensitive field in a text index",
-		"field %s is sensitive: it is searched only by blind equality, so it is not in a text index")
+		"sensitive and other fields in a text index",
+		"field %s is sensitive: an index of sensitive fields matches a field's whole text, the others' words by their beginnings — split the index in two")
 	E1242 = errorSpec("E1242",
 		"text index over a field that is not a string",
 		"field %s is %s: a text index searches the words of string fields")

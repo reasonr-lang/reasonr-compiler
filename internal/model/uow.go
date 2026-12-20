@@ -171,6 +171,11 @@ type EntityChange struct {
 	// unit less the loaded ones. A store that keeps them in rows of their
 	// own adds them there; one that keeps the state whole has them in it.
 	Added []FieldValue
+	// OnlyAdded: the unit changed nothing of the entity but its sharded
+	// counters — a store that keeps them in rows of their own writes the
+	// entity's row only to make it, without a version check, so concurrent
+	// units adding to one counter do not conflict (plan 0049).
+	OnlyAdded bool
 }
 
 // Event is an entity event.

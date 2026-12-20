@@ -6,7 +6,7 @@ FUZZTIME ?= 20s
 # the module cache before the tests.
 EXAMPLES = examples/taxi examples/bank
 
-.PHONY: all check modules fmt-check vet lint test test-race examples bench fuzz scale update build install vscode
+.PHONY: all check modules fmt-check vet lint test test-flags test-race examples bench fuzz scale update build install vscode api-diff
 
 all: check
 
@@ -29,6 +29,12 @@ test: modules
 
 test-race: modules
 	$(GO) test -race ./...
+
+# The tests once more with each build-time flag of the framework (compiler
+# plan 0056, F2): the code a build tag reasonr_<name> compiles in.
+BUILD_FLAGS = brnone
+test-flags: modules
+	@for f in $(BUILD_FLAGS); do echo "-tags reasonr_$$f"; $(GO) test -count=1 -tags reasonr_$$f ./... || exit 1; done
 
 # The examples check with the compiler of this commit. Their acceptance
 # tests run in the engine's tests (internal/testrun, TestExamples), which read
@@ -87,3 +93,8 @@ install:
 # The VS Code extension: dependencies, the build, the grammar check, the .vsix package.
 vscode:
 	cd vscode && npm ci && npm run compile && npm test && npm run package
+
+# The Go API changes since the last release (compiler plan 0056, F3): an
+# incompatible one fails unless a commit says why (Breaks-API: <why>).
+api-diff:
+	ci/api-diff.sh .

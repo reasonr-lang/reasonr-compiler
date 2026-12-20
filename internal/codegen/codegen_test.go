@@ -3,6 +3,7 @@ package codegen
 import (
 	"bytes"
 	"path/filepath"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -90,6 +91,14 @@ func TestExamples(t *testing.T) {
 			}
 			if texts[0] != texts[1] {
 				t.Fatal("the bytecode is not deterministic")
+			}
+			if fuseNone {
+				// The goldens are the default build's; with reasonr_brnone
+				// an opt.isnone a br alone reads goes into it.
+				if c.golden == "taxi.bc" && !strings.Contains(texts[0], "br.some") {
+					t.Fatal("no br.some with reasonr_brnone")
+				}
+				return
 			}
 			golden.Check(t, filepath.Join("testdata", c.golden), []byte(texts[0]))
 		})

@@ -236,22 +236,34 @@ func (c *checker) configurables() {
 	}
 }
 
-// textIndexes checks @text indexes (plan 0026): a personal field is kept
-// encrypted and found only by blind equality, so it is not searched by
-// words (E1241); a key is a string field (E1242); several keys are searched
-// as one text (plan 0049).
+// textIndexes checks @text indexes (plan 0026): a key is a string field
+// (E1242); several keys are searched as one text (plan 0049). A personal
+// field is kept encrypted, so an index of personal fields matches a key's
+// whole text by a blind token, and an index mixes no personal field with
+// others, whose words match by their beginnings (E1241).
 func (c *checker) textIndexes() {
 	for _, d := range c.info.DeclList {
 		for _, ix := range d.Indexes {
 			if ix.Node == nil || !ix.Node.Text.IsValid() {
 				continue
 			}
+			personal, plain := 0, 0
+			for _, k := range ix.Node.Keys {
+				if k.Path == nil || len(k.Path.Elems) == 0 {
+					continue
+				}
+				if f := d.Field(k.Path.Elems[0].Name); f != nil && f.Personal {
+					personal++
+				} else {
+					plain++
+				}
+			}
 			for _, k := range ix.Node.Keys {
 				if k.Path == nil || len(k.Path.Elems) == 0 {
 					continue
 				}
 				f := d.Field(k.Path.Elems[0].Name)
-				if f != nil && f.Personal {
+				if f != nil && f.Personal && plain > 0 {
 					c.bag.Add(diag.E1241, rangeOf(k.Path), f.Name)
 				}
 				if f != nil && len(k.Path.Elems) == 1 && !types.IsInvalid(f.Type) && types.Unwrap(f.Type) != tString {

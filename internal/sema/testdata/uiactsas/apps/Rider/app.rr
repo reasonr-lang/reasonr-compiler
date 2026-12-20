@@ -4,3 +4,4 @@ app(Auth.User, Rides.Rider) Rider
     Home
     MyAccount
     DeskAccount
+    OwnerHome

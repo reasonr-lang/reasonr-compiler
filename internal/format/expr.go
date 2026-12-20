@@ -2,8 +2,11 @@ package format
 
 import (
 	"github.com/tycheg/reasonr-compiler/internal/ast"
+	"github.com/tycheg/reasonr-compiler/internal/parser"
 	"github.com/tycheg/reasonr-compiler/internal/source"
 	"github.com/tycheg/reasonr-compiler/internal/token"
+	"strings"
+	"unicode"
 )
 
 func (p *printer) ident(x *ast.Ident) doc { return text(x.Name) }
@@ -35,21 +38,26 @@ func (p *printer) expr(x ast.Expr) doc {
 		}
 		return cat(text("-"), p.expr(x.X))
 	case *ast.BinaryExpr:
-		return cat(p.expr(x.X), text(" "+x.Op.String()+" "), p.expr(x.Y))
+		return cat(p.operand(x.X), text(" "+x.Op.String()+" "), p.expr(x.Y))
 	case *ast.IsNoneExpr:
 		if x.Not {
-			return cat(p.expr(x.X), text(" != none"))
+			return cat(p.operand(x.X), text(" != none"))
 		}
-		return cat(p.expr(x.X), text(" == none"))
+		return cat(p.operand(x.X), text(" == none"))
 	case *ast.InExpr:
 		if x.Not {
-			return cat(p.expr(x.X), text(" !in "), p.expr(x.Y))
+			return cat(p.operand(x.X), text(" !in "), p.expr(x.Y))
 		}
-		return cat(p.expr(x.X), text(" in "), p.expr(x.Y))
+		return cat(p.operand(x.X), text(" in "), p.expr(x.Y))
 	case *ast.SelectorExpr:
 		dot := "."
 		if x.Safe {
 			dot = "?."
+		}
+		if b, ok := x.X.(*ast.BracketExpr); ok && !x.Safe && parser.IsClause(x.Sel.Name) && len(b.Elems) == 1 && isTypeName(b.Elems[0]) {
+			// [A,].where(…) is a list's method; without its comma it would
+			// read as a search of A.
+			return cat(text("["), p.expr(b.Elems[0]), text(",]"), text(dot), p.ident(x.Sel))
 		}
 		return cat(p.expr(x.X), text(dot), p.ident(x.Sel))
 	case *ast.CallExpr:
@@ -143,6 +151,18 @@ func listOf[T ast.Node](p *printer, comma, keepDoc bool, open string, lpos sourc
 		}
 		parts = append(parts, f(it))
 	}
+	if keepDoc && p.docAfter(rpos) {
+		// A one-line list with "##" right after it: broken for its width,
+		// the comment would land on the closing line and document nothing.
+		flat := concat{text(open)}
+		for i, it := range items {
+			if i > 0 {
+				flat = append(flat, text(", "))
+			}
+			flat = append(flat, f(it))
+		}
+		return append(flat, text(close))
+	}
 	var last doc
 	if comma {
 		last = &ifBreak{brk: text(",")}
@@ -171,12 +191,37 @@ func (p *printer) listComments(to source.Pos) doc {
 // docAfter reports whether "##" follows pos on the same line.
 func (p *printer) docAfter(pos source.Pos) bool {
 	i := p.firstFrom(pos)
-	return i < len(p.comments) && !p.used[i] && p.comments[i].Doc && p.line(p.comments[i].Pos) == p.line(pos)
+	if i >= len(p.comments) || p.used[i] || !p.comments[i].Doc || p.line(p.comments[i].Pos) != p.line(pos) {
+		return false
+	}
+	// The "##" is this line's declaration's only when nothing begins between
+	// the bracket and it: `))index A()  ##` documents the index.
+	src := p.src.Source()
+	for _, c := range src[p.src.Offset(pos)+1 : p.src.Offset(p.comments[i].Pos)] {
+		if !strings.ContainsRune(" \t()[],", rune(c)) {
+			return false
+		}
+	}
+	return true
+}
+
+// operand prints the left operand of an operator: a search there stays on
+// one line, since the methods on lines of their own end the expression (the
+// parser reads no operator after them).
+func (p *printer) operand(x ast.Expr) doc {
+	if s, ok := x.(*ast.SearchExpr); ok {
+		return p.searchDoc(s, true)
+	}
+	return p.expr(x)
 }
 
 // search prints a search: [Type] and its chain of methods, each on its own
 // line under the source.
-func (p *printer) search(s *ast.SearchExpr) doc {
+func (p *printer) search(s *ast.SearchExpr) doc { return p.searchDoc(s, false) }
+
+// searchDoc prints a search, its methods on lines of their own or, inline,
+// after the source.
+func (p *printer) searchDoc(s *ast.SearchExpr, inline bool) doc {
 	type method struct {
 		pos, end source.Pos
 		d        func() doc
@@ -227,6 +272,13 @@ func (p *printer) search(s *ast.SearchExpr) doc {
 		// [Type.event]: one name in the brackets (plan 0047).
 		src = []*ast.Ident{{NamePos: s.Type.NamePos, Name: s.Type.Name + "." + s.Event.Name}}
 	}
+	if inline {
+		parts := concat{listNoComma(p, "[", s.Lbrack, src, s.Rbrack, "]", name)}
+		for _, m := range ms {
+			parts = append(parts, m.d())
+		}
+		return parts
+	}
 	head := cat(listNoComma(p, "[", s.Lbrack, src, s.Rbrack, "]", name), p.trailing(s.Rbrack+1))
 	l := &lines{p: p}
 	for _, m := range ms {
@@ -239,3 +291,10 @@ func (p *printer) search(s *ast.SearchExpr) doc {
 }
 
 func (p *printer) typ(t ast.TypeExpr) doc { return text(ast.TypeString(t)) }
+
+// isTypeName reports whether x is a name that starts with an upper case
+// letter: [Name] before a dot starts a search.
+func isTypeName(x ast.Expr) bool {
+	id, ok := x.(*ast.Ident)
+	return ok && id.Name != "" && unicode.IsUpper([]rune(id.Name)[0])
+}

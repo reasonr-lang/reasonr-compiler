@@ -267,26 +267,33 @@ func (c *checker) checkBodies(decls []ast.Decl) {
 	}
 	// Bodies and invariants first: default values of value objects are
 	// computed with the already checked checks.
+	var owners []*types.Decl
 	for _, td := range c.info.DeclList {
 		switch {
-		case td.Kind == types.EntityDecl, td.Kind == types.ActorDecl, td.Kind == types.ProjectionDecl, td.Kind == types.ValueDecl:
-			c.memberBodies(td)
-		case td.Fake:
-			c.memberBodies(td)
+		case td.Kind == types.EntityDecl, td.Kind == types.ActorDecl, td.Kind == types.ProjectionDecl, td.Kind == types.ValueDecl, td.Fake:
+			owners = append(owners, td)
 		}
 	}
+	c.parallel(len(owners), func(f *checker, i int) { f.memberBodies(owners[i]) })
 	for _, td := range c.info.DeclList {
 		c.checkDefaults(td)
 	}
+	var runs []ast.Decl // migrations and tests
 	for _, d := range decls {
-		switch d := d.(type) {
-		case *ast.MigrationDecl:
-			b := c.newBody(ctxMigration, nil, nil)
-			b.fnBody(d.Body, d.Name)
-		case *ast.TestDecl:
-			c.checkTest(d)
+		switch d.(type) {
+		case *ast.MigrationDecl, *ast.TestDecl:
+			runs = append(runs, d)
 		}
 	}
+	c.parallel(len(runs), func(f *checker, i int) {
+		switch d := runs[i].(type) {
+		case *ast.MigrationDecl:
+			b := f.newBody(ctxMigration, nil, nil)
+			b.fnBody(d.Body, d.Name)
+		case *ast.TestDecl:
+			f.checkTest(d)
+		}
+	})
 	c.checkLessons(decls)
 }
 

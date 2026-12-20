@@ -288,6 +288,41 @@ func (m *Model) EnableUsage() *Usage { return m.mach.EnableUsage() }
 // 0051, G5); nil removes it.
 func (m *Model) SetDebugger(d Debugger) { m.mach.SetDebugger(d) }
 
+// Execution is how a model's program runs (compiler plan 0055): on the
+// interpreter (the reference and the default), on its compiled code linked
+// into the binary (reasonr build --go, reasonr-build --compiled), or on
+// both with their results compared.
+type Execution = vm.Execution
+
+const (
+	Interpreted  = vm.Interpreted
+	Compiled     = vm.Compiled
+	Differential = vm.Differential
+)
+
+// ParseExecution reads an execution by its name: interpreted, compiled,
+// differential.
+func ParseExecution(s string) (Execution, error) {
+	for _, e := range []Execution{Interpreted, Compiled, Differential} {
+		if e.String() == s {
+			return e, nil
+		}
+	}
+	return Interpreted, fmt.Errorf("no execution %q: interpreted, compiled or differential", s)
+}
+
+// HasCompiled reports whether the program's compiled code is linked into
+// this binary.
+func (m *Model) HasCompiled() bool { return m.mach.HasCompiled() }
+
+// Execution returns how the model's program runs.
+func (m *Model) Execution() Execution { return m.mach.Execution() }
+
+// SetExecution sets how the model's program runs: Compiled and
+// Differential need its compiled code linked in; a model file written with
+// --go runs only Compiled.
+func (m *Model) SetExecution(e Execution) error { return m.mach.SetExecution(e) }
+
 // Files maps the paths of the model's files relative to the module (as
 // test failures name them) to their paths as the module was loaded.
 func (m *Model) Files() map[string]string { return maps.Clone(m.files) }
@@ -322,6 +357,28 @@ func (m *Model) Compatible(prev *Schema) *Errors {
 	diags := compat.Check(prev, m.pm.Program, m.pm.Info)
 	if !diag.HasErrors(diags) {
 		return nil
+	}
+	return render(m.pm.Module.FileSet, diags)
+}
+
+// CompatibleStopped is Compatible for a migration with every process of
+// the previous release stopped: no rollout runs the two releases side by
+// side, so a two-step change (E1109: a renamed field, a field that became
+// or stopped being sensitive) is made at once — the migration renames the
+// column, encrypts or decrypts the values and rebuilds the blind indexes.
+func (m *Model) CompatibleStopped(prev *Schema) *Errors {
+	var diags []*diag.Diagnostic
+	if m.pm == nil {
+		diags = compat.CheckSchema(prev, m.bc.Schema)
+	} else {
+		diags = compat.Check(prev, m.pm.Program, m.pm.Info)
+	}
+	diags = slices.DeleteFunc(diags, func(d *diag.Diagnostic) bool { return d.Spec == diag.E1109 })
+	if !diag.HasErrors(diags) {
+		return nil
+	}
+	if m.pm == nil {
+		return render(source.NewFileSet(), diags)
 	}
 	return render(m.pm.Module.FileSet, diags)
 }

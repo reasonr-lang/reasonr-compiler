@@ -398,11 +398,23 @@ func (r *run) exec(f *bytecode.Func, fi int32, code []instr, base int, fr *frame
 		case bytecode.OpNewID:
 			var id model.Value
 			if info := r.m.inner[model.TypeRef(in.C)]; info != nil && r.m.schema.Type(model.TypeRef(in.C)).ID == model.IDSequence {
-				id = r.innerNewID(fr, info, model.TypeRef(in.C))
+				id, err = r.innerNewID(fr, info, model.TypeRef(in.C))
 			} else if id, err = r.env.NewID(r.ctx, a, model.TypeRef(in.C)); err != nil {
 				err = fmt.Errorf("Env.NewID: %w", err)
 			}
 			regs[in.A] = id
+		case bytecode.OpBrNone, bytecode.OpBrSome:
+			// After the constant cases: a jump table stays theirs.
+			jump := (regs[in.A].Kind == model.KindNone) == (in.Op == bytecode.OpBrNone)
+			if jump {
+				next = int(in.B)
+			}
+			if c := r.m.cover.Load(); c != nil {
+				c.mark(f, pc, jump)
+			}
+			if use != nil {
+				use.ranArm(arms, pc, jump)
+			}
 		default:
 			if int(in.Op) >= bytecode.NumFixedOps() {
 				regs[in.A], err = typedOps[in.Op](r, regs[in.B], regs[in.C])

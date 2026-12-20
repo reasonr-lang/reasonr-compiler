@@ -157,16 +157,16 @@ func run(lines string, seed uint64, dir, profile, baseline, out string, budget b
 	if err := os.WriteFile(edited, append(append([]byte(nil), orig...), "\n# edit\n"...), 0o644); err != nil {
 		return err
 	}
-	p.run("incremental", func() {
-		var m *pipeline.Module
-		if m, err = pipeline.OpenCached(fset, os.DirFS(dir), dir, cache); err == nil {
-			_, err = m.Model("")
-		}
-	})
+	var m *pipeline.Module
+	p.run("incremental.load", func() { m, err = pipeline.OpenCached(fset, os.DirFS(dir), dir, cache) })
 	if err != nil {
 		return err
 	}
-	rep.Totals["incremental"] = p.sum("incremental")
+	p.run("incremental.check", func() { _, err = m.Model("") })
+	if err != nil {
+		return err
+	}
+	rep.Totals["incremental"] = p.sum("incremental.load", "incremental.check")
 
 	var ru syscall.Rusage
 	if syscall.Getrusage(syscall.RUSAGE_SELF, &ru) == nil {

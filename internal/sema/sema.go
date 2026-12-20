@@ -135,6 +135,7 @@ type Access struct {
 }
 
 type checker struct {
+	parent   *checker          // the checker a fork checks bodies for (parallel.go); nil — none
 	natives  []*ast.NativeDecl // the native declarations (nativeType); nil — not gathered yet
 	prog     *module.Program
 	info     *Info

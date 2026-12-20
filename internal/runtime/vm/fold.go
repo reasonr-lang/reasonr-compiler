@@ -14,7 +14,14 @@ import (
 // applying events events (their apply functions) to the default record:
 // this is how the state is restored from the event store. Event arguments
 // and id are read from arena src, the result is written into arena a.
-func (m *Machine) Fold(ctx context.Context, a, src *model.Arena, t model.TypeRef, id model.Value, events []model.Event) (rec model.Record, err error) {
+func (m *Machine) Fold(ctx context.Context, a, src *model.Arena, t model.TypeRef, id model.Value, events []model.Event) (model.Record, error) {
+	if m.Execution() == Differential {
+		return m.foldBoth(ctx, a, src, t, id, events)
+	}
+	return m.safeFold(ctx, a, src, t, id, events)
+}
+
+func (m *Machine) safeFold(ctx context.Context, a, src *model.Arena, t model.TypeRef, id model.Value, events []model.Event) (rec model.Record, err error) {
 	defer func() {
 		if p := recover(); p != nil {
 			rec, err = model.Record{}, caught(p)
@@ -157,4 +164,11 @@ func (m *Machine) corrected(a *model.Arena, ti *model.TypeInfo, state, args mode
 		}
 	}
 	return model.Value{Kind: model.KindRecord, Type: state.Type, Ref: ref}, nil
+}
+
+// foldBoth runs the call differentially (plan 0055): a function of its
+// own, so that the closures' captures do not escape from the common path.
+func (m *Machine) foldBoth(ctx context.Context, a, src *model.Arena, t model.TypeRef, id model.Value, events []model.Event) (model.Record, error) {
+	return both(m, ctx, func(ctx context.Context) (model.Record, error) { return m.safeFold(ctx, a, src, t, id, events) },
+		func(r model.Record) (*model.Arena, any) { return a, r }, func(model.Record) {})
 }
