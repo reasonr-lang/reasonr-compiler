@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 3: the former items 3 (B6 of [plan 0011](0011-contexts-acl-aggregates.md)), 29 (a bounded context's own unit of work and store), 30 (finishing the extraction), 31 (moving a bounded context between processes) and 49 (separate databases for the engine kinds). Plan 0011's goal: move a bounded context into a separate service without rewriting the model |
-| **Status** | Approved by the author on 2026-12-19: D1–D5 as proposed, D6 the other way (one database format for both engine kinds); not started |
+| **Status** | Approved by the author on 2026-12-19: D1–D5 as proposed, D6 the other way (one database format for both engine kinds); implemented 2026-12-20 but `acl` to external systems (C4), unreleased |
 | **Repositories** | `reasonr-compiler` (the reaction analysis, `acl` to external systems, actors by a field, `reasonr extract`), `reasonr-engine` (a context's store, ACL reactions across stores, `reasonrd context move`, the test runner on split processes), `reasonr-stateless`, `reasonr-postgres`, `reasonr-kafka`, `reasonr-deploy` (processes per context), the other engine kind's private repository (its shards already serve contexts and move them), the pilot, `reasonr-docs` |
 
 ---
@@ -82,4 +82,14 @@ The database format stays one for the stateless kind and the other kind (the aut
 
 ## 10. Progress
 
-Not started.
+Done 2026-12-20 on branches `contexts-as-services` of the repositories, nothing released yet; `acl` to external systems (C4) waits for its syntax.
+
+| Stage | Done | Where |
+|---|---|---|
+| C1 | `contexts: {C: {main: store}}`: a router by the type's context, a store's own effect stream, timers, outbox, sequences and keys; positions carry their store's number; a unit of work changes one store's contexts (the ACL reactions of another store's contexts run from the effect stream, a unit of work per target store); the reaction analysis logged at start. A context with sensitive data or asynchronous projections keeps the default store for now | engine, stateless; the pilot's `Billing` in its own PostgreSQL database: 693 of 693 tests on memory and on PostgreSQL through the API |
+| C2 | `contexts.<C>: {serve: false, bus: true}`: a process reads the other processes' events from Kafka (a consumer group of its contexts) and runs its reactions once per target store (`bus/<id>/<store>`) | engine, kafka, dist (two processes with their own databases, nothing shared but Kafka) |
+| C3 | `contexts.<C>: {serve: false, at: url}`: a process forwards the calls of the contexts it does not serve; the test runner waits for the reactions to cross, its tenants and clock reach the peers | engine; the pilot on split processes: 687 of 693, the six left the analytics' `notReady` under load (each passes alone) |
+| C4 | `actor Owner = Auth.User by account` (E1426): the field holds the caller's id — its kind, or the id of an actor with the same id — and a unique index by it finds the actor before the access is checked | compiler, engine; the pilot's vehicle owners in `Fleet` (a partner claims an owner with the office's code, then signs in as it) |
+| C5 | `reasonrd context move --context C --main store` (copied, caught up with the effect stream's consumers, held for the last units, switched; `--drop-old`), `context_stores`, a context's fence in the stores; `reasonr extract` prints the plan | compiler, engine, PostgreSQL, stateless, dist; the pilot's `Billing` moved to its own PostgreSQL database under 800 actions a second: none failed, four answered 503 and repeated, held 17 ms |
+
+Deviations: `acl` to external systems is not done — its syntax is the author's question; the apps do not take an actor by a field yet (an owner's screens); a context moves within the stores every process names (`context_stores`), not to a store a process learns at run time; MongoDB moves no contexts, as it moves no tenants. Found on the way: under 3,200 actions a second the effect stream's consumers fall 5–9 s behind (for plan 0052).
