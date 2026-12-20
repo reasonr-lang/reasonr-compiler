@@ -2358,14 +2358,13 @@ func test "Peak hour\x00then2" bool
     ret.val r1
 
 func test "Peak hour\x00then3\x00baseline" bool
-  slots: r0 duration, r1 duration, r2 duration, r3 duration, r4 bool
+  slots: r0 duration, r1 duration, r2 duration, r3 bool
   b0:
     r0 = intrinsic perf.stat("||p95")
-    r1 = mul.dur r0, 10
-    r2 = intrinsic perf.stat("baseline||p95")
-    r3 = mul.dur r2, 11
-    r4 = le.dur r1, r3
-    ret.val r4
+    r1 = intrinsic perf.stat("baseline||p95")
+    r2 = mul.durdec r1, decimal(1.1)
+    r3 = le.dur r0, r2
+    ret.val r3
 
 func test "A ride on fakes: matching, the ride, payment"
   slots: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 d1 Dispatch.Driver.Id, r18 o1 Ordering.Order.Id, r19 list<Dispatch.Driver.Id>, r20 Ordering.OrderCard
