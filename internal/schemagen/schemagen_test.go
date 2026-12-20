@@ -94,6 +94,11 @@ func TestPrepareMachine(t *testing.T) {
 			t.Errorf("%s: prepare %+v", name, mi)
 		}
 	}
+	// The prepare query keeps the command's defaults: the engine runs it
+	// with the call's arguments, an omitted one among them.
+	if q := ti.Method("_prepareBook"); q == nil || len(q.Params) == 0 || q.Params[0].Default == nil || q.Params[0].Default.Text != "10" {
+		t.Errorf("_prepareBook's km: %+v", q)
+	}
 }
 
 // TestBlind: commutative events and blind writes are inferred (plan 0032).
