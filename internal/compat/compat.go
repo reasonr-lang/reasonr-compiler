@@ -58,6 +58,7 @@ func run(c *checker) []*diag.Diagnostic {
 			c.migrated = true
 		}
 	}
+	c.kept = keptEnums(old)
 	for i := range old.Types {
 		c.typ(&old.Types[i])
 	}
@@ -72,6 +73,8 @@ type checker struct {
 	info     *sema.Info
 	bag      diag.Bag
 	migrated bool
+	// kept are the old schema's enums its stored data may hold (keptEnums).
+	kept map[model.TypeRef]bool
 }
 
 func (c *checker) typ(ot *model.TypeInfo) {
@@ -102,7 +105,7 @@ func (c *checker) typ(ot *model.TypeInfo) {
 	if stored || ot.Kind == model.TypeValue {
 		c.fields(ot, nt, d)
 	}
-	if ot.Kind == model.TypeEnum {
+	if ot.Kind == model.TypeEnum && c.kept[ot.Ref] {
 		for _, v := range ot.Enum {
 			if !slices.Contains(nt.Enum, v) {
 				c.manual(at, ot.Name, msg(textEnumRemoved, v))
@@ -389,4 +392,54 @@ func memberName(m ast.Member) *ast.Ident {
 		return n.Name
 	}
 	return nil
+}
+
+// keptEnums are the enums the data a store keeps may hold: those of the
+// fields of entities, actors and projections, of the parameters of
+// everything but queries, rules and values' methods (events in the event store, commands in the
+// calls' journal and timers, requests, notifications and errors in the
+// outbox and the responses by key), through the values and collections
+// that hold them. An enum only queries take or answer — a query's sorts —
+// holds no data: a value it loses changes the API, not the store.
+func keptEnums(s *model.Schema) map[model.TypeRef]bool {
+	kept := map[model.TypeRef]bool{}
+	seen := map[model.TypeRef]bool{}
+	var walk func(t *model.Type)
+	walk = func(t *model.Type) {
+		if t == nil {
+			return
+		}
+		switch t.Kind {
+		case model.KindEnum:
+			kept[t.Ref] = true
+		case model.KindRecord:
+			if seen[t.Ref] {
+				break
+			}
+			seen[t.Ref] = true
+			if ti := s.Type(t.Ref); ti != nil {
+				for i := range ti.Fields {
+					walk(&ti.Fields[i].Type)
+				}
+			}
+		}
+		walk(t.Elem)
+		walk(t.Key)
+	}
+	for i := range s.Types {
+		ti := &s.Types[i]
+		if ti.Kind == model.TypeEntity || ti.Kind == model.TypeActor || ti.Kind == model.TypeProjection {
+			for j := range ti.Fields {
+				walk(&ti.Fields[j].Type)
+			}
+		}
+		for j := range ti.Methods {
+			if mi := &ti.Methods[j]; mi.Kind != model.MethodQuery && mi.Kind != model.MethodRule && mi.Kind != model.MethodValue {
+				for k := range mi.Params {
+					walk(&mi.Params[k].Type)
+				}
+			}
+		}
+	}
+	return kept
 }

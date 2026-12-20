@@ -5,6 +5,12 @@ enum Color
   green
   blue
 
+## An order only a query takes: a value it loses changes the API, not
+## the stored data
+enum Ordering
+  first
+  last
+
 value Tag
   label string
 
@@ -40,4 +46,13 @@ aggregate Item
 
 aggregate Gone
   id uuid
+  n int
+
+aggregate Board
+  id uuid
+
+  query(admin) Count(by Ordering?) Total
+    return Total(n: 0)
+
+value Total
   n int
