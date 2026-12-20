@@ -280,6 +280,9 @@ func (p *parser) parseString() ast.Expr {
 
 // clauseOrder lists the methods of a search chain and their order; page
 // and limit are mutually exclusive, where may repeat.
+// IsClause reports whether a name is a method of a search chain.
+func IsClause(name string) bool { return clauseOrder[name] > 0 }
+
 var clauseOrder = map[string]int{"where": 1, "filter": 2, "group": 3, "having": 4, "sort": 5, "page": 6, "limit": 6, "totals": 7, "select": 8}
 
 // AggregateFuncs are the aggregates of an aggregate search's .select,

@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("aggregate A\n  @sharded(2)A int\n  event A()")

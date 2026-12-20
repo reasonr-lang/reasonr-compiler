@@ -4,12 +4,14 @@
 package check
 
 import (
+	"fmt"
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
 	"github.com/tycheg/reasonr-compiler/internal/module"
 	"github.com/tycheg/reasonr-compiler/internal/sema"
 	"github.com/tycheg/reasonr-compiler/internal/source"
 	"github.com/tycheg/reasonr-compiler/internal/types"
+	"runtime/debug"
 	"sync"
 )
 
@@ -109,9 +111,11 @@ func Analyze(p *module.Program, info *sema.Info, analyzers []*Analyzer) *Result 
 		done[a], bags[a] = make(chan struct{}), &diag.Bag{}
 	}
 	var wg sync.WaitGroup
+	var crash panics
 	for _, a := range order {
 		wg.Go(func() {
 			defer close(done[a])
+			defer crash.catch()
 			for _, r := range a.Requires {
 				<-done[r]
 			}
@@ -122,12 +126,38 @@ func Analyze(p *module.Program, info *sema.Info, analyzers []*Analyzer) *Result 
 		})
 	}
 	wg.Wait()
+	crash.raise()
 	var list []*diag.Diagnostic
 	for _, a := range order {
 		list = append(list, bags[a].List()...)
 	}
 	diag.Sort(list)
 	return &Result{Diagnostics: list, results: res.of}
+}
+
+// panics carries a panic of an analyzer's goroutine to the caller's: one in
+// a goroutine of its own would end the process (a fuzzer's worker too)
+// without the caller seeing it.
+type panics struct {
+	mu    sync.Mutex
+	value any
+	stack []byte
+}
+
+func (c *panics) catch() {
+	if v := recover(); v != nil {
+		c.mu.Lock()
+		if c.value == nil {
+			c.value, c.stack = v, debug.Stack()
+		}
+		c.mu.Unlock()
+	}
+}
+
+func (c *panics) raise() {
+	if c.value != nil {
+		panic(fmt.Sprintf("%v\n\nin an analyzer:\n%s", c.value, c.stack))
+	}
 }
 
 func rangeOf(n ast.Node) source.Range { return source.Range{Start: n.Pos(), End: n.End()} }

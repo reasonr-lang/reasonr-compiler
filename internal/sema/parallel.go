@@ -1,8 +1,10 @@
 package sema
 
 import (
+	"fmt"
 	"maps"
 	"runtime"
+	"runtime/debug"
 	"sync"
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
@@ -193,8 +195,27 @@ func (c *checker) parallel(n int, body func(f *checker, i int)) {
 	}
 	close(next)
 	var wg sync.WaitGroup
+	var crash struct {
+		sync.Mutex
+		value any
+		stack []byte
+	}
 	for range min(runtime.GOMAXPROCS(0), chunks) {
 		wg.Go(func() {
+			// A panic in a body's check reaches the caller, as it did when
+			// the bodies were checked one after another: in a goroutine of
+			// its own it would end the process.
+			defer func() {
+				if v := recover(); v != nil {
+					crash.Lock()
+					if crash.value == nil {
+						crash.value, crash.stack = v, debug.Stack()
+					}
+					crash.Unlock()
+					for range next { // the other workers end too
+					}
+				}
+			}()
 			for k := range next {
 				f := c.fork()
 				for i := k * parallelChunk; i < min(n, (k+1)*parallelChunk); i++ {
@@ -205,6 +226,9 @@ func (c *checker) parallel(n int, body func(f *checker, i int)) {
 		})
 	}
 	wg.Wait()
+	if crash.value != nil {
+		panic(fmt.Sprintf("%v\n\nin a body's check:\n%s", crash.value, crash.stack))
+	}
 	c.join(forks)
 }
 

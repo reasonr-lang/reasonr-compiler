@@ -199,8 +199,10 @@ func runPII(pass *Pass) any {
 		next <- i
 	}
 	close(next)
+	var crash panics
 	for range min(runtime.GOMAXPROCS(0), len(parts)) {
 		wg.Go(func() {
+			defer crash.catch()
 			for k := range next {
 				q := &piiPass{Pass: &Pass{Program: pass.Program, Info: pass.Info, bag: &diag.Bag{}, results: pass.results}, owners: p.owners,
 					locals: map[ast.Node]label{}, out: &PIIMap{Sites: map[*ast.CallExpr][]SiteSubject{}},
@@ -214,6 +216,7 @@ func runPII(pass *Pass) any {
 		})
 	}
 	wg.Wait()
+	crash.raise()
 	p.calls = map[ast.Node][]ast.Node{}
 	for _, q := range parts {
 		pass.bag.Append(q.bag.List()...)

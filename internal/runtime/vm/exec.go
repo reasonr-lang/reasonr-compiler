@@ -398,7 +398,7 @@ func (r *run) exec(f *bytecode.Func, fi int32, code []instr, base int, fr *frame
 		case bytecode.OpNewID:
 			var id model.Value
 			if info := r.m.inner[model.TypeRef(in.C)]; info != nil && r.m.schema.Type(model.TypeRef(in.C)).ID == model.IDSequence {
-				id = r.innerNewID(fr, info, model.TypeRef(in.C))
+				id, err = r.innerNewID(fr, info, model.TypeRef(in.C))
 			} else if id, err = r.env.NewID(r.ctx, a, model.TypeRef(in.C)); err != nil {
 				err = fmt.Errorf("Env.NewID: %w", err)
 			}

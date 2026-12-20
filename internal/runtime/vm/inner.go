@@ -157,7 +157,7 @@ func (r *run) innerEvent(e *entity, s model.MethodRef, args model.Record) {
 // innerNewID issues the number of an inner entity with a sequence id: the
 // next after the largest in the frame's aggregate and those issued in this
 // unit of work.
-func (r *run) innerNewID(fr *frame, info *innerInfo, t model.TypeRef) model.Value {
+func (r *run) innerNewID(fr *frame, info *innerInfo, t model.TypeRef) (model.Value, error) {
 	root := fr.root()
 	var max int64
 	s := r.a.Elems(r.innerMap(root, info))
@@ -174,7 +174,7 @@ func (r *run) innerNewID(fr *frame, info *innerInfo, t model.TypeRef) model.Valu
 	id := model.Value{Kind: model.KindID, Type: t, Lo: uint64(max + 1)}
 	// The number is taken even if there were no events yet: the frame is created at once.
 	if _, err := r.innerEntity(fr, info, t, id); err != nil {
-		panic(err)
+		return model.None, err // a program not from the compiler: a failure, not a panic
 	}
-	return id
+	return id, nil
 }

@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("scope A(me A)A\n  0()")
