@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 5: the former items 7, 9 and 32–34. It takes over the open stages of [plan 0015](0015-scale-10m.md) (S3 incremental checking, S4 the engine at scale) and of [plan 0017](https://github.com/tycheg/reasonr-engine/blob/main/docs/plans/0017-load-tests.md) (L3–L4 the load tests' kinds and measures); their done stages stay theirs |
-| **Status** | Approved by the author on 2026-12-19: D1–D3 as proposed, D4 the other way (the current machine, 100 million events, with compression); not started |
+| **Status** | Approved by the author on 2026-12-19: D1–D3 as proposed, D4 the other way (the current machine, 100 million events, with compression); implemented 2026-12-20 but incremental checking (P3), unreleased |
 | **Repositories** | `reasonr-compiler` (incremental checking, the built program's format, the LSP's budgets), `reasonr-engine` (starting from a program, the scale measurement, tenants' memory, the load tests), `reasonr-stateless`, the adapters (their benchmarks; `reasonr-clickhouse` its columns' compression), `reasonr-deploy` (the CI example), the pilot |
 
 ---
@@ -82,4 +82,15 @@ Its images carry a built program; its nightly CI runs a load against a base repo
 
 ## 9. Progress
 
-Not started.
+Done 2026-12-20 on branches `performance` of the repositories, nothing released yet, but incremental checking (P3). The machine: 12 cores, 16 GB.
+
+| Stage | Done | Measured |
+|---|---|---|
+| P1 | The built program was already there (`reasonr build -o`, `reasonrd --model file`); measured | 1 million lines: from the program 1.08 s and 1.0 GB, from the sources 2.96 s and 2.2 GB; 3 million: 1.80 s and 2.7 GB from the program — 10 million about 4.3 s and 8.7 GB by the line, within 10 s. Building the 10-million-line program does not fit 16 GB (it swapped for an hour and was stopped): a build machine needs 32 GB |
+| P2 | The engine measured; tenants' memory | 500 pilot tenants: 55 MB idle as one tenant's; 500 writes spread over the 500 tenants 126.7 MB, in one tenant 125.7 MB — about 2 KB a tenant: no copies to remove. `reasonr check` at 10 million lines 17.3 s and 6.7 GB (was 20.5 s and 8.5 GB) |
+| P3 | Not done: the cache by bounded context. Found and fixed instead: resolving a type name scanned every declaration for natives | 3 million lines: names and types 24.3 s → 1.9 s; a repeated check 3.3 s, about 11 s at 10 million (budget 3 s) |
+| P4 | `reasonrd perf stress` (steps ×1.5 until something breaks, naming it), `spike` (the recovery after it), `soak` (the checks in every window), `scalability` (the capacity of each configuration); `stats.cpu`, `stats.memory`, `stats.recovery` of a server in process; fakes with delays (`integrations: {S: {type: fake, delay: 50ms..200ms}}`); a duration times a fraction (D3) | The pilot's "nearest units": held 228 paths a second, broke first at 342 on `stats.of(Unit.Candidates).p95 < 100ms`; a tenfold spike recovered in 5 s; four soak windows held |
+| P5 | `reasonrd test --bench` (the `when` step of each test in memory, ns/op and allocs/op, `--baseline`); the CI example (`ci/perf.sh`, the `reasonr-perf` job: smoke and benchmarks on each change, load and stress nightly against the last nightly reports) | The pilot's owners' tests: 3.8–10.5 µs and 46–151 allocations a step |
+| P6 | `compression: lz4 \| zstd(1..9)` on the ClickHouse store; at zstd a codec by kind (T64, Gorilla, Delta, ZSTD) | 100 million events of 20 bases: LZ4 3.61 GB and a year's page 1.03 s; ZSTD(1) 3.71 GB, 1.12 s; the codecs by kind 3.86 GB, 1.08 s; with random bases LZ4 5.15 GB and 0.84 s, ZSTD(3) 5.15 GB and 1.04 s. A row's unique id is most of it, so ZSTD saves nothing and reads 6–10 % slower: **LZ4 stays the default**; the inserts are faster with ZSTD (3.5 against 2.7 million rows a second) |
+
+Deviations: incremental checking (P3) and the LSP's budgets are not done — a rework of sema for a cache by bounded context; the direct measurement at 10 million lines is the check's, the engine's start is extrapolated from 1 and 3 million (the 10-million-line program cannot be built on 16 GB); the pilot's images do not carry a program yet; the measures `lag.projections`, `lag.timers`, `lag.requests` and `dbWait` and the distributed load on the test workers are not done; the CI job has not run (no CI here); an existing ClickHouse table keeps its columns' codecs.
