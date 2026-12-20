@@ -46,6 +46,29 @@ func init() {
 		"sub.dur": durOp(func(x, y int64) (int64, bool) { return subOK(x, y) }),
 		"mul.dur": durOp(func(x, y int64) (int64, bool) { return mulOK(x, y) }),
 		"neg.dur": durOp(func(x, _ int64) (int64, bool) { return subOK(0, x) }),
+		// A duration times a fraction, rounded to the nanosecond (plan 0052).
+		"mul.durdec": func(_ *run, x, y model.Value) (model.Value, error) {
+			ns, ok := dec.FromInt(x.Int()).Mul(y.Decimal())
+			if !ok {
+				return model.None, ErrOverflow
+			}
+			r, ok := ns.Round(0)
+			if !ok {
+				return model.None, ErrOverflow
+			}
+			v, ok := r.Int64()
+			if !ok {
+				return model.None, ErrOverflow
+			}
+			return model.Value{Kind: model.KindDuration, Lo: uint64(v)}, nil
+		},
+		"mul.durf64": func(_ *run, x, y model.Value) (model.Value, error) {
+			f := float64(x.Int()) * y.Float()
+			if math.IsNaN(f) || math.Abs(f) > math.MaxInt64 {
+				return model.None, ErrOverflow
+			}
+			return model.Value{Kind: model.KindDuration, Lo: uint64(int64(math.Round(f)))}, nil
+		},
 		"add.ts":  tsShift(1),
 		"sub.ts":  tsShift(-1),
 		"diff.ts": tsDiff,

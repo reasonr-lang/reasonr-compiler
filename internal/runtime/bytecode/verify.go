@@ -554,6 +554,10 @@ func (v *verifier) types(in Instr) error {
 		if t, err := v.regType(in.C); err == nil && t.Kind == model.KindInt {
 			b = model.KindInt
 		}
+	case "mul.durdec": // duration × decimal
+		a, b, dst = model.KindDuration, model.KindDecimal, model.KindDuration
+	case "mul.durf64": // duration × float
+		a, b, dst = model.KindDuration, model.KindFloat, model.KindDuration
 	case "add.ts", "sub.ts":
 		a, b, dst = model.KindTimestamp, model.KindDuration, model.KindTimestamp
 	case "diff.ts":

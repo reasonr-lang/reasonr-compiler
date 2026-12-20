@@ -220,6 +220,10 @@ func init() {
 			add(base+"."+k, 2)
 		}
 	}
+	// A duration times a fraction (plan 0052, D3): after the others, so
+	// their numbers stay.
+	add("mul.durdec", 2)
+	add("mul.durf64", 2)
 	for i, info := range ops {
 		if info.Name == "" {
 			panic("ir: an operation without a name")

@@ -20,6 +20,10 @@ var PerfStats = func() *types.Decl {
 	}{
 		{"p50", tDuration}, {"p90", tDuration}, {"p95", tDuration}, {"p99", tDuration}, {"max", tDuration},
 		{"rate", tFloat}, {"calls", tInt}, {"errors", tInt}, {"rejected", tInt},
+		// The engine's own, measured when its test mode server runs in the
+		// same process (plan 0052, P4): the cores, the heap in MB, and how
+		// long after a spike the latency came back.
+		{"cpu", tFloat}, {"memory", tFloat}, {"recovery", tDuration},
 	} {
 		d.AddField(&types.Var{Name: f.name, Type: f.t})
 	}

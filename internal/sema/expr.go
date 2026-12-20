@@ -392,6 +392,10 @@ func arith(op token.Kind, a, b types.Type) types.Type {
 		return a
 	case op == token.MUL && isBasic(b, types.Duration) && (isBasic(a, types.Int) || isBasic(a, types.Bigint)):
 		return b
+	case op == token.MUL && isBasic(a, types.Duration) && (isBasic(b, types.Decimal) || isBasic(b, types.Float)):
+		return a // a fraction of a duration (plan 0052, D3): baseline.p95 * 1.1
+	case op == token.MUL && isBasic(b, types.Duration) && (isBasic(a, types.Decimal) || isBasic(a, types.Float)):
+		return b
 	case (op == token.ADD || op == token.SUB) && isBasic(a, types.Timestamp) && isBasic(b, types.Duration):
 		return a
 	case op == token.SUB && isBasic(a, types.Timestamp) && isBasic(b, types.Timestamp):
