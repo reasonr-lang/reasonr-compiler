@@ -33,9 +33,9 @@ The versions released before stay where they are: the Go module proxy keeps `git
 
 ### 2.2 The organization
 
-- Created by the author on the free plan (public and private repositories); the npm organization `reasonr` is free too while its packages are public, and the Marketplace's publisher and the Open VSX namespace cost nothing; the author an owner; the release's GitHub App installed on the organization; the organization's secrets (the npm token, the Marketplace's and Open VSX's tokens, Codecov's) instead of each repository's.
+- Created by the author on the free plan (public and private repositories); the npm organization `reasonr` is free too while its packages are public, and the Marketplace's publisher and the Open VSX namespace cost nothing; the author an owner; the release's GitHub App installed on the organization; the organization's secrets (the npm token, the Marketplace's and Open VSX's tokens) instead of each repository's.
 - The repositories transferred (GitHub keeps redirects for the old addresses of git and the web); their secrets, environments, Pages and branch rules checked after the transfer.
-- The Mac mini's runner group (plan 0061) registered on the organization, for the private repositories only.
+- The Mac mini's runner group (plan 0061: the author's current machine) registered on the organization, for the private repositories only.
 
 ### 2.3 The rewrite
 

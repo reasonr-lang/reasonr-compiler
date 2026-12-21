@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 15. The author (2026-12-21): coverage, test count and job status shown on GitHub; a coverage threshold for a release, not as a metric for its own sake but to find the missing tests and the functionality nobody needs; a release that takes much less than now; a self-hosted runner on a Mac mini |
-| **Status** | Approved by the author on 2026-12-21: Codecov; 80 % per repository with the exceptions of §2.3; the public repositories stay on GitHub's runners; the Mac mini runs on macOS itself, its services in Docker. Built together with plans 0057–0060 and 0062–0063, released with them as 0.8.0 |
+| **Status** | Approved by the author on 2026-12-21: 80 % per repository with the exceptions of §2.3; the public repositories stay on GitHub's runners; the runner on the author's Mac mini, on macOS itself, its services in Docker. The same day: no Codecov (it refused the organization), the numbers in JSON files of our own for shields.io (§2.2); the Mac mini is the machine the framework is built on now (§2.5). Built together with plans 0057–0060 and 0062–0063, released with them as 0.8.0 |
 | **Repositories** | every repository with code; `reasonr-release` (the gate, the candidates by what changed, its workflow on the Mac mini) |
 
 ---
@@ -45,15 +45,21 @@ The private repositories have no CI (paid minutes): their checks are the pre-com
 
 - **Integration coverage:** `reasonrd` and `reasonr` built with `go build -cover`; the distribution's end-to-end tests, the conformance suites and the pilot's runs (memory, API, PostgreSQL, the web) write `GOCOVERDIR`; `go tool covdata` merges them with the unit profiles per module. The drivers' coverage comes from the pilot's runs through the UI.
 - **The stores' own tests:** MongoDB, Kafka and ClickHouse get tests of their own as PostgreSQL has (their errors' classification, reconnection, their specific options), run with their services in CI.
-- **The model's coverage** (`reasonrd test --coverage ui,transitions,model,branches`) written as lcov over the `.rr` sources, so Codecov shows a model's lines as it shows Go's.
+- **The model's coverage** (`reasonrd test --coverage ui,transitions,model,branches`) written as JSON too (its totals and each kind's share), beside its report.
 - **TypeScript:** Vitest and Jest with coverage over every source file, not only the imported ones.
 
-### 2.2 Codecov and the badges
+### 2.2 The numbers and the badges
 
-- Every repository uploads its coverage with flags `go`, `ts`, `model` and `integration`, and its test results as JUnit (Codecov's test analytics lists the flaky tests).
-- `codecov.yml`: the project's target per §2.3, a drop against the base refused, **90 % on the changed lines** of a pull request.
-- The README of each repository: the CI status, the coverage, the number of tests (a JSON for shields.io written by CI to the site of plan 0063), the release, the licence, pkg.go.dev or npm; the model repositories show the model's coverage; `reasonr new`'s template carries the same badges.
-- A status page on the portal (plan 0063): every repository's badges in one table.
+No service: each repository's CI writes its numbers as JSON, kept in one public place.
+
+- **The tool:** `reasonr-site`'s `cmd/status` (public, so every public repository's CI can run it with `go run …@<tag>`). It reads Go's merged profile, Vitest's and Jest's `json-summary`, the model's JSON and the tests' results (`go test -json`, Vitest's and Jest's JSON reporters), and writes per repository:
+  - `coverage.json`, `tests.json`, `model.json`: [shields.io's endpoint format](https://shields.io/badges/endpoint-badge) (`label`, `message`, `color` by the target of §2.3);
+  - `summary.json`: the totals, each package's share, the test count, the failed and the retried tests, the commit.
+- **Where:** the branch `status` of `reasonr-site`, a folder per repository, written by a repository's CI on `main` only, with the release's GitHub App token restricted to `reasonr-site`. The private repositories' CI (on the Mac mini, §2.5) writes there too, so their badges show although their repositories are private; the numbers say nothing a public page may not.
+- **On a pull request** the tool compares with `main`'s `summary.json`: a drop of the total refused, **90 % on the changed lines** (the profile against `git diff` from the base), the uncovered changed lines listed in the job's summary.
+- **Flaky tests:** `summary.json` keeps the last 30 runs on `main`; a test that failed in one of them and passed with no change to its package is listed as flaky on the status page.
+- **The badges** in each README, through shields.io's endpoint over the raw file of `status`: the CI status (GitHub's own), the coverage, the number of tests, the release, the licence, pkg.go.dev or npm; the model repositories show the model's coverage; `reasonr new`'s template carries the same badges.
+- **The status page** of the portal (plan 0063) reads the same files: every repository's badges in one table, the least covered packages and the flaky tests.
 
 ### 2.3 The threshold for a release
 
@@ -77,32 +83,35 @@ The private repositories have no CI (paid minutes): their checks are the pre-com
 
 ### 2.5 The Mac mini
 
-- A self-hosted runner on macOS itself (the author's choice: Docker takes less disk and is easier to watch than a virtual machine), labels `self-hosted, macOS, ARM64, reasonr`; three runner instances for parallel jobs, each its own work directory.
-- The services (PostgreSQL, MongoDB, Kafka, ClickHouse, RustFS, Vault) through `docker compose` in the jobs' steps (`ci/services.yaml` per repository), a project name per runner instance so parallel jobs do not share ports, `down -v` always; GitHub's `services:` work only on Linux runners.
-- The private repositories get CI on it (the pilot's, the other engine kind's, the documentation's translation, the factory, the release); the release workflow runs on it, so no paid minutes are left. The public repositories stay on GitHub's runners (a pull request from a fork must never run on this machine); the runner group allows only the private repositories.
+The machine is the author's Mac mini the framework is built on now: Apple M6, 12 cores, 16 GB of memory, a 228 GB disk with 48 GB free on 2026-12-21, Docker Desktop installed. The runner shares it with the author's work, so it is sized and cleaned to fit beside it.
+
+- **A self-hosted runner on macOS itself** (the author's choice: Docker takes less disk and is easier to watch than a virtual machine), as a launch agent of the author's account: the jobs run the same code the pre-commit hooks already run there, so a separate account adds no safety and would double Docker. Labels `self-hosted, macOS, ARM64, reasonr`; **two** runner instances (16 GB), each its own work directory under `~/ci/`.
+- **The services** (PostgreSQL, MongoDB, Kafka, ClickHouse, RustFS, Vault) through `docker compose` in the jobs' steps (`ci/services.yaml` per repository), a project name `ci-<instance>` so parallel jobs do not share ports, `down -v` always; GitHub's `services:` work only on Linux runners.
+- **The author's containers untouched:** every resource a job makes carries the label `reasonr.ci`, and the cleaning removes only those (`docker system prune --filter label=reasonr.ci`), never the author's own images, volumes or the local clusters.
+- **The disk:** the runner's work directories and caches (Go's, npm's, Gradle's) within 25 GB; a job stops before it starts when less than 15 GB is free, and the nightly cleaning trims the caches first. The machine's virtual machines are the author's and are never touched by it.
+- **What it runs:** the private repositories' CI (the pilot's plan, the other engine kind's, the documentation's translation, the factory, the release) and the release workflow, so no paid minutes are left. The public repositories stay on GitHub's runners (a pull request from a fork must never run on this machine); the runner group allows only the private repositories. The ten-million-line build (it needs 32 GB) stays a measurement by hand, not a job.
 - Linux images built with `docker buildx`; the keyless signatures work as on GitHub's runners (`id-token: write`).
-- Housekeeping: Go's and npm's caches kept between jobs (the speed), cleaned when the disk passes a limit; `docker system prune` nightly.
-- The machine: 32 GB of memory at least (a ten-million-line model's build needs it), 1 TB of disk.
+- **Always on:** no sleep, a restart after a power failure, Docker Desktop started at login; a job waits for the runner when the machine is off, and a release does not start then.
 
 ## 3. Stages
 
 | Stage | Content | Done when |
 |---|---|---|
-| **C1. Integration coverage** | `-cover` builds, `GOCOVERDIR` in the distribution's and the pilot's runs, the merge; TypeScript over every file; the model's lcov | The engine's merged number known; the table of §1 measured again |
+| **C1. Integration coverage** | `-cover` builds, `GOCOVERDIR` in the distribution's and the pilot's runs, the merge; TypeScript over every file; the model's JSON | The engine's merged number known; the table of §1 measured again |
 | **C2. The stores' tests** | MongoDB's, Kafka's and ClickHouse's own tests | Each above 80 % with its services |
-| **C3. Codecov and the badges** | Uploads, flags, test analytics, `codecov.yml`, the badges, the template's | Every repository's README shows its badges |
+| **C3. The numbers and the badges** | `cmd/status`, the branch `status`, the pull requests' check, the flaky tests, the badges, the template's | Every repository's README shows its badges; a pull request that drops the coverage fails |
 | **C4. The gate and the sorting** | The threshold in `prepare`, `Coverage:`, the sorting in `plan`; each repository brought to its target by tests or by removals | A release's plan shows every repository at its target or with its reason |
 | **C5. The public CI shorter** | Fuzzing nightly, the emulator by what changed, candidates by what changed | A candidate after a one-repository fix waits on that repository's CI and its dependents' only |
-| **C6. The Mac mini** | The runner, the services, the private repositories' CI, the release workflow on it | A release run on it from start to finish; the private repositories' CI green |
+| **C6. The Mac mini** | The two runners, the services, the labels and the cleaning, the private repositories' CI, the release workflow on it | A release run on it from start to finish; the private repositories' CI green; the author's containers and virtual machines as before |
 
 ## 4. Decisions (taken 2026-12-21)
 
 | # | Question | Decision | Alternatives |
 |---|---|---|---|
-| D1 | Where coverage is shown | **Codecov** (the author) | A JSON of our own for shields.io |
+| D1 | Where coverage is shown | **JSON of our own for shields.io, on `reasonr-site`'s branch `status`** (the author, after Codecov refused the organization) | Codecov; a `badges` branch in each repository (no badges for the private ones) |
 | D2 | The threshold | **80 % per repository, 90 % on changed lines, no drop** | 90 % per repository: the last tenth is I/O failures and `main`s |
 | D3 | The public repositories on the Mac mini | **No** | On release branches only |
-| D4 | The runner | **On macOS, services in Docker** (the author) | Inside a Linux virtual machine |
+| D4 | The runner | **On macOS, services in Docker, the author's current Mac mini, two instances** (the author) | Inside a Linux virtual machine; a separate macOS account |
 | D5 | Fuzzing | **Locally before a release and nightly, not on the candidates' path** | On every candidate |
 
 ## 5. Progress
