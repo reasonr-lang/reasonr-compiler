@@ -1,0 +1,43 @@
+# The VS Code extension published by a release's tag (plan 0062, O4): to
+# the Visual Studio Marketplace by trusted publishing — the Marketplace's
+# policy names this repository and this workflow, so no token is kept —
+# and to Open VSX with the organization's OVSX_TOKEN. Its version is the
+# release's (the release moves vscode/package.json's version with the
+# others).
+name: vscode
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # the Marketplace's trusted publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26.13.1"
+          cache: npm
+          cache-dependency-path: vscode/package-lock.json
+      - run: npm ci
+      - name: the package, its version the tag's
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          test "$(node -p 'require("./package.json").version')" = "$v" || { echo "vscode/package.json is not $v"; exit 1; }
+          npm test
+          npx --yes @vscode/vsce package --out "reasonr-$v.vsix"
+      - name: the Visual Studio Marketplace
+        run: npx --yes @vscode/vsce publish --packagePath "reasonr-${GITHUB_REF_NAME#v}.vsix"
+      - name: Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_TOKEN }}
+        run: npx --yes ovsx publish "reasonr-${GITHUB_REF_NAME#v}.vsix"

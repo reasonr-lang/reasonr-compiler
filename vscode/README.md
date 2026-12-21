@@ -12,10 +12,11 @@ Support for the [ReasonR](https://github.com/reasonr-lang/reasonr-compiler) busi
 - **Go to a symbol in the workspace** (Cmd+T, Ctrl+T on Windows and Linux): types, their fields, commands, queries, events and errors, external systems, roles, screens, apps and primitives of every `*.rr` file under the workspace folders, by part of the name (`RateRo` finds `RateRow`). The extension starts with a workspace that has a `reasonr.yaml`.
 - **Completion**: members after `.` and `?.`, argument names, enum values, fields in `where` (index fields first), keywords for the place.
 - **ReasonR: Explain command**: a description of the method at the cursor: access, checks, actions, callers (`reasonr explain`).
+- **ReasonR: Show scenario**: the test at the cursor in words, as `reasonr scenarios` says it, in the Markdown preview; the hover on a test's name shows it too, and the hover on a pattern's or a template's use its lines.
 
 ## Installation
 
-1. Build the compiler and put it on `PATH`:
+1. Install the compiler and put it on `PATH` — a release's archive, or:
 
    ```
    go install github.com/reasonr-lang/reasonr-compiler/cmd/reasonr@latest
@@ -23,16 +24,7 @@ Support for the [ReasonR](https://github.com/reasonr-lang/reasonr-compiler) busi
 
    or set its path in the `reasonr.server.path` setting.
 
-2. Build and install the extension:
-
-   ```
-   cd vscode
-   npm install
-   npm run package
-   code --install-extension reasonr-0.1.7.vsix
-   ```
-
-   VS Code does not reread a package with the same version until a full restart: after changing the extension, bump `version` in `package.json`.
+2. Install the extension **ReasonR** (publisher `reasonr`) from the Visual Studio Marketplace, or from Open VSX in VSCodium and the other editors on it. Its version is the framework's: install the one of your `reasonr`.
 
 ## Settings
 

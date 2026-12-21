@@ -3,7 +3,7 @@
   "displayName": "ReasonR",
   "description": "The ReasonR business logic language: highlighting (the Markdown preview too), diagnostics, formatting, hover, completion, symbol search, the test explorer and the debugger",
   "version": "0.1.8",
-  "publisher": "tycheg",
+  "publisher": "reasonr",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
