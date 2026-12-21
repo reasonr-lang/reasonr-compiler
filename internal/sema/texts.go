@@ -26,6 +26,10 @@ type Text struct {
 	Node  ast.Node // *ast.TextEntry or a layout string
 	// Layout: a layout string rather than a texts block.
 	Layout bool
+	// At is the screen or app a layout string is of: its context or app
+	// decides the translations, also when the string comes from a pattern
+	// declared elsewhere (plan 0060); nil — Node's.
+	At ast.Node
 }
 
 var (
@@ -76,12 +80,12 @@ func (c *checker) checkTexts(u *UI) {
 		if t := a.Node.Title; t != nil {
 			u.addText(&Text{Lang: lang, Key: a.Name, Value: t.Value, Node: t, Layout: true})
 		}
-		layoutTexts(u, lang, a.Name, a.Nodes)
+		layoutTexts(u, lang, a.Name, a.Node, a.Nodes)
 		for _, s := range a.Screens {
 			if t := s.Node.Title; t != nil {
 				u.addText(&Text{Lang: lang, Key: s.Name, Value: t.Value, Node: t, Layout: true})
 			}
-			layoutTexts(u, lang, s.Name, s.Nodes)
+			layoutTexts(u, lang, s.Name, s.Node, s.Nodes)
 		}
 	}
 	for _, d := range c.prog.Decls {
@@ -105,7 +109,7 @@ func (c *checker) checkTexts(u *UI) {
 	c.translations(u)
 }
 
-func layoutTexts(u *UI, lang, owner string, nodes []*Node) {
+func layoutTexts(u *UI, lang, owner string, at ast.Node, nodes []*Node) {
 	for _, n := range nodes {
 		if n.Label != "" && n.Key != "" {
 			var lit ast.Node = n.AST
@@ -115,9 +119,9 @@ func layoutTexts(u *UI, lang, owner string, nodes []*Node) {
 			case *ast.FieldNode:
 				lit = x.Label
 			}
-			u.addText(&Text{Lang: lang, Key: owner + ":" + n.Key, Value: n.Label, Node: lit, Layout: true})
+			u.addText(&Text{Lang: lang, Key: owner + ":" + n.Key, Value: n.Label, Node: lit, Layout: true, At: at})
 		}
-		layoutTexts(u, lang, owner, n.Children)
+		layoutTexts(u, lang, owner, at, n.Children)
 	}
 }
 
@@ -150,7 +154,11 @@ func (c *checker) translations(u *UI) {
 				if _, ok := std.RuntimeTexts()[l][t.Key]; ok {
 					continue // the runtime's own text in that language
 				}
-				if part, ok := partOf(t.Node); ok && part != "" && !translated[part][l] {
+				at := t.Node
+				if t.At != nil {
+					at = t.At
+				}
+				if part, ok := partOf(at); ok && part != "" && !translated[part][l] {
 					continue // the text's context or app is not translated into l
 				}
 				if u.Texts[l][t.Key] == nil {

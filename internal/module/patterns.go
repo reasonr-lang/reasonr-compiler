@@ -503,6 +503,22 @@ func (s *subst) nodes(nodes []ast.UINode) []ast.UINode {
 			}
 			out = append(out, n)
 		case *ast.FieldNode:
+			if s.gone(n.Name) {
+				continue
+			}
+			if x, ok := s.arg(n.Name.Name); ok && s.kinds[n.Name.Name] == patScreen {
+				// A screen parameter as a line: the screen, embedded or a
+				// navigation item, with the line's label and condition.
+				if c, ok := x.(*ast.CallExpr); ok {
+					x = c.Fun
+				}
+				if id, ok := x.(*ast.Ident); ok {
+					pn := &ast.PrimNode{Name: id, Label: n.Label, IfPos: n.IfPos, Cond: s.expr(n.Cond), Rparen: n.Rparen, EndPos: n.EndPos}
+					pn.Children = s.nodes(n.Children)
+					out = append(out, pn)
+					continue
+				}
+			}
 			if x, ok := s.arg(n.Name.Name); ok && s.kinds[n.Name.Name] == patField {
 				if id, ok := x.(*ast.Ident); ok {
 					n.Name = id

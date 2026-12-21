@@ -225,7 +225,8 @@ func checkApp(dir string, files []*File, bag *diag.Bag) {
 }
 
 // checkPlace checks that a file's declarations stand in their project part:
-// an app in apps/, primitives and defaults in primitives/ (shared) or a
+// an app in apps/, primitives, defaults, patterns and templates in
+// primitives/ (shared) or a
 // bounded context (its own), traits in traits/ or a bounded context,
 // everything else in bounded contexts; texts anywhere, i18n/ only texts.
 func checkPlace(f *File, bag *diag.Bag) {
@@ -236,7 +237,7 @@ func checkPlace(f *File, bag *diag.Bag) {
 			continue
 		case *ast.AppDecl:
 			want, where = AppsDir, AppsDir+"/"
-		case *ast.PrimitiveDecl, *ast.DefaultDecl:
+		case *ast.PrimitiveDecl, *ast.DefaultDecl, *ast.PatternDecl:
 			// A bounded context's own primitives sit in it (its primitives/
 			// folder by convention): its screens only see them.
 			if f.part() == ContextsDir {
