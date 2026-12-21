@@ -545,6 +545,24 @@ func TestScenarioHover(t *testing.T) {
 	}
 }
 
+// TestPatternHover: the name of a pattern where a screen uses it shows the
+// pattern's lines (plan 0060).
+func TestPatternHover(t *testing.T) {
+	dir := copyModule(t, "shop")
+	src := "## The customers in a section\npattern Customers(rows query)\n  Section\n    Table(rows)\n\nscreen Pattern\n  Customers(Order.MyOrders)\n"
+	path := filepath.Join(dir, "pattern.rr")
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := start(t)
+	uri := c.open(path, src)
+	c.waitDiags(uri)
+	got := hoverAt(t, c, uri, Position{Line: 6, Character: 4})
+	if !strings.Contains(got, "pattern Customers(rows query)") || !strings.Contains(got, "The customers in a section") {
+		t.Fatalf("hover on a pattern's use: %q", got)
+	}
+}
+
 func TestUsageHints(t *testing.T) {
 	dir := copyModule(t, "shop")
 	if err := os.MkdirAll(filepath.Join(dir, ".reasonr"), 0o755); err != nil {

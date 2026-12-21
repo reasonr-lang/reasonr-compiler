@@ -90,6 +90,30 @@
           }
         },
         {
+          "comment": "pattern SearchList(find query), template ListPage(rows query) (plan 0060)",
+          "match": "^(pattern|template)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.reasonr"
+            },
+            "2": {
+              "name": "entity.name.type.reasonr"
+            }
+          }
+        },
+        {
+          "comment": "slot Actions: a template's slot (plan 0060)",
+          "match": "^\\s+(slot)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.other.reasonr"
+            },
+            "2": {
+              "name": "entity.name.type.reasonr"
+            }
+          }
+        },
+        {
           "comment": "primitive Table<Row>(size int = 20)",
           "match": "^(primitive)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
           "captures": {

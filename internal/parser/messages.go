@@ -52,6 +52,7 @@ var (
 	whatRequest    = "a request implementation header"
 	whatApp        = "an app header"
 	whatScreen     = "a screen header"
+	whatPattern    = "a pattern header"
 	whatTexts      = "a texts header"
 	whatMigration  = "a migration header"
 	whatScope      = "a scope header"

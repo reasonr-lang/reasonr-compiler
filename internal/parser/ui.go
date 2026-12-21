@@ -143,6 +143,30 @@ func (p *parser) parseScreen(doc *ast.CommentGroup, anns *annotations) *ast.Scre
 	if p.at(token.STRING) {
 		p.oldSyntax("a title after the screen", `@title("…") above it`)
 	}
+	if p.at(token.ASSIGN) {
+		// screen Rides = ListPage(Ride.Board, card: RidePage): a page
+		// template's screen, its lines the slots it fills (compiler plan 0060).
+		p.next()
+		t := &ast.PrimNode{Name: p.parseIdent()}
+		np := p.parseNodeProps()
+		if np.first != nil {
+			t.Binding = p.bindingOf(np.first)
+		}
+		t.Args, t.Label, t.IfPos, t.Cond, t.Rparen = np.args, np.label, np.ifPos, np.cond, np.rparen
+		t.Children = np.events
+		t.EndPos = p.prevEnd
+		d.Template = t
+		p.expectNewline()
+		if p.at(token.INDENT) {
+			p.next()
+			p.layout = true
+			d.Nodes = p.parseNodeList()
+			p.layout = false
+			p.expectDedent()
+		}
+		d.EndPos = p.prevEnd
+		return d
+	}
 	p.expectNewline()
 	if p.openBody(headerRange(d.Screen, d.Name), whatScreen) {
 		p.layout = true
@@ -168,6 +192,15 @@ func (p *parser) parseNodeList() []ast.UINode {
 //	price(Money, label: "Price")
 func (p *parser) parseNode() ast.UINode {
 	switch {
+	case p.atWord("slot") && p.peek(1).Kind == token.IDENT && isUpper(p.peek(1).Text):
+		// slot Actions: a template's slot, or a screen's lines for one.
+		n := &ast.SlotNode{Slot: p.tok.Pos}
+		p.next()
+		n.Name = p.parseIdent()
+		p.expectNewline()
+		n.Children = p.parseNodeChildren()
+		n.EndPos = p.prevEnd
+		return n
 	case p.atWord("on") && p.peek(1).Kind == token.IDENT:
 		from := p.tok.Pos
 		p.oldSyntax("on event Screen", "the property onEvent: Screen of the node")
@@ -599,4 +632,52 @@ func (p *parser) parseTextKey() *ast.TextKey {
 		}
 	}
 	return k
+}
+
+// parsePattern reads pattern Name(params) or template Name(params) and its
+// layout (compiler plan 0060).
+func (p *parser) parsePattern(doc *ast.CommentGroup) *ast.PatternDecl {
+	d := &ast.PatternDecl{Doc: doc, Keyword: p.tok.Pos, Template: p.tok.Text == "template"}
+	p.next()
+	d.Name = p.parseIdent()
+	if p.at(token.LPAREN) {
+		d.Params = p.parsePatternParams()
+	}
+	p.expectNewline()
+	if p.openBody(headerRange(d.Keyword, d.Name), whatPattern) {
+		p.layout = true
+		d.Nodes = p.parseNodeList()
+		p.layout = false
+		p.expectDedent()
+	}
+	d.EndPos = p.prevEnd
+	return d
+}
+
+// parsePatternParams reads (name kind, …): a kind is query, command,
+// screen, field, text or value, kept as the parameter's type name.
+func (p *parser) parsePatternParams() *ast.ParamList {
+	l := &ast.ParamList{Lparen: p.tok.Pos}
+	p.next()
+	for !p.at(token.RPAREN) && !p.atLineEnd() {
+		par := &ast.Param{Name: p.parseIdent()}
+		kind := &ast.Ident{NamePos: p.tok.Pos, Name: p.tok.Text}
+		if p.at(token.IDENT) || p.at(token.QUERY) || p.at(token.COMMAND) || p.at(token.SCREEN) || p.at(token.VALUE) {
+			p.next()
+		} else {
+			p.errorExpected("a parameter kind: query, command, screen, field, text or value")
+		}
+		if p.at(token.QUESTION) {
+			kind.Name += "?" // optional: what uses it goes when it is not given
+			p.next()
+		}
+		par.Type = &ast.NamedType{Path: []*ast.Ident{kind}}
+		l.List = append(l.List, par)
+		if !p.at(token.COMMA) {
+			break
+		}
+		p.next()
+	}
+	l.Rparen = p.expectClose(token.RPAREN)
+	return l
 }

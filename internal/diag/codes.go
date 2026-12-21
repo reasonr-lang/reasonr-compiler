@@ -306,6 +306,15 @@ var (
 	E0716 = errorSpec("E0716",
 		"invalid primitive parameter",
 		"%s")
+	E0717 = errorSpec("E0717",
+		"a pattern's or a template's use",
+		"%s")
+	E0718 = errorSpec("E0718",
+		"a pattern that uses itself",
+		"%s")
+	E0719 = errorSpec("E0719",
+		"a slot",
+		"%s")
 )
 
 // E08xx — tests.
@@ -386,6 +395,9 @@ var (
 	W1304 = warningSpec("W1304",
 		"the runtime's texts are missing in a language",
 		"the runtime has no texts in %s: %d of its %d texts are missing; give them in texts %s (reasonr texts export --lang %s)")
+	W1305 = warningSpec("W1305",
+		"an unused pattern or template",
+		"%s")
 )
 
 // E06xx — access.

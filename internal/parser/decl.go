@@ -43,6 +43,10 @@ func (p *parser) parseDecl() ast.Decl {
 	case token.TEST:
 		return p.parseTest(doc, anns)
 	}
+	if (p.atWord("pattern") || p.atWord("template")) && p.peek(1).Kind == token.IDENT && isUpper(p.peek(1).Text) {
+		anns.done()
+		return p.parsePattern(doc)
+	}
 	if p.atWord("demo") && p.peek(1).Kind == token.STRING {
 		return p.parseDemo(doc, anns)
 	}

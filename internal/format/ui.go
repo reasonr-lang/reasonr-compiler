@@ -88,6 +88,33 @@ func (p *printer) screen(d *ast.ScreenDecl) doc {
 		head = cat(head, p.params(d.Params))
 		end = d.Params.End()
 	}
+	if t := d.Template; t != nil {
+		// screen Rides = ListPage(Ride.Board, card: RidePage) (plan 0060)
+		var first doc
+		if t.Binding != nil {
+			first = p.binding(t.Binding)
+		}
+		head = cat(head, text(" = "), p.ident(t.Name), p.props(first, t.Args, t.Label, t.Cond, t.Children))
+		end = headerEnd(t.Name, t.Rparen)
+	}
+	return cat(head, p.trailing(end), p.nodes(d.Nodes))
+}
+
+// pattern prints a pattern or a page template (plan 0060): its parameters
+// with their kinds, then its lines.
+func (p *printer) pattern(d *ast.PatternDecl) doc {
+	kw := "pattern "
+	if d.Template {
+		kw = "template "
+	}
+	head := cat(text(kw), p.ident(d.Name))
+	end := d.Name.End()
+	if d.Params != nil {
+		head = cat(head, list(p, "(", d.Params.Lparen, d.Params.List, d.Params.Rparen, ")", func(prm *ast.Param) doc {
+			return cat(p.ident(prm.Name), text(" "), p.typ(prm.Type))
+		}))
+		end = d.Params.End()
+	}
 	return cat(head, p.trailing(end), p.nodes(d.Nodes))
 }
 
@@ -185,6 +212,8 @@ func (p *printer) node(n ast.UINode) doc {
 		}
 		d := cat(p.ident(n.Name), p.props(first, nil, n.Label, n.Cond, n.Children))
 		return cat(d, p.trailing(headerEnd(n.Name, n.Rparen)), p.nodes(n.Children))
+	case *ast.SlotNode:
+		return cat(text("slot "), p.ident(n.Name), p.trailing(n.Name.End()), p.nodes(n.Children))
 	}
 	panic("format: unexpected layout line")
 }

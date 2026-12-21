@@ -298,7 +298,18 @@ func walkChildren(v Visitor, node Node) {
 		if n.Title != nil && n.Title.Pos() > n.Screen {
 			walkLit(v, n.Title)
 		}
+		if n.Template != nil {
+			Walk(v, n.Template)
+		}
 		walkNodes(v, n.Nodes)
+	case *PatternDecl:
+		walkDoc(v, n.Doc)
+		walkIdent(v, n.Name)
+		walkParams(v, n.Params)
+		walkNodes(v, n.Nodes)
+	case *SlotNode:
+		walkIdent(v, n.Name)
+		walkNodes(v, n.Children)
 	case *DefaultDecl:
 		walkDoc(v, n.Doc)
 		walkType(v, n.Type)

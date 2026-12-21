@@ -1,0 +1,20 @@
+## A list to search that opens a card
+pattern SearchList(find query, open screen?)  # the kinds
+  Section
+    Table(find, onOpen: open)
+      Columns
+        name
+      slot RowActions
+
+template ListPage(rows query, card screen)
+  Table(rows, onOpen: card)
+    slot Columns
+
+screen Riders
+  SearchList(Rider.Find, open: RiderPage)
+    slot RowActions
+      Confirm(Rider.Remove)
+
+screen Others = ListPage(Rider.Find, card: RiderPage)  # a template's screen
+  slot Columns
+    name

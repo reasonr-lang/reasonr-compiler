@@ -39,6 +39,11 @@ func (s *server) hover(params json.RawMessage) (any, *rpcError) {
 		rng := lspRange(src, at)
 		return hover{Contents: markupContent{Kind: "markdown", Value: text}, Range: &rng}, nil
 	}
+	// The name of a pattern or a template where it is used: its lines (plan 0060).
+	if text, at := patternAt(ref, filePos(src, p.Position)); text != "" {
+		rng := lspRange(src, at)
+		return hover{Contents: markupContent{Kind: "markdown", Value: text}, Range: &rng}, nil
+	}
 	r := newResolver(ref.model)
 	id, t := r.at(ref.file.AST, filePos(src, p.Position))
 	if t == nil {
@@ -299,4 +304,55 @@ func scenarioAt(ref *fileRef, pos source.Pos, onName bool) (string, source.Range
 		}
 	}
 	return "", source.Range{}
+}
+
+// patternAt is the declaration in Markdown of the pattern or template whose
+// use's name is at pos, and that name's range; "" — none there.
+func patternAt(ref *fileRef, pos source.Pos) (string, source.Range) {
+	if ref.model == nil || ref.model.Program == nil {
+		return "", source.Range{}
+	}
+	var name *ast.Ident
+	ast.Inspect(ref.file.AST, func(n ast.Node) bool {
+		if n == nil || name != nil {
+			return false
+		}
+		if pos < n.Pos() || pos > n.End() {
+			_, file := n.(*ast.File)
+			return file
+		}
+		switch n := n.(type) {
+		case *ast.PrimNode:
+			if n.Name.Pos() <= pos && pos <= n.Name.End() {
+				name = n.Name
+			}
+		case *ast.ScreenDecl:
+			if t := n.Template; t != nil && t.Name.Pos() <= pos && pos <= t.Name.End() {
+				name = t.Name
+			}
+		}
+		return true
+	})
+	if name == nil {
+		return "", source.Range{}
+	}
+	var decl *ast.PatternDecl
+	for _, pd := range ref.model.Program.Patterns {
+		if pd.Name.Name == name.Name {
+			decl = pd
+		}
+	}
+	for _, d := range ref.model.Program.Std {
+		if pd, ok := d.(*ast.PatternDecl); ok && decl == nil && pd.Name.Name == name.Name {
+			decl = pd
+		}
+	}
+	if decl == nil {
+		return "", source.Range{}
+	}
+	text := "```reasonr\n" + ref.model.Source(source.Range{Start: decl.Keyword, End: decl.EndPos}) + "\n```"
+	if doc := decl.Doc.Text(); doc != "" {
+		text += "\n\n---\n\n" + doc
+	}
+	return text, source.Range{Start: name.Pos(), End: name.End()}
 }

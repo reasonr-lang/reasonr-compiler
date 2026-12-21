@@ -54,6 +54,8 @@ func (p *printer) decl(d ast.Decl) doc {
 		return p.app(d)
 	case *ast.ScreenDecl:
 		return p.screen(d)
+	case *ast.PatternDecl:
+		return p.pattern(d)
 	case *ast.DefaultDecl:
 		return p.defaultDecl(d)
 	case *ast.PrimitiveDecl:
@@ -594,9 +596,12 @@ func (p *printer) machineMap(m *ast.MapLit, inline bool) doc {
 		}
 		return cat(text("["), parts, text("]"))
 	}
-	var lines concat
+	// One state a line, the comments among them where they stand.
+	first := p.trailing(m.Lbrack + 1)
+	l := &lines{p: p, list: true}
 	for _, e := range m.Entries {
-		lines = append(lines, hardline, p.expr(e.Key), text(": "), p.machineValue(e.Value), text(","))
+		l.add(e.Pos(), e.End(), func() doc { return cat(p.expr(e.Key), text(": "), p.machineValue(e.Value), text(",")) })
 	}
-	return cat(text("["), indent(lines), hardline, text("]"))
+	l.comments(m.Rbrack)
+	return cat(text("["), first, l.listDoc(), hardline, text("]"))
 }

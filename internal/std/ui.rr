@@ -405,3 +405,36 @@ default(Permission, TextInput)
 default(Scope, TextInput)
 default(set<Permission>, PermissionTree)
 default(set<Scope>, ScopeInput)
+
+# Page templates (compiler plan 0060): a whole screen made by one,
+# screen Riders = ListPage(Rider.Find, card: RiderPage), its slots filled
+# by the screen's lines (slot Columns).
+
+## A list: an action bar, a table of a query's rows with their filters,
+## columns and row actions; a click opens the row's card
+template ListPage(rows query, card screen?)
+  Toolbar
+    slot Toolbar
+  Table(rows, onOpen: card)
+    Filters
+      slot Filters
+    Columns
+      slot Columns
+    RowActions
+      slot RowActions
+
+## A card: a record's fields and actions, and what follows below it (its
+## history, its related lists)
+template CardPage(data query)
+  Card(data, live: true)
+    slot Fields
+    Actions
+      slot Actions
+  slot Below
+
+## A dashboard: a row of figures over the charts
+template Dashboard
+  Row
+    slot Tiles
+  Stack
+    slot Charts

@@ -58,8 +58,38 @@ type ScreenDecl struct {
 	Name   *Ident
 	Params *ParamList // or nil
 	Title  *BasicLit  // or nil
-	Nodes  []UINode
-	EndPos source.Pos
+	// Template is the page template the screen is made by (compiler plan
+	// 0060): screen Rides = ListPage(Ride.Board, card: RidePage); its Nodes
+	// are then the slots it fills (SlotNode). nil — the screen's own layout.
+	Template *PrimNode
+	Nodes    []UINode
+	EndPos   source.Pos
+}
+
+// PatternDecl is a pattern or a page template (compiler plan 0060): a named
+// layout with parameters, expanded where it is used — a pattern as a
+// layout line, a template as a whole screen with slots.
+//
+//	pattern SearchList(find query, open screen)
+//	  Section
+//	    Table(find, onOpen: open)
+type PatternDecl struct {
+	Doc      *CommentGroup
+	Keyword  source.Pos
+	Template bool // template, else pattern
+	Name     *Ident
+	Params   *ParamList // or nil; each parameter's type is its kind: query, command, screen, field, text or value
+	Nodes    []UINode
+	EndPos   source.Pos
+}
+
+// SlotNode is a template's slot (slot Actions) with the lines it has by
+// default, or a screen's lines for a slot of its template.
+type SlotNode struct {
+	Slot     source.Pos
+	Name     *Ident
+	Children []UINode
+	EndPos   source.Pos
 }
 
 // UINode is a layout line: a primitive, a part or a screen (PrimNode), a
@@ -195,6 +225,12 @@ func (b *Binding) End() source.Pos {
 func (*AppDecl) declNode()     {}
 func (*DefaultDecl) declNode() {}
 func (*ScreenDecl) declNode()  {}
+func (*PatternDecl) declNode() {}
+
+func (d *PatternDecl) Pos() source.Pos { return d.Keyword }
+func (d *PatternDecl) End() source.Pos { return d.EndPos }
+func (n *SlotNode) Pos() source.Pos    { return n.Slot }
+func (n *SlotNode) End() source.Pos    { return n.EndPos }
 
 func (*LanguageItem) appItemNode()  {}
 func (*PlatformsItem) appItemNode() {}
@@ -208,3 +244,4 @@ func (*PrimNode) uiNode()  {}
 func (*FieldNode) uiNode() {}
 func (*OnNode) uiNode()    {}
 func (*BadNode) uiNode()   {}
+func (*SlotNode) uiNode()  {}
