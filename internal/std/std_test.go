@@ -5,9 +5,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/format"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/std"
+	"github.com/reasonr-lang/reasonr-compiler/internal/format"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/std"
 )
 
 // TestFormatted: the catalog and the role traits parse without errors and

@@ -3,7 +3,7 @@ package bytecode
 import (
 	"fmt"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // An aggregate search (plan 0047) is the built-in agg, its template the

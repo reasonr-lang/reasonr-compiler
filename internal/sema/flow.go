@@ -2,11 +2,11 @@ package sema
 
 import (
 	"fmt"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/token"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
 // facts are the narrowed types of expressions: expression key → type

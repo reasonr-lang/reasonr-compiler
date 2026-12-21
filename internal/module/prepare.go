@@ -1,9 +1,9 @@
 package module
 
 import (
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 // PreparedParam is the parameter that carries a command's prepared values.

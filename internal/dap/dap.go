@@ -17,7 +17,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/tycheg/reasonr-compiler/internal/runtime/vm"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/vm"
 )
 
 // Launch runs what the person debugs, with the launch request's arguments,

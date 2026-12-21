@@ -6,8 +6,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
 )
 
 // FuzzExec (plan, stage 8): the bytecode of the examples with randomly

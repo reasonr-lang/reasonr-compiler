@@ -9,9 +9,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
 )
 
 // builtin is a built-in function of the standard library (RFC §8.3).

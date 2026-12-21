@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
 )
 
 // Eval evaluates layout expression name, a ui function

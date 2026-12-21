@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/tycheg/reasonr-compiler/internal/lsp"
+	"github.com/reasonr-lang/reasonr-compiler/internal/lsp"
 )
 
 // stdin is the input of the LSP server; tests replace it.

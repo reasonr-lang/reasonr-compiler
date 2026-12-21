@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/record"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/record"
 )
 
 // Writer receives a value in walk order. A record, a page and a page

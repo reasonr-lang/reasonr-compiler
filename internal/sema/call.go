@@ -4,11 +4,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/module"
-	"github.com/tycheg/reasonr-compiler/internal/parser"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
+	"github.com/reasonr-lang/reasonr-compiler/internal/parser"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
 // Actions for E0303 "<action> is not allowed in <body kind>".

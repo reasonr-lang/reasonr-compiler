@@ -1,6 +1,6 @@
 package reasonr
 
-import "github.com/tycheg/reasonr-compiler/internal/runtime/translate"
+import "github.com/reasonr-lang/reasonr-compiler/internal/runtime/translate"
 
 // Translator carries the values of one version of a model's schema into
 // another's by name (RFC §32): an engine that changes its program while

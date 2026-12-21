@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // TestArgSubjects: the personal data subjects of the arguments of requests

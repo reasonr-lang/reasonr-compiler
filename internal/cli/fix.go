@@ -17,15 +17,15 @@ import (
 // module paths in reasonr.yaml and its integrations' go.mod and imports,
 // and the old npm packages in package.json and its sources.
 var moveRules = [][2]string{
-	{"@tycheg/reasonr-auth-web", "@reasonr/auth-web"},
-	{"@tycheg/reasonr-std-mobile", "@reasonr/std-mobile"},
-	{"@tycheg/reasonr-std-ui", "@reasonr/std-ui"},
-	{"@tycheg/reasonr-runtime", "@reasonr/runtime"},
-	{"@tycheg/reasonr-mobile", "@reasonr/mobile"},
-	{"@tycheg/reasonr-core", "@reasonr/core"},
-	{"@tycheg/reasonr-vite", "@reasonr/vite"},
-	{"github.com/tycheg/", "github.com/reasonr-lang/"},
-	{"ghcr.io/tycheg/", "ghcr.io/reasonr-lang/"},
+	{"@reasonr/auth-web", "@reasonr/auth-web"},
+	{"@reasonr/std-mobile", "@reasonr/std-mobile"},
+	{"@reasonr/std-ui", "@reasonr/std-ui"},
+	{"@reasonr/runtime", "@reasonr/runtime"},
+	{"@reasonr/mobile", "@reasonr/mobile"},
+	{"@reasonr/core", "@reasonr/core"},
+	{"@reasonr/vite", "@reasonr/vite"},
+	{"github.com/reasonr-lang/", "github.com/reasonr-lang/"},
+	{"ghcr.io/reasonr-lang/", "ghcr.io/reasonr-lang/"},
 }
 
 // moveExts are the files the move rewrites.
@@ -74,7 +74,7 @@ func fixCmd(args []string, stdout, stderr io.Writer) int {
 		if name == "go.sum" {
 			var keep []string
 			for _, l := range strings.SplitAfter(text, "\n") {
-				if !strings.HasPrefix(l, "github.com/tycheg/") {
+				if !strings.HasPrefix(l, "github.com/reasonr-lang/") {
 					keep = append(keep, l)
 				}
 			}

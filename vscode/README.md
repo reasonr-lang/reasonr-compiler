@@ -1,6 +1,6 @@
 # ReasonR for VS Code
 
-Support for the [ReasonR](https://github.com/tycheg/reasonr-compiler) business logic language (`*.rr` files).
+Support for the [ReasonR](https://github.com/reasonr-lang/reasonr-compiler) business logic language (`*.rr` files).
 
 - **Highlighting**: the TextMate grammar works without the server too; with the server, semantic highlighting is added: fields, parameters, events, errors, notifications, public and private commands, sensitive data.
 - **The Markdown preview**: ```` ```rr ```` blocks are highlighted with the same grammar, in the preview theme's colors; annotations (`@title`, `@sensitive`) have a color of their own, apart from the keywords.
@@ -18,7 +18,7 @@ Support for the [ReasonR](https://github.com/tycheg/reasonr-compiler) business l
 1. Build the compiler and put it on `PATH`:
 
    ```
-   go install github.com/tycheg/reasonr-compiler/cmd/reasonr@latest
+   go install github.com/reasonr-lang/reasonr-compiler/cmd/reasonr@latest
    ```
 
    or set its path in the `reasonr.server.path` setting.

@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
 )
 
 // Feature flags (RFC §23.4): a flag belongs to a

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
 )
 
 // opRun is the state for calling operations directly: a taxi machine (the

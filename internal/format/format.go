@@ -13,11 +13,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/parser"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/parser"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
 )
 
 // Source parses and formats a file. If it has syntax errors, it returns the

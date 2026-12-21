@@ -1893,7 +1893,7 @@
       "ref": 4,
       "name": "Auth.User",
       "kind": "actor",
-      "module": "github.com/tycheg/reasonr-auth",
+      "module": "github.com/reasonr-lang/reasonr-auth",
       "id": "uuid",
       "fields": [
         {
@@ -3353,7 +3353,7 @@
       "ref": 9,
       "name": "Auth.Account",
       "kind": "value",
-      "module": "github.com/tycheg/reasonr-auth",
+      "module": "github.com/reasonr-lang/reasonr-auth",
       "fields": [
         {
           "ref": 0,

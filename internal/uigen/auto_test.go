@@ -10,16 +10,16 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/format"
-	"github.com/tycheg/reasonr-compiler/internal/golden"
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/pipeline"
-	"github.com/tycheg/reasonr-compiler/internal/project"
-	"github.com/tycheg/reasonr-compiler/internal/rfcblocks"
-	"github.com/tycheg/reasonr-compiler/internal/sema"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/uigen"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/format"
+	"github.com/reasonr-lang/reasonr-compiler/internal/golden"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/pipeline"
+	"github.com/reasonr-lang/reasonr-compiler/internal/project"
+	"github.com/reasonr-lang/reasonr-compiler/internal/rfcblocks"
+	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/uigen"
 )
 
 // autoApps are the taxi apps whose UI the automatic UI builds.

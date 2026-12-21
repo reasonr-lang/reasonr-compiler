@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Basis** | [RFC-0001](https://github.com/tycheg/reasonr-docs/blob/main/06-specification/rfc/README.md), stages 1 and 2 of the implementation plan (§38) |
+| **Basis** | [RFC-0001](https://github.com/reasonr-lang/reasonr-docs/blob/main/06-specification/rfc/README.md), stages 1 and 2 of the implementation plan (§38) |
 | **Status** | Approved; the decisions of §2 are in RFC-0001 (revision 5). Done — the plan is kept as a record of the decisions and the progress |
 | **Date** | 2026-10-02 |
 | **Implementation language** | Go 1.23+ |
@@ -125,7 +125,7 @@ The types of the "interpreter ↔ engine" boundary (RFC §30: `Value`, `Record`,
 ## 4. Repository layout
 
 ```
-go.mod                         module github.com/tycheg/reasonr
+go.mod                         module github.com/reasonr-lang/reasonr
 reasonr/                       shared boundary types (RFC §30): Value, Record, Schema, UoW, Env
 compiler/
   source/                      FileSet, positions, line tables

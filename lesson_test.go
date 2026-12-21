@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	reasonr "github.com/tycheg/reasonr-compiler"
+	reasonr "github.com/reasonr-lang/reasonr-compiler"
 )
 
 // stepper records the place of each step a test runs (reasonr.StepOf).

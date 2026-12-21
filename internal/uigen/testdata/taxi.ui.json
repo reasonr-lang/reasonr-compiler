@@ -501,7 +501,7 @@
         "Auth.User"
       ],
       "me": "Auth.User",
-      "module": "github.com/tycheg/reasonr-auth",
+      "module": "github.com/reasonr-lang/reasonr-auth",
       "nodes": [
         {
           "id": 1,

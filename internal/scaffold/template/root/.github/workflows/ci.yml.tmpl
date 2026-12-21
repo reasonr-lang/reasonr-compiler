@@ -8,7 +8,7 @@ on:
 
 jobs:
   model:
-    uses: tycheg/reasonr-deploy/.github/workflows/model.yml@[[.Version]]
+    uses: reasonr-lang/reasonr-deploy/.github/workflows/model.yml@[[.Version]]
     with:
       deploy-ref: [[.Version]]
       go: "[[.Go]]"
@@ -48,7 +48,7 @@ jobs:
         run: make check
 
   platform:
-    uses: tycheg/reasonr-deploy/.github/workflows/platform.yml@[[.Version]]
+    uses: reasonr-lang/reasonr-deploy/.github/workflows/platform.yml@[[.Version]]
     with:
       deploy-ref: [[.Version]]
       go: "[[.Go]]"

@@ -1,6 +1,6 @@
 package sema
 
-import "github.com/tycheg/reasonr-compiler/internal/types"
+import "github.com/reasonr-lang/reasonr-compiler/internal/types"
 
 // identical reports whether the types are the same.
 func identical(a, b types.Type) bool {

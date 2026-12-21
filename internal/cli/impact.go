@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/module"
-	"github.com/tycheg/reasonr-compiler/internal/pipeline"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
+	"github.com/reasonr-lang/reasonr-compiler/internal/pipeline"
 )
 
 // impactCmd is reasonr impact [--base ref] [--format text|json]

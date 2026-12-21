@@ -2,12 +2,12 @@
 // from reasonr.yaml, their versions and directories
 // (RFC §23).
 //
-//	module: github.com/tycheg/reasonr-auth   # a module has its path
+//	module: github.com/reasonr-lang/reasonr-auth   # a module has its path
 //	src: src
 //	requires:
-//	  github.com/tycheg/reasonr-auth: v0.1.0
+//	  github.com/reasonr-lang/reasonr-auth: v0.1.0
 //	replace:                                          # local development
-//	  github.com/tycheg/reasonr-auth: ../reasonr-auth
+//	  github.com/reasonr-lang/reasonr-auth: ../reasonr-auth
 //
 // A module is a directory with reasonr.yaml (the module key) and sources
 // src in project parts: the bounded contexts of its systems, apps,

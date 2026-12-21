@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/agg"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/agg"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
 )
 
 // aggEnv is the memory env with analytics rows (plan 0047).

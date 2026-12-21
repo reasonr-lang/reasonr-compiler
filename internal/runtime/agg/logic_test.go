@@ -3,7 +3,7 @@ package agg
 import (
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // TestNoneInAndOr: && and || are three-valued, as a store's SQL: a

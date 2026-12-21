@@ -7,7 +7,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tycheg/reasonr-compiler",
+    "url": "https://github.com/reasonr-lang/reasonr-compiler",
     "directory": "vscode"
   },
   "engines": {

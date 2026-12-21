@@ -6,11 +6,11 @@
 stages: [test, deploy]
 
 include:
-  - remote: https://raw.githubusercontent.com/tycheg/reasonr-deploy/[[.Version]]/templates/model.yml
+  - remote: https://raw.githubusercontent.com/reasonr-lang/reasonr-deploy/[[.Version]]/templates/model.yml
     inputs:
       deploy-ref: [[.Version]]
       image: golang:[[.Go]]
-  - remote: https://raw.githubusercontent.com/tycheg/reasonr-deploy/[[.Version]]/templates/promote.yml
+  - remote: https://raw.githubusercontent.com/reasonr-lang/reasonr-deploy/[[.Version]]/templates/promote.yml
     inputs:
       deploy-ref: [[.Version]]
       image: golang:[[.Go]]

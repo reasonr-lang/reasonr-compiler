@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // text appends to a string started with StringStart the text of a value, as

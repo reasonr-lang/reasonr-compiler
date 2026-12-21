@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/tycheg/reasonr-compiler/internal/agentdocs"
+	"github.com/reasonr-lang/reasonr-compiler/internal/agentdocs"
 )
 
 // docsCmd is reasonr docs: the pack for agents of this version (plan 0039).

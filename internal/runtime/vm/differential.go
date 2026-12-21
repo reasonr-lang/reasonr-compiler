@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // The differential runner (compiler plan 0055, G1): with Differential

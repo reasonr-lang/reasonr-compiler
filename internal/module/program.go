@@ -2,17 +2,17 @@ package module
 
 import (
 	"fmt"
-	"github.com/tycheg/reasonr-compiler/internal/apicontract"
+	"github.com/reasonr-lang/reasonr-compiler/internal/apicontract"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 // Program is an effective model: the base one or the base with an

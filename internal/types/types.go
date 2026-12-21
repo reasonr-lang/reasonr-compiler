@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
 )
 
 // Type is the type of a value.

@@ -7,8 +7,8 @@ import (
 	"math/big"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
 )
 
 // Value is a constant: bool, *big.Rat (a number), string, Enum, None,

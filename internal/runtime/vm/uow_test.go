@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/golden"
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/golden"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // dump prints a command result: errors or a unit of work with schema names.

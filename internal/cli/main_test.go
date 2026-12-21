@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/rfcblocks"
+	"github.com/reasonr-lang/reasonr-compiler/internal/rfcblocks"
 )
 
 func TestCheckExamples(t *testing.T) {
@@ -375,11 +375,11 @@ func TestMCPDev(t *testing.T) {
 func TestFixMoveOwner(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
-		"reasonr.yaml":             "requires:\n  github.com/tycheg/reasonr-auth: v0.7.11\n",
-		"integrations/go.mod":      "module example.com/x\n\nrequire github.com/tycheg/reasonr-engine v0.7.11\n",
-		"integrations/go.sum":      "github.com/tycheg/reasonr-engine v0.7.11 h1:x\ngithub.com/other/y v1 h1:y\n",
-		"ui/web/package.json":      `{"dependencies": {"@tycheg/reasonr-std-ui": "0.7.11", "@tycheg/reasonr-core": "0.7.11"}}`,
-		"ui/web/node_modules/x.js": `import "@tycheg/reasonr-core"`,
+		"reasonr.yaml":             "requires:\n  github.com/reasonr-lang/reasonr-auth: v0.7.11\n",
+		"integrations/go.mod":      "module example.com/x\n\nrequire github.com/reasonr-lang/reasonr-engine v0.7.11\n",
+		"integrations/go.sum":      "github.com/reasonr-lang/reasonr-engine v0.7.11 h1:x\ngithub.com/other/y v1 h1:y\n",
+		"ui/web/package.json":      `{"dependencies": {"@reasonr/std-ui": "0.7.11", "@reasonr/core": "0.7.11"}}`,
+		"ui/web/node_modules/x.js": `import "@reasonr/core"`,
 	}
 	for k, v := range files {
 		os.MkdirAll(filepath.Dir(filepath.Join(dir, k)), 0o755)

@@ -1,6 +1,6 @@
 package reasonr
 
-import "github.com/tycheg/reasonr-compiler/internal/training"
+import "github.com/reasonr-lang/reasonr-compiler/internal/training"
 
 // Question is a question of a knowledge check, made from the model
 // (compiler plan 0045, T2): its text, the choices, the right one and where

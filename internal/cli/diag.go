@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
 )
 
 // diagCmd is reasonr diag explain CODE… and reasonr diag list.

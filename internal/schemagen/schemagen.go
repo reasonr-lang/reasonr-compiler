@@ -5,8 +5,8 @@ package schemagen
 
 import (
 	"crypto/sha256"
-	"github.com/tycheg/reasonr-compiler/internal/apicontract"
-	"github.com/tycheg/reasonr-compiler/internal/ir"
+	"github.com/reasonr-lang/reasonr-compiler/internal/apicontract"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ir"
 	"slices"
 	"sort"
 	"strconv"
@@ -15,13 +15,13 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/module"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
-	"github.com/tycheg/reasonr-compiler/internal/sema"
-	"github.com/tycheg/reasonr-compiler/internal/token"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
 // Generate builds the model schema. Types are ordered by kind, then by

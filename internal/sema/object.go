@@ -1,8 +1,8 @@
 package sema
 
 import (
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
 // ObjKind is what a name in an expression turned out to be.

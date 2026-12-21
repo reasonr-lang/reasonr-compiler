@@ -14,13 +14,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/apicontract"
-	"github.com/tycheg/reasonr-compiler/internal/apidoc"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/module"
-	"github.com/tycheg/reasonr-compiler/internal/pipeline"
-	"github.com/tycheg/reasonr-compiler/internal/schemagen"
+	"github.com/reasonr-lang/reasonr-compiler/internal/apicontract"
+	"github.com/reasonr-lang/reasonr-compiler/internal/apidoc"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
+	"github.com/reasonr-lang/reasonr-compiler/internal/pipeline"
+	"github.com/reasonr-lang/reasonr-compiler/internal/schemagen"
 )
 
 // External API governance (RFC §31.3.1): the contract api/contract.json

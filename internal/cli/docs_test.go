@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/agentdocs"
+	"github.com/reasonr-lang/reasonr-compiler/internal/agentdocs"
 )
 
 func TestDocsIndexAndTopics(t *testing.T) {

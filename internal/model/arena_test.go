@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
 )
 
 func TestScalars(t *testing.T) {

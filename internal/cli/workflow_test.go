@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	modules "github.com/tycheg/reasonr-compiler/internal/project"
+	modules "github.com/reasonr-lang/reasonr-compiler/internal/project"
 )
 
 // TestProjectWorkflow: a model project the way its team works on it in its
@@ -76,7 +76,7 @@ func TestProjectWorkflow(t *testing.T) {
 	}
 	engine := script(t, tmp, "engine", `echo "$@"`)
 	if err := os.WriteFile(filepath.Join(proj, projectFile), []byte("src: src\nplatform:\n  command: "+engine+
-		"\nrequires:\n  github.com/tycheg/reasonr-auth: v0.1.0\n"), 0o644); err != nil {
+		"\nrequires:\n  github.com/reasonr-lang/reasonr-auth: v0.1.0\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	wd, _ := os.Getwd()
@@ -102,7 +102,7 @@ func TestProjectWorkflow(t *testing.T) {
 		t.Fatalf("check before download: code %d\n%s", code, out)
 	}
 	must(reasonr("mod", "download"))
-	if lock, _ := os.ReadFile(filepath.Join(proj, "reasonr.lock")); !strings.Contains(string(lock), "github.com/tycheg/reasonr-auth v0.1.0 h1:") {
+	if lock, _ := os.ReadFile(filepath.Join(proj, "reasonr.lock")); !strings.Contains(string(lock), "github.com/reasonr-lang/reasonr-auth v0.1.0 h1:") {
 		t.Fatalf("reasonr.lock:\n%s", lock)
 	}
 	must(reasonr("mod", "verify"))

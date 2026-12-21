@@ -1,6 +1,6 @@
 package ast
 
-import "github.com/tycheg/reasonr-compiler/internal/source"
+import "github.com/reasonr-lang/reasonr-compiler/internal/source"
 
 // AppDecl is an app (RFC §22.2): app(access) Name "Title" [auto], followed
 // by language, platforms, default and the root layout (usually a menu).

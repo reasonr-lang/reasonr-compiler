@@ -57,7 +57,7 @@ The pilot repositories start as the taxi example split by access (§2.2, proposa
 ### 2.2 Proposed
 
 1. **Restructure here, then copy.** All structural changes (§5) are done in this repository on branches, one `make check` over everything validates each step, and cross-references are fixed in one place. The copy into a new repository (§6) is verbatim: a directory tree at a tagged commit, no edits. The alternative — restructuring while copying — validates nothing until every repository builds against published versions of the others.
-2. **Module paths** change in this repository before the copy (§5, R8): `github.com/tycheg/reasonr/compiler` → `github.com/tycheg/reasonr-compiler`, and so on (§3). Until the repositories exist, `go.work` replaces resolve them locally.
+2. **Module paths** change in this repository before the copy (§5, R8): `github.com/reasonr-lang/reasonr/compiler` → `github.com/reasonr-lang/reasonr-compiler`, and so on (§3). Until the repositories exist, `go.work` replaces resolve them locally.
 3. **Plans.** Completed plans with their `*-progress.md` files are carried as a record of the decisions and the progress, placed by subject like the active ones. Active plans are carried with their open part — 0007 (S8), 0011 (B6), 0015 (S3, S4), 0017 (L3, L4), 0018 (W3) — and this plan. Carried plans keep their numbers so references stay valid; new plans in each repository take the next free number. Decisions of completed plans that are still normative are already in the RFC and READMEs; comments cite the RFC or README section, not a plan.
 4. **RFC** is split into chapter files (5299 lines; the limit is 1000 per file). Example sync (`docs/`, `go test . -update`) keeps working over chapters.
 5. **Versions** start at `v0.1.0` in every repository. Tags, npm publishing, repository creation and archiving are outward actions: only on the author's command.
@@ -70,15 +70,15 @@ The pilot repositories start as the taxi example split by access (§2.2, proposa
 
 | Repository | Go modules | npm | Requires |
 |---|---|---|---|
-| `reasonr-compiler` | `github.com/tycheg/reasonr-compiler`, `…/docs` | `reasonr` VS Code extension (not published) | — (example models: `reasonr-auth` model) |
-| `reasonr-engine` | `github.com/tycheg/reasonr-engine` (core), `…/port` (the contract of plugins) | — | core: compiler, port; port: — |
-| `reasonr-stateless` | `github.com/tycheg/reasonr-stateless` | — | engine (`kind`), port, compiler |
-| `reasonr-postgres` | `github.com/tycheg/reasonr-postgres` | — | port (`port`, `port/registry`; tests: `port/porttest`) |
-| `reasonr-mongodb` | `github.com/tycheg/reasonr-mongodb` | — | the same |
-| `reasonr-kafka` | `github.com/tycheg/reasonr-kafka` | — | the same |
-| `reasonr-vault` | `github.com/tycheg/reasonr-vault` | — | the same |
-| `reasonr-web` | `github.com/tycheg/reasonr-web/bundle`, `…/driver` | `@tycheg/reasonr-runtime`, `-std-ui`, `-vite` (§8.3) | bundle: port; driver: engine (`kind`), port, compiler (UI program and test step types) |
-| `reasonr-dist` | `github.com/tycheg/reasonr-dist` | — | everything; nothing requires it |
+| `reasonr-compiler` | `github.com/reasonr-lang/reasonr-compiler`, `…/docs` | `reasonr` VS Code extension (not published) | — (example models: `reasonr-auth` model) |
+| `reasonr-engine` | `github.com/reasonr-lang/reasonr-engine` (core), `…/port` (the contract of plugins) | — | core: compiler, port; port: — |
+| `reasonr-stateless` | `github.com/reasonr-lang/reasonr-stateless` | — | engine (`kind`), port, compiler |
+| `reasonr-postgres` | `github.com/reasonr-lang/reasonr-postgres` | — | port (`port`, `port/registry`; tests: `port/porttest`) |
+| `reasonr-mongodb` | `github.com/reasonr-lang/reasonr-mongodb` | — | the same |
+| `reasonr-kafka` | `github.com/reasonr-lang/reasonr-kafka` | — | the same |
+| `reasonr-vault` | `github.com/reasonr-lang/reasonr-vault` | — | the same |
+| `reasonr-web` | `github.com/reasonr-lang/reasonr-web/bundle`, `…/driver` | `@reasonr/runtime`, `-std-ui`, `-vite` (§8.3) | bundle: port; driver: engine (`kind`), port, compiler (UI program and test step types) |
+| `reasonr-dist` | `github.com/reasonr-lang/reasonr-dist` | — | everything; nothing requires it |
 | `reasonr-auth` | — | — | — (a ReasonR module only) |
 | `pilot-model` | — | — | `reasonr-auth` model |
 | `pilot-integrations` | own services | — | model version (contract) |
@@ -127,7 +127,7 @@ Release order: compiler → port (`port/v0.1.0`) → engine core → stateless, 
 - the server is core and imports no engine kind and no adapter;
 - an engine kind registers itself through the registry the way adapters do: the kind (`engine:`) and its subcommands;
 - the web bundle registers itself too; without a registered bundle the server serves the API and the UI program only;
-- `reasonr-dist` is the distribution: a manifest of the core, the official plugins and the web bundle, and `cmd/reasonrd` generated from it — what `go install github.com/tycheg/reasonr-dist/cmd/reasonrd@v0.1.0` gives (plan 0022);
+- `reasonr-dist` is the distribution: a manifest of the core, the official plugins and the web bundle, and `cmd/reasonrd` generated from it — what `go install github.com/reasonr-lang/reasonr-dist/cmd/reasonrd@v0.1.0` gives (plan 0022);
 - a platform (the pilot) builds its own binary from a manifest of the plugins it needs with `reasonr-build` or the `reasonr-builder` image.
 
 ### 4.3 Documentation
@@ -190,7 +190,7 @@ Then:
 
 1. **Bank example** `platform` and `integrations` are not carried (proposal 2.2.8).
 2. **Visibility** (revised 2026-11-27 and 2026-11-28): the framework and the pilot repositories (§1) are open source. A private repository of plugins needs `GOPRIVATE` and git credentials for `go` and `reasonr mod download`, and its CI a token with read access to the repositories it requires. Plugins of other repositories, open or private, are linked by a manifest of their own (`reasonr-build`, §4.2); the open-source repositories do not name the private ones.
-3. **npm** (revised 2026-11-28): the public registry npmjs.com under the scope `@tycheg` (`@tycheg/reasonr-runtime`, `@tycheg/reasonr-std-ui`, `@tycheg/reasonr-vite`), installed without a token; renamed with the organization. The GitHub Packages registry asks for a token even to install a public package.
+3. **npm** (revised 2026-11-28): the public registry npmjs.com under the scope `@tycheg` (`@reasonr/runtime`, `@reasonr/std-ui`, `@reasonr/vite`), installed without a token; renamed with the organization. The GitHub Packages registry asks for a token even to install a public package.
 4. **Names**: `reasonr-compiler`; `pilot-*` until the pilot has a product name.
 5. **Access**: per collaborator and per repository on the personal account.
 
@@ -212,7 +212,7 @@ Deviations from §4–§5:
 Found on the way, failing on `main` before the split as well; fixed on their own branches ( `fix-kafka-up`, `fix-kafka-tests`, `fix-runtime-tests`, `fix-flaky-timeouts`):
 
 1. `TestKafkaBus` and `TestIntegrationsContract` with `REASONR_TEST_KAFKA` expect topics named by short type names (`event.Order`); the engine names them by full names (`event.Ordering.Order`). CI sets no Kafka, so they were not run.
-2. Six tests of `@tycheg/reasonr-runtime` (`packages/runtime/test/runtime.test.tsx`) fail: `make web-check` fails, the build itself matches the committed one.
+2. Six tests of `@reasonr/runtime` (`packages/runtime/test/runtime.test.tsx`) fail: `make web-check` fails, the build itself matches the committed one.
 3. `make kafka-up` never finishes: its readiness probe runs inside the container against the advertised `localhost:19092`.
 4. Under the full `make check` load `TestDev` (10 s watcher deadline) and one step of the web driver test (10 s browser timeout) failed once each and passed on rerun.
 
@@ -221,10 +221,10 @@ The fixes: Kafka gets an internal listener for its readiness probe; the Kafka te
 ### Documentation and plans (2026-11-24)
 
 1. **The RFC** is `docs/rfc/0001-reasonr-language/`: an index (`README.md`) and ten chapter files, each under 1000 lines, with the section numbers unchanged; the block loaders, the example sync and the VS Code grammar test read the chapters in name order.
-2. **Each part has its own README**: the [engine](https://github.com/tycheg/reasonr-engine/blob/main/README.md) (with its [AGENTS.md](https://github.com/tycheg/reasonr-engine/blob/main/AGENTS.md)), [postgres](https://github.com/tycheg/reasonr-postgres/blob/main/README.md), [mongodb](https://github.com/tycheg/reasonr-mongodb/blob/main/README.md), [kafka](https://github.com/tycheg/reasonr-kafka/blob/main/README.md), [web](https://github.com/tycheg/reasonr-web/blob/main/README.md); the compiler keeps the language parts of the former root ones ([README](../../README.md), [AGENTS.md](../../AGENTS.md)). The root README and AGENTS.md of this repository are short pointers to the parts.
-3. **Carried plans are placed by repository**: 0007, 0011 and 0015 in the compiler; 0015, 0017 and 0018 in [engine/docs/plans](https://github.com/tycheg/reasonr-engine/tree/main/docs/plans). Plan 0015 is in both the compiler and the engine (S3 and S4 are open in different repositories); the two copies differ only in the roadmap link. The plan 0019 progress section gives paths in the new layout.
+2. **Each part has its own README**: the [engine](https://github.com/reasonr-lang/reasonr-engine/blob/main/README.md) (with its [AGENTS.md](https://github.com/reasonr-lang/reasonr-engine/blob/main/AGENTS.md)), [postgres](https://github.com/reasonr-lang/reasonr-postgres/blob/main/README.md), [mongodb](https://github.com/reasonr-lang/reasonr-mongodb/blob/main/README.md), [kafka](https://github.com/reasonr-lang/reasonr-kafka/blob/main/README.md), [web](https://github.com/reasonr-lang/reasonr-web/blob/main/README.md); the compiler keeps the language parts of the former root ones ([README](../../README.md), [AGENTS.md](../../AGENTS.md)). The root README and AGENTS.md of this repository are short pointers to the parts.
+3. **Carried plans are placed by repository**: 0007, 0011 and 0015 in the compiler; 0015, 0017 and 0018 in [engine/docs/plans](https://github.com/reasonr-lang/reasonr-engine/tree/main/docs/plans). Plan 0015 is in both the compiler and the engine (S3 and S4 are open in different repositories); the two copies differ only in the roadmap link. The plan 0019 progress section gives paths in the new layout.
 4. **Completed plans are kept, placed by subject**: 0001, 0002, 0008–0010, 0012, 0014 in the compiler; 0003–0006, 0013, 0016 in the engine (2026-11-26; they were removed on 2026-11-24 and restored on request). Each has a note that its paths and RFC section numbers are those of the time. Comments and the carried plans cite the RFC sections; the roadmap cites both the RFC section and the plan.
-5. **Links to another part** are GitHub URLs of the new repositories (they resolve after §6); links inside a part stay relative. The pilot roadmap items (14, 17) moved to [pilot/platform/docs/roadmap.md](https://github.com/tycheg/pilot-platform/blob/main/docs/roadmap.md) and keep their numbers; the link becomes a `pilot-platform` URL in §6.
+5. **Links to another part** are GitHub URLs of the new repositories (they resolve after §6); links inside a part stay relative. The pilot roadmap items (14, 17) moved to [pilot/platform/docs/roadmap.md](https://github.com/reasonr-lang/pilot-platform/blob/main/docs/roadmap.md) and keep their numbers; the link becomes a `pilot-platform` URL in §6.
 6. **The engine copy of the constructs test model** is the compiler's (`lower/testdata/constructs`).
 7. **Stale cached test results.** The engine, engine kind, adapter and web driver tests read the example models from the compiler module, outside their own module, and `go test` reused cached results after the examples changed. `make test` runs those modules with `-count=1`.
 
@@ -238,7 +238,7 @@ Copied from `tycheg/reasonr@d105ee51` (branch `phase-c`: npm on npmjs.com, the p
 | `reasonr-compiler` | `v0.1.0`, `docs/v0.1.0` | green |
 | `reasonr-engine` | `port/v0.1.0`, `v0.1.0`, `v0.1.1`, `v0.1.2` | green |
 | `reasonr-stateless`, `reasonr-postgres`, `reasonr-mongodb`, `reasonr-kafka`, `reasonr-vault` | `v0.1.0` | green |
-| `reasonr-web` | `v0.1.0`, `bundle/v0.1.0`, `driver/v0.1.0`; npm `@tycheg/reasonr-runtime`, `-std-ui`, `-vite` 0.1.0 | green |
+| `reasonr-web` | `v0.1.0`, `bundle/v0.1.0`, `driver/v0.1.0`; npm `@reasonr/runtime`, `-std-ui`, `-vite` 0.1.0 | green |
 | `reasonr-dist` | `v0.1.0`, `v0.1.1` | see below |
 | `pilot-model`, `pilot-integrations` | `v0.1.0` | green |
 | `pilot-ui`, `pilot-platform` | `v0.1.0` | see below |

@@ -13,7 +13,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	reasonr "github.com/tycheg/reasonr-compiler"
+	reasonr "github.com/reasonr-lang/reasonr-compiler"
 )
 
 const model = `value Total

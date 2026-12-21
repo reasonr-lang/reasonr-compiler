@@ -20,7 +20,7 @@
 
 | # | Decision |
 |---|---|
-| 1 | **The compiler has one public package**, the module root (`github.com/tycheg/reasonr-compiler`, package `reasonr`): building a model (`Build` from sources, `Open` from a file built by `reasonr build -o`) and the model as an object with methods. The boundary types live in an internal package and are exported by type aliases: one package without an import cycle |
+| 1 | **The compiler has one public package**, the module root (`github.com/reasonr-lang/reasonr-compiler`, package `reasonr`): building a model (`Build` from sources, `Open` from a file built by `reasonr build -o`) and the model as an object with methods. The boundary types live in an internal package and are exported by type aliases: one package without an import cycle |
 | 2 | **The model is an object, not data.** The engine calls `Model.Execute`, `Query`, `Migrate`, `Fold`, `Scenarios`, `RunScenario`, `PerfCheck`, `Manifest`, `Screen`, `ScreenData`, `OpenAPI`, `Tools`, `Version`, `Compatible`, and `Schema.Read`/`Write` for values. The VM, the bytecode, the UI program, the API views, the syntax tree, the test index and the diagnostics types are internal; model errors come rendered (text and the JSON of AGENTS.md) |
 | 3 | **Everything that understands the language moves into the compiler.** Finding tests and scenarios (today the engine walks `ast.TestDecl`), screen descriptions (`engine/uiview`), walking a screen with its conditions (the app API), OpenAPI and MCP schemas, the API version views, the compatibility check, building programs for the conformance suites |
 | 4 | **Only the engine calls the compiler.** Engine implementations get command and query arguments encoded (a kind with a command journal stores them as they are; the kernel decodes); test drivers get steps with arguments in canonical JSON; store adapters get bytes and plain Go values (decision 5) |
@@ -57,11 +57,11 @@ Measured on 2026-11-26 by `go list` over every module (production code and tests
 
 | Package | Owner | Imported by | What |
 |---|---|---|---|
-| `github.com/tycheg/reasonr-compiler` (`reasonr`) | compiler | engine only | `Build`, `Open`, `Model` and its methods, boundary types (aliases), `Schema.Read`/`Write`/`Describe`, the callback interfaces `Env`, `Driver`, `ValueWriter`, `ValueReader` |
-| `github.com/tycheg/reasonr-engine/port` | engine | adapters, engine kinds, the web module, platforms' own adapters | Ports: stores, projections, events, timers, the effect stream, coordination, the request queue, keys, schema, bus, integration transport, authentication, KMS, hub, codec, test driver, UI bundle; the executor; the engine kind and its host |
-| `github.com/tycheg/reasonr-engine/registry` | engine | the same | `Register*` by type, the settings node, `Deps` of interfaces, CLI commands of engine kinds |
-| `github.com/tycheg/reasonr-engine/server` | engine | the `reasonrd` distribution, platforms | `Main`, `Run` |
-| `github.com/tycheg/reasonr-engine/port/porttest` | engine | tests of adapters and engine kinds | Conformance suites; a small in-memory test kind |
+| `github.com/reasonr-lang/reasonr-compiler` (`reasonr`) | compiler | engine only | `Build`, `Open`, `Model` and its methods, boundary types (aliases), `Schema.Read`/`Write`/`Describe`, the callback interfaces `Env`, `Driver`, `ValueWriter`, `ValueReader` |
+| `github.com/reasonr-lang/reasonr-engine/port` | engine | adapters, engine kinds, the web module, platforms' own adapters | Ports: stores, projections, events, timers, the effect stream, coordination, the request queue, keys, schema, bus, integration transport, authentication, KMS, hub, codec, test driver, UI bundle; the executor; the engine kind and its host |
+| `github.com/reasonr-lang/reasonr-engine/registry` | engine | the same | `Register*` by type, the settings node, `Deps` of interfaces, CLI commands of engine kinds |
+| `github.com/reasonr-lang/reasonr-engine/server` | engine | the `reasonrd` distribution, platforms | `Main`, `Run` |
+| `github.com/reasonr-lang/reasonr-engine/port/porttest` | engine | tests of adapters and engine kinds | Conformance suites; a small in-memory test kind |
 
 Formats and protocols — the language, the HTTP API, the app API, MCP, the integration contract, `engine.yaml`, the bus format, screen descriptions, `reasonr.yaml` and `reasonr.lock`, the CLI and its JSON — are the product's external surface and are documented where they are today; they are not Go contracts between our modules.
 

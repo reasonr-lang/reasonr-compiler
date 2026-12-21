@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Basis** | [Roadmap](../roadmap.md), §1; [plan 0022](0022-plugins.md) §7; the author's requirements of 2026-11-28: a closed-source engine kind or adapter is shipped as a binary and loaded by the public `reasonrd`, not linked from its source; the plugins are named by `plugins:` in `engine.yaml`; the host is an official build of `reasonrd`, its image is published to `ghcr.io/tycheg/reasonrd` from CI; every dependency is raised to its latest version (Go, Node.js, Go modules, npm packages, CI actions, service images) |
+| **Basis** | [Roadmap](../roadmap.md), §1; [plan 0022](0022-plugins.md) §7; the author's requirements of 2026-11-28: a closed-source engine kind or adapter is shipped as a binary and loaded by the public `reasonrd`, not linked from its source; the plugins are named by `plugins:` in `engine.yaml`; the host is an official build of `reasonrd`, its image is published to `ghcr.io/reasonr-lang/reasonrd` from CI; every dependency is raised to its latest version (Go, Node.js, Go modules, npm packages, CI actions, service images) |
 | **Status** | Approved 2026-11-28; [progress](0024-binary-plugins-progress.md) |
 | **Branch** | `plan-0024` |
 
@@ -37,7 +37,7 @@ The public `reasonrd` v0.1.1 of `reasonr-dist`, with a loader added to its `main
 | 4 | **The builder builds plugins for a host**: `reasonr-build -f plugin.yaml --host path/to/reasonrd -o x.so`. It reads the host's build information, writes a module that requires exactly the host's modules plus the plugin's, and rejects a plugin that raises a shared module (it names the module and who requires the newer version). It builds with the host's Go (`GOTOOLCHAIN`), `-trimpath`, tags and platform. In `plugin.yaml`, `engine:` and `port:` may be omitted; when given, they must match the host |
 | 5 | **Official builds of `reasonrd`**: on a tag, the CI of `reasonr-dist` builds `reasonrd` with a pinned Go (`toolchain` in `go.mod`), `-trimpath` and cgo for linux/amd64, linux/arm64 and darwin/arm64, and attaches `reasonrd_<version>_<os>_<arch>.tar.gz` and `SHA256SUMS` to the GitHub release; the linux builds run in `golang:1.27.4-bookworm` (glibc 2.36). `go install …/reasonrd@version` stays; a closed plugin loads only into an official build, a plugin from source into any binary through decision 4 |
 | 6 | **A plugin is released per host release and platform**: `<name>_<plugin version>_reasonrd-<host version>_<os>_<arch>.so`. A Go patch release of the official build is a new host release, and every plugin is rebuilt for it |
-| 7 | **The engine image** `ghcr.io/tycheg/reasonrd:<version>` (and `:latest`, linux/amd64 and linux/arm64) is the official linux binary on `debian:trixie-slim` (glibc, not static), published by the release workflow; a plugin is added by a `COPY` and `plugins:` in its configuration |
+| 7 | **The engine image** `ghcr.io/reasonr-lang/reasonrd:<version>` (and `:latest`, linux/amd64 and linux/arm64) is the official linux binary on `debian:trixie-slim` (glibc, not static), published by the release workflow; a plugin is added by a `COPY` and `plugins:` in its configuration |
 | 8 | **Every dependency at its latest version** (2026-11-28): Go 1.27.4 (`go 1.27.4` in every `go.mod`), Node.js 26.13.1, the Go modules and npm packages, the CI actions (v7), the service images (PostgreSQL 19, MongoDB 9.0, Kafka 4.4.0, Vault 2.2, Debian 13). Hence every repository is released as v0.2.0 |
 
 ## 4. Configuration
@@ -63,7 +63,7 @@ replace:
 ```
 
 ```bash
-curl -LO https://github.com/tycheg/reasonr-dist/releases/download/v0.2.0/reasonrd_0.2.0_linux_amd64.tar.gz
+curl -LO https://github.com/reasonr-lang/reasonr-dist/releases/download/v0.2.0/reasonrd_0.2.0_linux_amd64.tar.gz
 reasonr-build -f plugin.yaml --host ./reasonrd -o oracle.so
 reasonrd --config engine.yaml --model model/
 ```

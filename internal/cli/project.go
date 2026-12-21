@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/tycheg/reasonr-compiler/internal/pipeline"
-	modules "github.com/tycheg/reasonr-compiler/internal/project"
+	"github.com/reasonr-lang/reasonr-compiler/internal/pipeline"
+	modules "github.com/reasonr-lang/reasonr-compiler/internal/project"
 	"io"
 	"net"
 	"net/http"
@@ -31,9 +31,9 @@ import (
 //	  build: ../platform        # the platform sources: build the image if it is not in a registry
 //	  # or command: reasonrd    # the engine command; reasonrd from PATH by default
 //	requires:                   # modules (compiler/internal/project): path: version
-//	  github.com/tycheg/reasonr-auth: v0.1.0
+//	  github.com/reasonr-lang/reasonr-auth: v0.1.0
 //	replace:                    # a local module directory
-//	  github.com/tycheg/reasonr-auth: ../reasonr-auth
+//	  github.com/reasonr-lang/reasonr-auth: ../reasonr-auth
 const projectFile = "reasonr.yaml"
 
 // project is a model project from reasonr.yaml.

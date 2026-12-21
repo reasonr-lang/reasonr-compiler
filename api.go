@@ -3,9 +3,9 @@ package reasonr
 import (
 	"io"
 
-	"github.com/tycheg/reasonr-compiler/internal/apicontract"
-	"github.com/tycheg/reasonr-compiler/internal/apidoc"
-	"github.com/tycheg/reasonr-compiler/internal/cli"
+	"github.com/reasonr-lang/reasonr-compiler/internal/apicontract"
+	"github.com/reasonr-lang/reasonr-compiler/internal/apidoc"
+	"github.com/reasonr-lang/reasonr-compiler/internal/cli"
 )
 
 // The descriptions of a model's API for its clients: OpenAPI, MCP tools and

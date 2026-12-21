@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
 )
 
 // statesCmd is reasonr states [Type] [module]: the state machines of the

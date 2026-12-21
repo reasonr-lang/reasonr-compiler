@@ -3,7 +3,7 @@ package vm
 import (
 	"fmt"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // Inner entities of an aggregate (docs/plans/0011, §3.5): entity Order.Stop

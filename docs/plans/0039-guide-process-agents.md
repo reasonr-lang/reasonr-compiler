@@ -34,7 +34,7 @@ Each lesson answers one task and has the same seven parts:
 1. **The task**, in business words: a user story of the running example.
 2. **The tool**: the construct that does it, in the smallest code that works.
 3. **Read it**: the code line by line in plain words.
-4. **The limit and why**: what the construct does not allow, and the reason in two or three sentences, with an analogy from the reader's work; a link to its decision ([part 7](https://github.com/tycheg/reasonr-docs/blob/main/07-why/README.md)).
+4. **The limit and why**: what the construct does not allow, and the reason in two or three sentences, with an analogy from the reader's work; a link to its decision ([part 7](https://github.com/reasonr-lang/reasonr-docs/blob/main/07-why/README.md)).
 5. **Check it**: the acceptance test of the task.
 6. **When it goes wrong**: the compiler's message the reader will meet, and what it means.
 7. **Try it**: an exercise with a test that passes once it is done; the answers are in an appendix.
@@ -192,7 +192,7 @@ A part of the guide of its own, for the product engineer and for whoever plans t
 | 10 | **A bug** | Reproduced as a test first, then fixed |
 | 11 | **Releases and environments** | Versions, the preview per change, the rollout of flags by tenant |
 
-Pages 4–6 answer the open questions of RFC [§37.2](https://github.com/tycheg/reasonr-docs/blob/main/06-specification/rfc/37-decisions-and-open-questions.md#372-open) (ordering an integration, ordering from engine developers): once the author approves them, they move to §37.1 as decided.
+Pages 4–6 answer the open questions of RFC [§37.2](https://github.com/reasonr-lang/reasonr-docs/blob/main/06-specification/rfc/37-decisions-and-open-questions.md#372-open) (ordering an integration, ordering from engine developers): once the author approves them, they move to §37.1 as decided.
 
 ## 6. Checked like the rest
 

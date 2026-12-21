@@ -1,6 +1,6 @@
 package reasonr
 
-import "github.com/tycheg/reasonr-compiler/internal/uiview"
+import "github.com/reasonr-lang/reasonr-compiler/internal/uiview"
 
 // Screen descriptions and app manifests for platform runtimes (RFC §22): one
 // screen of one app in one language and for one platform. Their JSON is

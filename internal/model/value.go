@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
 )
 
 // Value is a value without boxing (RFC-0001, §30.1). Scalars lie in Lo and

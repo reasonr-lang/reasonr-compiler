@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // TestUsage: the units that ran are the bits a Take gives, once: a

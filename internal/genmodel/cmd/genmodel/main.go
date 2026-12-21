@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/tycheg/reasonr-compiler/internal/genmodel"
+	"github.com/reasonr-lang/reasonr-compiler/internal/genmodel"
 )
 
 func main() {

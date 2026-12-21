@@ -8,8 +8,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/vm"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/vm"
 )
 
 // A model file (reasonr build -o) holds a built model: the program, the

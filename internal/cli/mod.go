@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	modules "github.com/tycheg/reasonr-compiler/internal/project"
+	modules "github.com/reasonr-lang/reasonr-compiler/internal/project"
 )
 
 // modCmd is reasonr mod download | verify: the project's modules

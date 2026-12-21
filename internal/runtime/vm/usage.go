@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
 )
 
 // Usage records which parts of the program ran (plan 0051, G6): a bit per
@@ -25,7 +25,7 @@ type Usage struct {
 	// events and errors: their unit by type, then method; -1 — none.
 	methods [][]int32
 	// values: an enumeration value's unit by its type, then its ordinal.
-	values [][]int32
+	values  [][]int32
 	arms    *Branches
 	armUnit []int32 // a branch's first arm's unit by its number; its other arm is next
 	// armAt is, by function number, the unit of the first arm of the

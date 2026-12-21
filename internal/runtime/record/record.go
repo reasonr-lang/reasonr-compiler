@@ -33,8 +33,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
 )
 
 // maxDepth is the deepest value nesting: it protects the decoder from a

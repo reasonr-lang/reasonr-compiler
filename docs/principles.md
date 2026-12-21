@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Purpose** | The principles the framework's decisions have followed, drawn from its history: the RFC, plans 0001–0047 and the author's decisions on them. A new plan names the principles it relies on and says why when it departs from one |
-| **Where the decisions are** | Each decision, with what it beat and why, is in the documentation's [Why](https://github.com/tycheg/reasonr-docs/blob/main/07-why/README.md) and in its plan; this page is what they have in common |
+| **Where the decisions are** | Each decision, with what it beat and why, is in the documentation's [Why](https://github.com/reasonr-lang/reasonr-docs/blob/main/07-why/README.md) and in its plan; this page is what they have in common |
 | **Roadmaps** | [Version 1](roadmap.md): the speed of development, performance and what an enterprise application needs. [Version 2](roadmap-2.md): the product — analytics, discovery, experiments, business goals |
 | **Updated** | 2026-12-17 |
 

@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/tools"
-	"github.com/tycheg/reasonr-compiler/internal/uigen"
+	"github.com/reasonr-lang/reasonr-compiler/internal/tools"
+	"github.com/reasonr-lang/reasonr-compiler/internal/uigen"
 )
 
 // mapCmd is reasonr map [--surface C,…] [--files C] [--find text]

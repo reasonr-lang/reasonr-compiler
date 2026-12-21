@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
 )
 
 // entity is an entity in a unit of work: it is loaded once (RFC §24.3). The

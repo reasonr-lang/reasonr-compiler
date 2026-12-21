@@ -1,6 +1,6 @@
 package reasonr
 
-import "github.com/tycheg/reasonr-compiler/internal/codec"
+import "github.com/reasonr-lang/reasonr-compiler/internal/codec"
 
 // Serialization of values in formats the compiler does not know (plan
 // 0021, decision 6): the model walks a value by its schema and calls the

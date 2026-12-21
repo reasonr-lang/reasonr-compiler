@@ -15,20 +15,20 @@ The language already has the place for mobile:
 - a primitive's implementation puts the `rr` label it gets on its elements: `data-rr` on the web, `testID` and the accessibility id on mobile (RFC §22);
 - `reasonrd test --driver mobile` is specified (RFC §27): the same acceptance test, its checks through the mobile UI, its setup through the API.
 
-The web side is built: the React runtime (`@tycheg/reasonr-runtime`) runs the screen descriptions the engine serves; the standard catalog on Ant Design (`@tycheg/reasonr-std-ui`); `reasonr-ui` builds a platform's own primitives typed by the interfaces generated from the model; the `web` driver runs tests through Playwright; the manual driver (plan 0036) has a person click a test through.
+The web side is built: the React runtime (`@reasonr/runtime`) runs the screen descriptions the engine serves; the standard catalog on Ant Design (`@reasonr/std-ui`); `reasonr-ui` builds a platform's own primitives typed by the interfaces generated from the model; the `web` driver runs tests through Playwright; the manual driver (plan 0036) has a person click a test through.
 
 Nothing runs on a phone. The pilot's Rider and Driver apps are mobile web pages.
 
 ## 2. The design
 
-**One core, two shells.** The runtime's logic that knows no DOM — the app API, the session, the screen descriptions and their state, the bindings, the forms, the navigation's state, the texts, the live queries, the receipts — moves from `reasonr-runtime` into a new package `@tycheg/reasonr-core`. The web runtime and the mobile runtime are shells over it: they render, sign in and navigate in their platform's way. A fix to a form's logic lands once.
+**One core, two shells.** The runtime's logic that knows no DOM — the app API, the session, the screen descriptions and their state, the bindings, the forms, the navigation's state, the texts, the live queries, the receipts — moves from `reasonr-runtime` into a new package `@reasonr/core`. The web runtime and the mobile runtime are shells over it: they render, sign in and navigate in their platform's way. A fix to a form's logic lands once.
 
-**The mobile runtime** (`@tycheg/reasonr-mobile`) is a React Native library on Expo:
+**The mobile runtime** (`@reasonr/mobile`) is a React Native library on Expo:
 - the app shell: the stack and tab navigation (React Navigation) from the app's menu, sign-in by OIDC (`expo-auth-session`, the same Keycloak realm as the web) and the test mode;
 - the screens are fetched from the engine at start, like the web's: a model change needs no new build of the app, only a catalog change does;
 - the platform's services as the runtime's API to the primitives: location, the camera and files, the phone's call, the keyboard.
 
-**The standard catalog** (`@tycheg/reasonr-std-mobile`) implements the standard primitives (`compiler/internal/std/ui.rr`) on React Native's own components and the theme's tokens, typed by the same generated interfaces as the web's. A primitive the mobile catalog lacks fails the platform's check at build time, not at run time.
+**The standard catalog** (`@reasonr/std-mobile`) implements the standard primitives (`compiler/internal/std/ui.rr`) on React Native's own components and the theme's tokens, typed by the same generated interfaces as the web's. A primitive the mobile catalog lacks fails the platform's check at build time, not at run time.
 
 **The build tool** `reasonr-mobile` does for mobile what `reasonr-ui` does for the web: `dev` (Expo with a platform's own primitives, against a `reasonrd dev`), `types`, `typecheck`, `test` (the primitives' tests with React Native Testing Library), `build` (an Expo dev build for the simulator and the emulator; the stores later), and the list of implemented primitives the engine's check reads.
 
@@ -83,8 +83,8 @@ Taken by the author on 2026-12-13.
 | # | Question | Decision |
 |---|---|---|
 | M1 | React Native's flavor | **Expo**, dev builds, no EAS |
-| M2 | Code shared with the web | **The core without the platform in `@tycheg/reasonr-core`**, used by `reasonr-web` and `reasonr-mobile` |
-| M3 | The catalog | **The same generated interfaces, a mobile implementation**: `@tycheg/reasonr-std-mobile` and the apps' catalogs in `pilot-ui/mobile`; a missing primitive fails the check |
+| M2 | Code shared with the web | **The core without the platform in `@reasonr/core`**, used by `reasonr-web` and `reasonr-mobile` |
+| M3 | The catalog | **The same generated interfaces, a mobile implementation**: `@reasonr/std-mobile` and the apps' catalogs in `pilot-ui/mobile`; a missing primitive fails the check |
 | M4 | How the model knows the platform | **The app declares its platforms** (`@platforms(web, mobile)`, already in the RFC); the check covers each |
 | M5 | The driver | **Appium**, from Go over WebDriver |
 | M6 | CI | **Android on every pull request, iOS nightly and on a release** |
@@ -97,7 +97,7 @@ Taken by the author on 2026-12-13.
 
 | Stage | Result | Done when |
 |---|---|---|
-| **M0. The core** (done 2026-12-13) | `@tycheg/reasonr-core` out of `reasonr-runtime`; the web runtime over it | The web's tests and the pilot's web tests green on the core; npm `reasonr-core` published with the release |
+| **M0. The core** (done 2026-12-13) | `@reasonr/core` out of `reasonr-runtime`; the web runtime over it | The web's tests and the pilot's web tests green on the core; npm `reasonr-core` published with the release |
 | **M1. The runtime and the catalog** (done 2026-12-13; the template's `mobile/` with M2) | `reasonr-mobile`: the runtime, the standard catalog with every standard primitive's test, the build tool, the platform's check; the template's `mobile/` | `reasonr new` then `make mobile` shows the template's app on the Android emulator against `reasonrd dev` |
 | **M2. The driver on Android** (done 2026-12-14) | The `mobile` driver, `reasonrd mobile install`, the deep link's sign-in, the reports | The template's tests green with `--driver mobile --platform android` |
 | **M3. The pilot's Driver** (done 2026-12-14) | The Driver app on mobile: the shift, the offer, the trip, the location in the background, the documents' photos; its catalog in `pilot-ui/mobile` | The pilot's Driver tests green on the emulator |

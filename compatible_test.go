@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	reasonr "github.com/tycheg/reasonr-compiler"
+	reasonr "github.com/reasonr-lang/reasonr-compiler"
 )
 
 // TestCompatibleStopped: a field that becomes sensitive is a two-step

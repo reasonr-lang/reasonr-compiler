@@ -11,8 +11,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/record"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/record"
 )
 
 // ErrGone: the value names a type, method or enum value the target schema

@@ -5,7 +5,7 @@ import (
 	"time"
 	_ "time/tzdata" // the zone database is built into the binary: results depend only on it
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // zones caches loaded locations by IANA name.

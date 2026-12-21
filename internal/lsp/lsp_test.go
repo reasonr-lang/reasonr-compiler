@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/format"
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/format"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 func TestDiagnostics(t *testing.T) {

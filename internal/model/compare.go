@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
 )
 
 // Equal compares values structurally (RFC §7.5): strings byte by byte,

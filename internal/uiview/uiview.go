@@ -15,8 +15,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/std"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/std"
 )
 
 // Version is the version of the description format: the runtime

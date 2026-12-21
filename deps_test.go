@@ -12,11 +12,11 @@ import (
 )
 
 // TestNoEngineImports: the compiler does not depend on the engine — of the
-// ReasonR modules (github.com/tycheg/reasonr-*) its packages import only the
+// ReasonR modules (github.com/reasonr-lang/reasonr-*) its packages import only the
 // compiler module itself. The engine depends on the compiler's abstraction
 // (reasonr, runtime), not the other way round.
 func TestNoEngineImports(t *testing.T) {
-	const repo, self = "github.com/tycheg/reasonr-", "github.com/tycheg/reasonr-compiler"
+	const repo, self = "github.com/reasonr-lang/reasonr-", "github.com/reasonr-lang/reasonr-compiler"
 	fset := token.NewFileSet()
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {

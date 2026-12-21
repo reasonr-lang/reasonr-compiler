@@ -44,9 +44,9 @@ deps:
 	@:
 [[end]]
 tools:
-	$(GO) install github.com/tycheg/reasonr-compiler/cmd/reasonr@$(VERSION)
-	$(GO) install github.com/tycheg/reasonr-dist/cmd/reasonrd@$(VERSION)
-	$(GO) install github.com/tycheg/reasonr-engine/cmd/reasonr-build@$(VERSION)
+	$(GO) install github.com/reasonr-lang/reasonr-compiler/cmd/reasonr@$(VERSION)
+	$(GO) install github.com/reasonr-lang/reasonr-dist/cmd/reasonrd@$(VERSION)
+	$(GO) install github.com/reasonr-lang/reasonr-engine/cmd/reasonr-build@$(VERSION)
 
 # The engine's binary in bin/, without the image.
 engine:
@@ -74,16 +74,16 @@ monitoring:
 # The environments (deploy/): each description against the manifest and
 # its engine.yaml (reasonr-deploy), the monitoring's files made first.
 deploy-check: monitoring
-	$(GO) run github.com/tycheg/reasonr-deploy/cmd/reasonr-deploy@$(VERSION) check
+	$(GO) run github.com/reasonr-lang/reasonr-deploy/cmd/reasonr-deploy@$(VERSION) check
 
 # Staging: the image saved for the host, the secrets made, the description
 # rendered, then the collection reasonr.platform's playbook (Ansible with
 # the collections community.docker and ansible.posix).
 staging: monitoring
 	mkdir -p .deploy/collections .deploy/images
-	ansible-galaxy collection install -p .deploy/collections "git+https://github.com/tycheg/reasonr-deploy.git#/ansible/ansible_collections/reasonr/platform,$(VERSION)"
-	$(GO) run github.com/tycheg/reasonr-deploy/cmd/reasonr-deploy@$(VERSION) secrets staging
-	$(GO) run github.com/tycheg/reasonr-deploy/cmd/reasonr-deploy@$(VERSION) render staging
+	ansible-galaxy collection install -p .deploy/collections "git+https://github.com/reasonr-lang/reasonr-deploy.git#/ansible/ansible_collections/reasonr/platform,$(VERSION)"
+	$(GO) run github.com/reasonr-lang/reasonr-deploy/cmd/reasonr-deploy@$(VERSION) secrets staging
+	$(GO) run github.com/reasonr-lang/reasonr-deploy/cmd/reasonr-deploy@$(VERSION) render staging
 	ANSIBLE_COLLECTIONS_PATH=.deploy/collections ansible-playbook -i .deploy/staging/inventory.yml .deploy/staging/site.yml < /dev/null
 
 test:
