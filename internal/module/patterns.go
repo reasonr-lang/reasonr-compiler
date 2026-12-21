@@ -248,7 +248,21 @@ func (ps *patterns) expand(nodes []ast.UINode, stack []*ast.PatternDecl) []ast.U
 			if !ok {
 				continue
 			}
-			out = append(out, ps.expand(body, append(stack, pd))...)
+			body = ps.expand(body, append(stack, pd))
+			if n.Hint != nil && len(body) > 0 {
+				// The use's @hint is its first line's (compiler plan 0059).
+				switch first := body[0].(type) {
+				case *ast.PrimNode:
+					if first.Hint == nil {
+						first.Hint = n.Hint
+					}
+				case *ast.FieldNode:
+					if first.Hint == nil {
+						first.Hint = n.Hint
+					}
+				}
+			}
+			out = append(out, body...)
 		case *ast.FieldNode:
 			if ps.uses(n.Children) {
 				cp := *n

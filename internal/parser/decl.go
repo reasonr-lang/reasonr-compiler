@@ -43,6 +43,9 @@ func (p *parser) parseDecl() ast.Decl {
 	case token.TEST:
 		return p.parseTest(doc, anns)
 	}
+	if p.atWord("tour") && p.peek(1).Kind == token.IDENT && isUpper(p.peek(1).Text) {
+		return p.parseTour(doc, anns)
+	}
 	if (p.atWord("pattern") || p.atWord("template")) && p.peek(1).Kind == token.IDENT && isUpper(p.peek(1).Text) {
 		anns.done()
 		return p.parsePattern(doc)
@@ -490,6 +493,9 @@ func (p *parser) parseField(doc *ast.CommentGroup, anns *annotations) *ast.Field
 	m.Personal = p.sensitiveOf(anns)
 	m.File = p.fileOf(anns)
 	m.Sharded = p.shardedOf(anns)
+	if h := anns.take("hint"); h != nil {
+		m.Hint = p.annString(h)
+	}
 	if w := anns.take("was"); w != nil {
 		m.WasPos = w.Name.Pos()
 		m.Was = p.annIdent(w, 0)

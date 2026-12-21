@@ -23,8 +23,11 @@ type FieldDecl struct {
 	// types, scanned for personal data on its way to an external model
 	// (plan 0054); nil — none.
 	FreeText *Annotation
-	WasPos   source.Pos
-	Was      *Ident // or nil
+	// Hint is @hint("…"): what a person is told of the field wherever it
+	// is shown or entered (compiler plan 0059); nil — none.
+	Hint   *BasicLit
+	WasPos source.Pos
+	Was    *Ident // or nil
 }
 
 // IndexDecl is index name(keys) [unique error].

@@ -1,6 +1,7 @@
 package format
 
 import (
+	"bytes"
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/parser"
 	"github.com/tycheg/reasonr-compiler/internal/source"
@@ -207,6 +208,23 @@ func (p *printer) docAfter(pos source.Pos) bool {
 			depth = max(depth-1, 0)
 		case depth == 0 && !strings.ContainsRune(" \t,", rune(c)):
 			return false
+		}
+	}
+	// Nor is it when the expression goes on on the next line, `)  ##` then
+	// `()`: it lies inside the expression, and moves out of it.
+	rest := src[p.src.Offset(p.comments[i].End):]
+	for len(rest) > 0 {
+		switch c := rest[0]; {
+		case c == ' ' || c == '\t' || c == '\n' || c == '\r':
+			rest = rest[1:]
+		case c == '#':
+			if j := bytes.IndexByte(rest, '\n'); j >= 0 {
+				rest = rest[j:]
+			} else {
+				rest = nil
+			}
+		default:
+			return c != '(' && c != '[' && c != '.'
 		}
 	}
 	return true

@@ -200,7 +200,7 @@ func (p *printer) node(n ast.UINode) doc {
 		if n.Binding != nil {
 			first = p.binding(n.Binding)
 		}
-		d := cat(p.ident(n.Name), p.props(first, n.Args, n.Label, n.Cond, n.Children))
+		d := cat(hintLine(p, n.Hint), p.ident(n.Name), p.props(first, n.Args, n.Label, n.Cond, n.Children))
 		return cat(d, p.trailing(headerEnd(n.Name, n.Rparen)), p.nodes(n.Children))
 	case *ast.FieldNode:
 		var first doc
@@ -210,7 +210,7 @@ func (p *printer) node(n ast.UINode) doc {
 				first = cat(first, p.args(n.PrimArgs))
 			}
 		}
-		d := cat(p.ident(n.Name), p.props(first, nil, n.Label, n.Cond, n.Children))
+		d := cat(hintLine(p, n.Hint), p.ident(n.Name), p.props(first, nil, n.Label, n.Cond, n.Children))
 		return cat(d, p.trailing(headerEnd(n.Name, n.Rparen)), p.nodes(n.Children))
 	case *ast.SlotNode:
 		return cat(text("slot "), p.ident(n.Name), p.trailing(n.Name.End()), p.nodes(n.Children))
@@ -321,4 +321,65 @@ func (p *printer) texts(d *ast.TextsDecl) doc {
 	return cat(text("texts "), p.ident(d.Lang), p.trailing(d.Lang.End()), body(p, d.Entries, func(e *ast.TextEntry) doc {
 		return cat(text(e.Key.String()+" "), p.expr(e.Value))
 	}))
+}
+
+// hintLine is a layout line's @hint("…") on the line above it (plan 0059).
+func hintLine(p *printer, h *ast.BasicLit) doc {
+	if h == nil {
+		return nil
+	}
+	return cat(text("@hint("), p.lit(h), text(")"), hardline)
+}
+
+// tour prints a tour (plan 0059): its title, its trigger and its steps.
+func (p *printer) tour(d *ast.TourDecl) doc {
+	var anns []doc
+	if d.Title != nil {
+		anns = append(anns, cat(text("@title("), p.lit(d.Title), text(")")))
+	}
+	if d.Demo != nil {
+		anns = append(anns, cat(text("@demo("), p.lit(d.Demo), text(")")))
+	}
+	head := cat(annLine(anns), text("tour "), p.ident(d.Name))
+	end := d.Name.End()
+	if d.Access != nil {
+		head = cat(head, listNoComma(p, "(", d.Access.Lparen, d.Access.Names, d.Access.Rparen, ")", p.ident))
+		end = d.Access.End()
+	}
+	if d.App != nil {
+		head = cat(head, text(" in "), p.ident(d.App))
+		end = d.App.End()
+	}
+	l := &lines{p: p}
+	if d.WhenPos.IsValid() {
+		whenEnd := d.WhenPos + source.Pos(len("when first visit"))
+		var w doc = text("when first visit")
+		if d.Feature != nil {
+			whenEnd, w = d.Feature.End(), cat(text("when feature "), p.ident(d.Feature))
+		}
+		l.add(d.WhenPos, whenEnd, func() doc { return w })
+	}
+	for _, s := range d.Steps {
+		l.add(s.Pos(), s.End(), func() doc {
+			line := cat(text("step "), p.ident(s.Screen))
+			if s.At != nil {
+				line = cat(line, text(" at "), p.expr(s.At))
+			}
+			if s.Label != nil {
+				line = cat(line, text(" label: "), p.lit(s.Label))
+			}
+			if s.Do() {
+				line = cat(line, text(" do"))
+			}
+			if s.Text != nil {
+				line = cat(line, text(" "), p.lit(s.Text), p.trailing(s.Text.End()))
+			}
+			if s.Then != nil {
+				line = cat(line, indent(hardline, text("then "), p.lit(s.Then)))
+			}
+			return line
+		})
+	}
+	l.comments(d.EndPos)
+	return cat(head, p.trailing(end), l.listDoc())
 }

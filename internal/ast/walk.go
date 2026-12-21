@@ -528,7 +528,37 @@ func walkChildren(v Visitor, node Node) {
 		for _, id := range n.Names {
 			walkIdent(v, id)
 		}
+	case *TourDecl:
+		walkDoc(v, n.Doc)
+		if n.Title != nil {
+			walkLit(v, n.Title)
+		}
+		if n.Demo != nil {
+			walkLit(v, n.Demo)
+		}
+		if n.Access != nil {
+			for _, id := range n.Access.Names {
+				walkIdent(v, id)
+			}
+		}
+		walkIdent(v, n.Name)
+		walkIdent(v, n.App)
+		walkIdent(v, n.Feature)
+		for _, s := range n.Steps {
+			Walk(v, s)
+		}
+	case *TourStep:
+		walkIdent(v, n.Screen)
+		walkExpr(v, n.At)
+		for _, l := range []*BasicLit{n.Label, n.Text, n.Then} {
+			if l != nil {
+				walkLit(v, l)
+			}
+		}
 	case *PrimNode:
+		if n.Hint != nil {
+			walkLit(v, n.Hint)
+		}
 		walkIdent(v, n.Name)
 		var parts []Node
 		if n.Binding != nil {
@@ -543,6 +573,9 @@ func walkChildren(v Visitor, node Node) {
 		walkIdent(v, n.Method)
 		walkArgs(v, n.Args)
 	case *FieldNode:
+		if n.Hint != nil {
+			walkLit(v, n.Hint)
+		}
 		walkIdent(v, n.Name)
 		walkIdent(v, n.Prim)
 		walkArgs(v, n.PrimArgs)

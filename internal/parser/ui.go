@@ -191,6 +191,23 @@ func (p *parser) parseNodeList() []ast.UINode {
 //	Edit(Order.LeaveTip, label: "Tip", visible: tips && status == paid, onDone: MyOrder)
 //	price(Money, label: "Price")
 func (p *parser) parseNode() ast.UINode {
+	if p.at(token.AT) {
+		// @hint("…") above a layout line (compiler plan 0059).
+		anns := p.parseAnnotations()
+		var hint *ast.BasicLit
+		if h := anns.take("hint"); h != nil {
+			hint = p.annString(h)
+		}
+		anns.done()
+		n := p.parseNode()
+		switch n := n.(type) {
+		case *ast.PrimNode:
+			n.Hint = hint
+		case *ast.FieldNode:
+			n.Hint = hint
+		}
+		return n
+	}
 	switch {
 	case p.atWord("slot") && p.peek(1).Kind == token.IDENT && isUpper(p.peek(1).Text):
 		// slot Actions: a template's slot, or a screen's lines for one.
@@ -680,4 +697,103 @@ func (p *parser) parsePatternParams() *ast.ParamList {
 	}
 	l.Rparen = p.expectClose(token.RPAREN)
 	return l
+}
+
+// parseTour reads [@title("…")] tour Name(roles) in App and its lines:
+// when first visit | when feature F, and the steps (compiler plan 0059).
+func (p *parser) parseTour(doc *ast.CommentGroup, anns *annotations) *ast.TourDecl {
+	d := &ast.TourDecl{AnnPos: anns.pos(), Doc: doc, Tour: p.tok.Pos}
+	p.next()
+	d.Name = p.parseIdent()
+	d.Access = p.parseAccess()
+	d.Title = p.titleOf(anns)
+	if demo := anns.take("demo"); demo != nil {
+		d.Demo = p.annString(demo)
+	}
+	anns.done()
+	if p.at(token.IN) {
+		d.InPos = p.tok.Pos
+		p.next()
+		d.App = p.parseIdent()
+	} else {
+		p.errorExpected("in App: the app the tour shows")
+	}
+	p.expectNewline()
+	if p.openBody(headerRange(d.Tour, d.Name), "a tour header") {
+		p.blockLoop(func() {
+			switch {
+			case p.atWord("when"):
+				d.WhenPos = p.tok.Pos
+				p.next()
+				switch {
+				case p.atWord("first") && p.peek(1).Text == "visit":
+					d.First = true
+					p.next()
+					p.next()
+				case p.atWord("feature"):
+					p.next()
+					d.Feature = p.parseIdent()
+				default:
+					p.errorExpected("first visit or feature <flag>")
+					p.syncLine()
+					return
+				}
+				p.expectNewline()
+			case p.atWord("step"):
+				d.Steps = append(d.Steps, p.parseTourStep())
+			default:
+				p.errorExpected("a tour's line: when …, step …")
+				p.syncLine()
+			}
+		})
+		p.expectDedent()
+	}
+	d.EndPos = p.prevEnd
+	return d
+}
+
+func (p *parser) parseTourStep() *ast.TourStep {
+	s := &ast.TourStep{Step: p.tok.Pos}
+	p.next()
+	s.Screen = p.parseIdent()
+	if p.atWord("at") {
+		s.AtPos = p.tok.Pos
+		p.next()
+		s.At = p.parseExpr()
+	}
+	if p.atWord("label") && p.peek(1).Kind == token.COLON {
+		p.next()
+		p.next()
+		if p.at(token.STRING) {
+			s.Label = p.parseStringLit()
+		} else {
+			p.errorExpected(`a label, "…"`)
+		}
+	}
+	if p.atWord("do") {
+		s.DoPos = p.tok.Pos
+		p.next()
+	}
+	if p.at(token.STRING) {
+		s.Text = p.parseStringLit()
+	} else {
+		p.errorExpected(`the step's text, "…"`)
+	}
+	p.expectNewline()
+	if p.at(token.INDENT) {
+		p.next()
+		p.blockLoop(func() {
+			if p.atWord("then") && p.peek(1).Kind == token.STRING {
+				p.next()
+				s.Then = p.parseStringLit()
+				p.expectNewline()
+				return
+			}
+			p.errorExpected(`then "…": what the step's text says after it is done`)
+			p.syncLine()
+		})
+		p.expectDedent()
+	}
+	s.EndPos = p.prevEnd
+	return s
 }

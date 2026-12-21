@@ -27,6 +27,8 @@ type UI struct {
 	Titles map[string]string
 	// Nodes are the resolved layout lines.
 	Nodes map[ast.UINode]*Node
+	// Tours are the apps' tours (compiler plan 0059).
+	Tours []*Tour
 
 	apps    map[string]*App
 	screens map[string]*Screen

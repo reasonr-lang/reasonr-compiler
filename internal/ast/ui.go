@@ -83,6 +83,56 @@ type PatternDecl struct {
 	EndPos   source.Pos
 }
 
+// TourDecl is a tour of an app (compiler plan 0059): steps anchored to
+// its screens' nodes that guide a person through the product.
+//
+//	@title("Your first dispatch")
+//	tour FirstDispatch(dispatcher) in Dispatch
+//	  when first visit
+//	  step Rides "Rides waiting for a car, the oldest first"
+//	  step RidePage at Ride.Assign do "Assign a car"
+//	    then "The driver got the offer"
+type TourDecl struct {
+	AnnPos source.Pos // the first annotation above it, or NoPos
+	Doc    *CommentGroup
+	Tour   source.Pos
+	Access *AccessList // the roles or actors it is for
+	Name   *Ident
+	InPos  source.Pos
+	App    *Ident
+	Title  *BasicLit // @title, or nil
+	// When starts it: first visit, feature <flag>; NoPos — only by hand.
+	WhenPos source.Pos
+	First   bool      // when first visit
+	Feature *Ident    // when feature <flag>, or nil
+	Demo    *BasicLit // @demo("…"): the demo scenario a training tenant starts from, or nil
+	Steps   []*TourStep
+	EndPos  source.Pos
+}
+
+// TourStep is step <Screen> [at <method or field>] [label: "…"] [do] "text"
+// [then "text"].
+type TourStep struct {
+	Step   source.Pos
+	Screen *Ident
+	AtPos  source.Pos
+	At     Expr      // Type.Method or a field, or nil: the screen as a whole
+	Label  *BasicLit // which of the nodes, when several match; or nil
+	DoPos  source.Pos
+	Text   *BasicLit
+	Then   *BasicLit // or nil
+	EndPos source.Pos
+}
+
+// Do reports whether the step waits for the person to act.
+func (s *TourStep) Do() bool { return s.DoPos.IsValid() }
+
+func (d *TourDecl) Pos() source.Pos { return annStart(d.AnnPos, d.Tour) }
+func (d *TourDecl) End() source.Pos { return d.EndPos }
+func (s *TourStep) Pos() source.Pos { return s.Step }
+func (s *TourStep) End() source.Pos { return s.EndPos }
+func (*TourDecl) declNode()         {}
+
 // SlotNode is a template's slot (slot Actions) with the lines it has by
 // default, or a screen's lines for a slot of its template.
 type SlotNode struct {
@@ -104,6 +154,7 @@ type UINode interface {
 // (embedding, a navigation item). The check decides which: names are
 // globally unique.
 type PrimNode struct {
+	Hint     *BasicLit // @hint("…") above the line (compiler plan 0059), or nil
 	Name     *Ident
 	Args     *ArgList // primitive parameters or screen arguments; nil
 	Binding  *Binding // or nil
@@ -131,6 +182,7 @@ func (b *Binding) IsScreen() bool { return b.Method == nil }
 // FieldNode is a layout line starting with a lowercase letter: a data field
 // or a parameter input; the primitive is optional.
 type FieldNode struct {
+	Hint     *BasicLit // @hint("…") above the line (compiler plan 0059), or nil
 	Name     *Ident
 	Prim     *Ident   // or nil for the type's default primitive
 	PrimArgs *ArgList // or nil

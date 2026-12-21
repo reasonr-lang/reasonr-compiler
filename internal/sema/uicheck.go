@@ -129,6 +129,7 @@ func (c *checker) checkUI() {
 	}
 	c.uiPlaces(u)
 	c.checkTexts(u)
+	c.checkTours(u)
 }
 
 // appNodes are the layout lines of the app root.

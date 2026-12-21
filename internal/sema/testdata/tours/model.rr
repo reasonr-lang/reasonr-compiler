@@ -1,0 +1,80 @@
+role admin
+role clerk
+
+feature tips(since: date"2026-12-01")  # want "W1501"
+
+aggregate Rider
+  id uuid
+  @hint("As the rider gave it")
+  name string
+
+  index byName(name)
+
+  @mcp("Riders by name")
+  query(admin, clerk) Find(text string, pageReq PageRequest) page<RiderRow>
+    return [Rider]
+      .where(name == text)
+      .page(pageReq)
+      .select(RiderRow(riderId: id, name: name))
+
+  @mcp("A rider")
+  query(admin, clerk) Card(riderId Rider.Id) RiderRow
+    return RiderRow(riderId: riderId, name: [riderId]?.name ?? "")
+
+  @mcp("Renames a rider")
+  command(admin) Rename(newName string)
+    renamed(newName: newName)
+
+  event renamed(newName string)
+    name = newName
+
+value RiderRow
+  riderId Rider.Id
+  name string
+
+@title("Riders")
+screen Riders
+  @hint("Search by a rider's name")
+  Table(Rider.Find, onOpen: RiderPage)
+    Columns
+      name
+
+@title("Rider")
+screen RiderPage(riderId Rider.Id)
+  Card(Rider.Card)
+    name
+    Actions
+      Edit(Rider.Rename, label: "Rename")
+  Card(Rider.Card, label: "Again")
+    name
+
+screen Elsewhere  # want "W1302"
+  Section
+
+@title("Office") @language(en)
+app(admin, clerk) Office
+  Menu
+    Riders
+
+@title("Your first look")
+tour FirstLook(admin) in Office
+  when first visit
+  step Riders "Riders by name"
+  step Riders at Rider.Find "Type a name to find a rider"
+  step RiderPage at Rider.Rename do "Rename the rider"
+    then "The new name is saved"
+
+tour Wrong(nobody) in Office  # want "E0720"
+  when feature nothing  # want "E0720"
+  step Elsewhere "Not the app's"  # want "E0720"
+  step Riders at Rider.Rename "Not on this screen"  # want "E0720"
+  step RiderPage at Rider.Card "Two of them"  # want "E0720"
+  step RiderPage at Rider.Card label: "Again" "The second card"
+  step Riders do "Nothing to call"  # want "E0720"
+  step RiderPage at name label: "Again" do "A field"  # want "E0720"
+
+tour FirstLook(clerk) in Office  # want "E0720"
+  step Riders "Again"
+
+tour NoApp in Nowhere  # want "E0720"
+  step Riders "x"

@@ -315,6 +315,9 @@ var (
 	E0719 = errorSpec("E0719",
 		"a slot",
 		"%s")
+	E0720 = errorSpec("E0720",
+		"a tour",
+		"%s")
 )
 
 // E08xx — tests.

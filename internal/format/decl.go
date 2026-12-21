@@ -56,6 +56,8 @@ func (p *printer) decl(d ast.Decl) doc {
 		return p.screen(d)
 	case *ast.PatternDecl:
 		return p.pattern(d)
+	case *ast.TourDecl:
+		return p.tour(d)
 	case *ast.DefaultDecl:
 		return p.defaultDecl(d)
 	case *ast.PrimitiveDecl:
@@ -178,6 +180,9 @@ func (p *printer) member(m ast.Member) doc {
 		d := cat(p.freeTextMark(m.FreeText), p.marks(ownSensitive(m.Personal, m.FreeText), m.Was), p.fileMark(m.File), p.shardedMark(m.Sharded), p.ident(m.Name), text(" "), p.typ(m.Type))
 		if m.Default != nil {
 			d = cat(d, text(" = "), p.expr(m.Default))
+		}
+		if m.Hint != nil {
+			d = cat(text("@hint("), p.lit(m.Hint), text(")"), hardline, d) // above the field (plan 0059)
 		}
 		return d
 	case *ast.IndexDecl:

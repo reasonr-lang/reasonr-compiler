@@ -249,6 +249,12 @@ func checkPlace(f *File, bag *diag.Bag) {
 				continue
 			}
 			want, where = TraitsDir, TraitsDir+"/ or "+ContextsDir+"/"
+		case *ast.TourDecl:
+			// Beside its app, or beside the screens it shows (plan 0059).
+			if f.part() == ContextsDir {
+				continue
+			}
+			want, where = AppsDir, AppsDir+"/ or "+ContextsDir+"/"
 		default:
 			want, where = ContextsDir, ContextsDir+"/"
 		}

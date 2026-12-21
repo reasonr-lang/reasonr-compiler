@@ -1,0 +1,25 @@
+## The first look at the office
+@title("Your first look") @demo("Office")
+tour FirstLook(admin, clerk) in Office
+  when first visit
+  # the overview
+  step Riders "Riders by name"
+  step Riders at Rider.Find label: "Find" "Type a name"
+  step RiderPage at Rider.Rename do "Rename the rider"  # acts
+    then "The new name is saved"
+
+tour WhatIsNew in Office
+  when feature tips
+  step Riders "Tips are new"
+
+screen Riders
+  @hint("Search by a rider's name")
+  Table(Rider.Find)
+    Columns
+      @hint("As given")
+      name
+
+aggregate Rider
+  id uuid
+  @hint("As the rider gave it")
+  name string

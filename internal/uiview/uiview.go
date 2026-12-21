@@ -149,6 +149,10 @@ type Manifest struct {
 	// PushKey is the VAPID public key a browser subscribes to Web Push with
 	// (U4), which the engine fills; "" — none.
 	PushKey string `json:"pushKey,omitempty"`
+	// Tours are the app's tours (compiler plan 0059): the runtime's player
+	// starts one on a first visit or a flag turning on, the help menu
+	// lists the caller's.
+	Tours []model.UITour `json:"tours,omitempty"`
 }
 
 // Theme is a brand: tokens both runtimes map to their catalogs, a logo,
@@ -256,6 +260,11 @@ func (b *Builder) Manifest(lang, platform string) *Manifest {
 	}
 	out.Languages = b.Languages()
 	out.Texts = b.RuntimeTexts(lang)
+	for _, t := range b.UI.Tours {
+		if t.App == b.App.Name {
+			out.Tours = append(out.Tours, t)
+		}
+	}
 	return out
 }
 
