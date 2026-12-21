@@ -1,5 +1,7 @@
 # ReasonR compiler
 
+[![CI](https://github.com/reasonr-lang/reasonr-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/reasonr-lang/reasonr-compiler/actions/workflows/ci.yml) [![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Freasonr-lang%2Freasonr-site%2Fstatus%2Freasonr-compiler%2Fcoverage.json)](https://reasonr.dev/status/) [![tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Freasonr-lang%2Freasonr-site%2Fstatus%2Freasonr-compiler%2Ftests.json)](https://reasonr.dev/status/) [![release](https://img.shields.io/github/v/tag/reasonr-lang/reasonr-compiler?filter=v*&label=release)](https://github.com/reasonr-lang/reasonr-compiler/tags) [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE) [![Go reference](https://pkg.go.dev/badge/github.com/reasonr-lang/reasonr-compiler.svg)](https://pkg.go.dev/github.com/reasonr-lang/reasonr-compiler)
+
 ReasonR is a language for business logic in the spirit of DDD, CQRS and Event Sourcing: product engineers write the model together with AI agents, and the engine takes care of storage, the API and the UI.
 
 This repository is the language: the specification, the `reasonr` compiler and its tools, the language server and the VS Code extension, the bytecode interpreter, the standard UI catalog declarations and the example models.
