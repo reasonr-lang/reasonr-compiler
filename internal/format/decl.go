@@ -592,12 +592,24 @@ func (p *printer) machineMap(m *ast.MapLit, inline bool, line int) doc {
 		return text("[:]")
 	}
 	if inline {
+		// The line stays one, however wide: its "##" documents it.
 		var parts concat
 		for i, e := range m.Entries {
 			if i > 0 {
 				parts = append(parts, text(", "))
 			}
-			parts = append(parts, p.expr(e.Key), text(": "), p.machineValue(e.Value))
+			v := p.machineValue(e.Value)
+			if b, ok := e.Value.(*ast.BracketExpr); ok && !p.hasComments(b.Lbrack, b.Rbrack) {
+				flat := concat{text("[")}
+				for j, x := range b.Elems {
+					if j > 0 {
+						flat = append(flat, text(", "))
+					}
+					flat = append(flat, p.expr(x))
+				}
+				v = append(flat, text("]"))
+			}
+			parts = append(parts, p.expr(e.Key), text(": "), v)
 		}
 		return cat(text("["), parts, text("]"))
 	}
