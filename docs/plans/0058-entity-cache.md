@@ -69,4 +69,4 @@ Built 2026-12-22 (unreleased, branches `v0.8`):
 | `cache: 256MB` | 13,215 (−39 %) | 8,758 / 7,432 | 1.71 ms | 4.99 ms |
 
 The target of 90 % fewer reads is not reached on this load: it books and calls, and most misses are the first reads of records just made; a load of reads by identifier would hit far more. The pilot's tests pass on memory and the API with the cache on (702 and 706).
-- **S5.** Documentation: left.
+- **S5.** Done: the engine kinds' page has the cache's settings (`stateless: {cache, reads}`), how it stays right across instances, what it does not cache, its metrics, the pilot's numbers and how to check it; the framework flags' page has `port.changeKeys`; the metrics' reference comes from the engine's catalog at the release. The docs' checks pass.
