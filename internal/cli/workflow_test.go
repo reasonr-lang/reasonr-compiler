@@ -41,7 +41,10 @@ func TestProjectWorkflow(t *testing.T) {
 	}
 	auth := deps[0].Dir
 	// The authorization module published as a git repository with a tag.
-	repo := filepath.Join(tmp, "git", "github.com", "tycheg", "reasonr-auth")
+	// The taxi example's pinned module, released before the move to
+	// reasonr-lang: its old path (old, spelled so the move leaves it).
+	old := "tyc" + "heg"
+	repo := filepath.Join(tmp, "git", "github.com", old, "reasonr-auth")
 	// A module from a replace is a checkout: its own .git is not copied.
 	if err := os.CopyFS(repo, os.DirFS(auth)); err != nil {
 		t.Fatal(err)
@@ -76,7 +79,7 @@ func TestProjectWorkflow(t *testing.T) {
 	}
 	engine := script(t, tmp, "engine", `echo "$@"`)
 	if err := os.WriteFile(filepath.Join(proj, projectFile), []byte("src: src\nplatform:\n  command: "+engine+
-		"\nrequires:\n  github.com/reasonr-lang/reasonr-auth: v0.1.0\n"), 0o644); err != nil {
+		"\nrequires:\n  github.com/"+old+"/reasonr-auth: v0.1.0\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	wd, _ := os.Getwd()
@@ -102,7 +105,7 @@ func TestProjectWorkflow(t *testing.T) {
 		t.Fatalf("check before download: code %d\n%s", code, out)
 	}
 	must(reasonr("mod", "download"))
-	if lock, _ := os.ReadFile(filepath.Join(proj, "reasonr.lock")); !strings.Contains(string(lock), "github.com/reasonr-lang/reasonr-auth v0.1.0 h1:") {
+	if lock, _ := os.ReadFile(filepath.Join(proj, "reasonr.lock")); !strings.Contains(string(lock), "github.com/"+old+"/reasonr-auth v0.1.0 h1:") {
 		t.Fatalf("reasonr.lock:\n%s", lock)
 	}
 	must(reasonr("mod", "verify"))
