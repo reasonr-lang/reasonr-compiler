@@ -2,6 +2,8 @@ package sema
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
@@ -52,12 +54,36 @@ func (c *checker) checkLessons(decls []ast.Decl) {
 		if t.When != nil {
 			steps = t.When.Steps
 		}
+		// The languages the lesson is translated into: a step's ## line
+		// "[de] …" (compiler plan 0057, T4); each when step a person takes
+		// needs its text in every one of them.
+		langs := map[string]bool{}
+		all := steps
+		if t.Given != nil {
+			all = append(slices.Clone(t.Given.Steps), steps...)
+		}
+		for _, s := range all {
+			if call, ok := s.(*ast.TestCall); ok && call.Doc != nil {
+				for l := range hintLangs(call.Doc.Text()) {
+					langs[l] = true
+				}
+			}
+		}
 		for _, s := range steps {
 			call, ok := s.(*ast.TestCall)
-			if !ok || call.As == nil || systems[call.As.Name] || call.Doc != nil {
+			if !ok || call.As == nil || systems[call.As.Name] {
 				continue
 			}
-			c.bag.Add(diag.W1601, rangeOf(call.Call), t.Lesson.Value)
+			if call.Doc == nil {
+				c.bag.Add(diag.W1601, rangeOf(call.Call), t.Lesson.Value)
+				continue
+			}
+			has := hintLangs(call.Doc.Text())
+			for _, l := range slices.Sorted(maps.Keys(langs)) {
+				if !has[l] {
+					c.bag.Add(diag.W1602, rangeOf(call.Call), t.Lesson.Value, l, l)
+				}
+			}
 		}
 	}
 	for _, d := range decls {
@@ -88,4 +114,16 @@ func (c *checker) checkLessons(decls []ast.Decl) {
 func (c *checker) isActor(id *ast.Ident) bool {
 	d := c.lookup(id, strings.Split(id.Name, ".")...)
 	return d != nil && d.Kind == types.ActorDecl
+}
+
+// hintLangs are the languages of a step's ## text's translations: its lines
+// "[de] …".
+func hintLangs(text string) map[string]bool {
+	out := map[string]bool{}
+	for _, l := range strings.Split(text, "\n") {
+		if len(l) > 5 && l[0] == '[' && l[3] == ']' && l[4] == ' ' {
+			out[l[1:3]] = true
+		}
+	}
+	return out
 }

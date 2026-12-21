@@ -1,5 +1,5 @@
 // The VS Code extension for ReasonR: it starts the language server
-// "reasonr lsp", adds the commands "ReasonR: Format" and "ReasonR: Explain command",
+// "reasonr lsp", adds the commands "ReasonR: Format", "ReasonR: Explain command" and "ReasonR: Show scenario",
 // and highlights ```rr blocks in the Markdown preview.
 import * as vscode from "vscode";
 import * as highlight from "./highlight";
@@ -20,6 +20,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ exte
       vscode.commands.executeCommand("editor.action.formatDocument"),
     ),
     vscode.commands.registerCommand("reasonr.explain", explain),
+    vscode.commands.registerCommand("reasonr.scenario", scenario),
     vscode.commands.registerCommand("reasonr.restart", async () => {
       await stop();
       await start(context);
@@ -94,6 +95,31 @@ function stop(): Thenable<void> | undefined {
 }
 
 // explain shows a description of the method or type at the cursor (reasonr explain).
+// scenario opens the scenario of the test at the cursor in words, as
+// reasonr scenarios says it (plan 0057, T4), in the Markdown preview.
+async function scenario(): Promise<void> {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor || editor.document.languageId !== "reasonr") {
+    return;
+  }
+  if (!client) {
+    vscode.window.showErrorMessage("ReasonR: the language server is not running");
+    return;
+  }
+  const uri = editor.document.uri.toString();
+  const position = client.code2ProtocolConverter.asPosition(editor.selection.active);
+  try {
+    const text = await client.sendRequest(ExecuteCommandRequest.type, {
+      command: "reasonr.server.scenario",
+      arguments: [uri, position],
+    });
+    const doc = await vscode.workspace.openTextDocument({ content: String(text), language: "markdown" });
+    await vscode.commands.executeCommand("markdown.showPreviewToSide", doc.uri);
+  } catch (err) {
+    vscode.window.showWarningMessage(`ReasonR: ${err instanceof Error ? err.message : err}`);
+  }
+}
+
 async function explain(): Promise<void> {
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.document.languageId !== "reasonr") {

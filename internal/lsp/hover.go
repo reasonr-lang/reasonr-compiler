@@ -2,13 +2,16 @@ package lsp
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 
 	"github.com/tycheg/reasonr-compiler/internal/ast"
 	"github.com/tycheg/reasonr-compiler/internal/check"
 	"github.com/tycheg/reasonr-compiler/internal/diag"
 	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/tycheg/reasonr-compiler/internal/tools"
 	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/tycheg/reasonr-compiler/internal/uigen"
 )
 
 var (
@@ -31,6 +34,11 @@ func (s *server) hover(params json.RawMessage) (any, *rpcError) {
 		return nil, nil
 	}
 	src := ref.file.Src
+	// The name of a test: its scenario in words (plan 0057, T4).
+	if text, at := scenarioAt(ref, filePos(src, p.Position), true); text != "" {
+		rng := lspRange(src, at)
+		return hover{Contents: markupContent{Kind: "markdown", Value: text}, Range: &rng}, nil
+	}
 	r := newResolver(ref.model)
 	id, t := r.at(ref.file.AST, filePos(src, p.Position))
 	if t == nil {
@@ -257,4 +265,38 @@ func docOf(n ast.Node) *ast.CommentGroup {
 		return n.Doc
 	}
 	return nil
+}
+
+// scenarioAt is the scenario in Markdown of the test at pos, as reasonr
+// scenarios says it (plan 0057, T4), and the range of the test's name; onName:
+// only when pos is on that name. "" — no test there.
+func scenarioAt(ref *fileRef, pos source.Pos, onName bool) (string, source.Range) {
+	if ref.model == nil || ref.model.Info == nil {
+		return "", source.Range{}
+	}
+	var t *ast.TestDecl
+	for _, d := range ref.file.AST.Decls {
+		if td, ok := d.(*ast.TestDecl); ok && td.Name != nil && td.Pos() <= pos && pos <= td.End() {
+			t = td
+		}
+	}
+	if t == nil || onName && (pos < t.Name.Pos() || pos > t.Name.End()) {
+		return "", source.Range{}
+	}
+	name, err := strconv.Unquote(t.Name.Value)
+	if err != nil {
+		name = strings.Trim(t.Name.Value, `"`)
+	}
+	line := ref.file.Src.Line(t.Pos())
+	scs, _ := tools.Scenarios(ref.model.Program, ref.model.Info, uigen.Generate(ref.model.Info), "")
+	for _, sc := range scs {
+		if sc.Name == name && sc.Line == line {
+			var b strings.Builder
+			if err := tools.WriteScenarios(&b, []tools.Scenario{sc}, "md"); err != nil {
+				return "", source.Range{}
+			}
+			return b.String(), source.Range{Start: t.Name.Pos(), End: t.Name.End()}
+		}
+	}
+	return "", source.Range{}
 }

@@ -178,6 +178,12 @@ func (r *run) work(out *model.Outcome) {
 		if len(e.events) == 0 || e.parent != nil {
 			continue // an inner entity is in the state and events of its aggregate
 		}
+		if r.use != nil {
+			r.use.wrote(r.a, e.state)
+			for _, ev := range e.events {
+				r.use.wrote(r.a, ev.Args.Value())
+			}
+		}
 		added := r.added(out, e)
 		w.Entities = append(w.Entities, model.EntityChange{
 			Type: e.t, ID: e.id, Existed: e.loaded, Version: e.version, Events: out.Events(e.events), State: e.state.Record(),

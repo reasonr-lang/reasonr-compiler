@@ -56,6 +56,11 @@
         "category": "ReasonR"
       },
       {
+        "command": "reasonr.scenario",
+        "title": "Show scenario",
+        "category": "ReasonR"
+      },
+      {
         "command": "reasonr.restart",
         "title": "Restart language server",
         "category": "ReasonR"
@@ -69,6 +74,10 @@
         },
         {
           "command": "reasonr.explain",
+          "when": "editorLangId == reasonr"
+        },
+        {
+          "command": "reasonr.scenario",
           "when": "editorLangId == reasonr"
         }
       ],

@@ -1,6 +1,7 @@
 package vm
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -49,5 +50,25 @@ func TestUsage(t *testing.T) {
 	}
 	if again := ran(u.Take()); len(again) != 0 {
 		t.Errorf("taken twice: %v", again)
+	}
+}
+
+// TestUsageValues: an enumeration value a unit writes is used; one no unit
+// writes is not (plan 0057, T3).
+func TestUsageValues(t *testing.T) {
+	f := load(t, "testdata/usage", "")
+	u := f.m.EnableUsage()
+	if _, err := f.exec("Order", f.id("Order", 1), "Place", role("admin"), model.Int(10), model.Bool(true)); err != nil {
+		t.Fatal(err)
+	}
+	bits := u.Take()
+	got := map[string]bool{}
+	for i, n := range u.Units() {
+		if n.Kind == "value" {
+			got[n.Name] = bits[i/8]&(1<<(i%8)) != 0
+		}
+	}
+	if want := map[string]bool{"Speed.normal": false, "Speed.rush": true, "Speed.never": false}; !maps.Equal(got, want) {
+		t.Errorf("values used %v, want %v", got, want)
 	}
 }

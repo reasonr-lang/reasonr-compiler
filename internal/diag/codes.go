@@ -760,6 +760,9 @@ var (
 	W1601 = warningSpec("W1601",
 		"a lesson's step without its text",
 		"a step of the lesson %q has no ## text: the trainee is shown only the command's name")
+	W1602 = warningSpec("W1602",
+		"a lesson's step without its text in a language",
+		"the lesson %q is translated into %s, but this step has no text in it: add a line [%s] … to its ##")
 )
 
 // W11xx — version compatibility warnings.

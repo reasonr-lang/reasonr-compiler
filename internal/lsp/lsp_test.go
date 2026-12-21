@@ -517,6 +517,34 @@ func TestTestsCommand(t *testing.T) {
 	}
 }
 
+// TestScenarioHover: the name of a test shows its scenario in words, and
+// the command gives the same (plan 0057, T4).
+func TestScenarioHover(t *testing.T) {
+	dir := copyModule(t, "shop")
+	test := "let c1 = new Customer.Id\n\ntest \"A customer signs up\"\n  when\n    [c1].SignUp(phoneNumber: \"+1\").as(c1)\n  then\n    error()\n"
+	path := filepath.Join(dir, "order.test.rr")
+	if err := os.WriteFile(path, []byte(test), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := start(t)
+	uri := c.open(path, test)
+	c.waitDiags(uri)
+	got := hoverAt(t, c, uri, Position{Line: 2, Character: 8})
+	if !strings.Contains(got, "A customer signs up") || !strings.Contains(got, "When") || !strings.Contains(got, "signs up") {
+		t.Fatalf("hover on the test's name: %q", got)
+	}
+	if h := hoverAt(t, c, uri, Position{Line: 3, Character: 3}); strings.Contains(h, "When") {
+		t.Errorf("hover off the name: %q", h)
+	}
+	var text string
+	if err := c.call("workspace/executeCommand", executeCommandParams{Command: commandScenario, Arguments: rawArgs(t, uri, Position{Line: 4, Character: 6})}, &text); err != nil {
+		t.Fatal(err)
+	}
+	if text != got {
+		t.Errorf("the command: %q, the hover: %q", text, got)
+	}
+}
+
 func TestUsageHints(t *testing.T) {
 	dir := copyModule(t, "shop")
 	if err := os.MkdirAll(filepath.Join(dir, ".reasonr"), 0o755); err != nil {

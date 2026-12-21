@@ -1,0 +1,21 @@
+role admin
+
+enum Speed
+  normal
+  rush
+  never
+
+aggregate Order
+  id uuid
+  total int
+  speed Speed
+
+  command(admin) Place(amount int, fast bool)
+    if fast
+      placed(amount: amount, how: Speed.rush)
+    else
+      placed(amount: amount, how: Speed.normal)
+
+  event placed(amount int, how Speed)
+    total = amount
+    speed = how

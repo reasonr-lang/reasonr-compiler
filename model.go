@@ -1,6 +1,7 @@
 package reasonr
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -22,6 +23,7 @@ import (
 	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
 	"github.com/tycheg/reasonr-compiler/internal/runtime/vm"
 	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/tycheg/reasonr-compiler/internal/tools"
 	"github.com/tycheg/reasonr-compiler/internal/uigen"
 )
 
@@ -47,6 +49,9 @@ type Model struct {
 
 	hashOnce sync.Once
 	progHash string
+
+	wordsOnce sync.Once
+	words     map[string]map[int]string // the tests' steps in words by test, then line
 }
 
 var _ Interpreter = (*Model)(nil)
@@ -226,6 +231,33 @@ type Scenario struct {
 	Translated map[string]map[int]string
 }
 
+// Words are the steps of the test name in words by their lines — what
+// reasonr scenarios says of them, in the base language (plan 0057, T4):
+// the manual driver's checklist shows them. nil — no such test, or a model
+// read from a model file, which has no sources to word.
+func (m *Model) Words(name string) map[int]string {
+	m.wordsOnce.Do(func() {
+		if m.pm == nil || m.pm.Info == nil {
+			return
+		}
+		scs, _ := tools.Scenarios(m.pm.Program, m.pm.Info, m.UI(), "")
+		m.words = map[string]map[int]string{}
+		for _, sc := range scs {
+			by := map[int]string{}
+			for _, st := range sc.Steps {
+				if _, ok := by[st.Line]; !ok {
+					by[st.Line] = cmp.Or(st.Said, st.Word) + " " + st.Text
+				}
+			}
+			m.words[sc.Name] = by
+		}
+	})
+	if w, ok := m.words[name]; ok {
+		return w
+	}
+	return m.words[strings.Trim(name, `"`)]
+}
+
 // splitHint parts a step's ## text into its text and its translations:
 // a line "[de] …" begins the German one, which goes on to the next such
 // line.
@@ -281,8 +313,56 @@ func (m *Model) RunScenario(ctx context.Context, name string, d Driver, o TestOp
 func (m *Model) CoverBranches() *Branches { return m.mach.CoverBranches() }
 
 // EnableUsage starts recording which parts of the program run (plan 0051,
-// G6) and returns the bits; a second call returns the same.
-func (m *Model) EnableUsage() *Usage { return m.mach.EnableUsage() }
+// G6) and returns the bits; a second call returns the same. Besides the
+// program's units it counts the enumeration values written and the apps'
+// screens and places (plan 0057, T3), which the app API marks with
+// UsedScreen and UsedPlace.
+func (m *Model) EnableUsage() *Usage {
+	if u := m.mach.Usage(); u != nil {
+		return u
+	}
+	var extra []UsageUnit
+	ui := m.UI()
+	for i := range ui.Apps {
+		a := &ui.Apps[i]
+		if a.Module != "" {
+			continue // its own module's tests and usage
+		}
+		for _, sc := range a.Screens {
+			extra = append(extra, UsageUnit{Name: a.Name + "." + sc, Kind: "screen"})
+		}
+		for _, p := range a.Places {
+			extra = append(extra, UsageUnit{Name: p.Name, Kind: "place"})
+		}
+	}
+	return m.mach.EnableUsage(extra...)
+}
+
+// UsedScreen marks a screen of an app opened; nothing when the usage is
+// not recorded.
+func (m *Model) UsedScreen(app, screen string) {
+	if u := m.mach.Usage(); u != nil {
+		u.Used(app + "." + screen)
+	}
+}
+
+// UsedPlace marks the place of an app at a screen's node used (screen ""
+// is the app's root); nothing when the usage is not recorded or the node
+// is no place.
+func (m *Model) UsedPlace(app, screen string, node int) {
+	u := m.mach.Usage()
+	if u == nil {
+		return
+	}
+	if a := m.UI().App(app); a != nil {
+		for _, p := range a.Places {
+			if p.Screen == screen && p.Node == node {
+				u.Used(p.Name)
+				return
+			}
+		}
+	}
+}
 
 // SetDebugger sets the debugger the model's runs stop for at lines (plan
 // 0051, G5); nil removes it.

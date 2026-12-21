@@ -170,6 +170,22 @@ func (s *server) executeCommand(params json.RawMessage) (any, *rpcError) {
 	if p.Command == commandTests {
 		return s.tests(p.Arguments)
 	}
+	if p.Command == commandScenario {
+		var uri string
+		var pos Position
+		if len(p.Arguments) != 2 || json.Unmarshal(p.Arguments[0], &uri) != nil || json.Unmarshal(p.Arguments[1], &pos) != nil {
+			return nil, errorf(codeInvalidParams, "%s: uri and position arguments are needed", commandScenario)
+		}
+		_, ref := s.file(uri)
+		if ref == nil {
+			return nil, errorf(codeRequestFailed, "file %s is not in the module", uri)
+		}
+		text, _ := scenarioAt(ref, filePos(ref.file.Src, pos), false)
+		if text == "" {
+			return nil, errorf(codeRequestFailed, "no test at the cursor")
+		}
+		return text, nil
+	}
 	if p.Command != commandExplain {
 		return nil, errorf(codeInvalidParams, "unknown command %s", p.Command)
 	}
