@@ -99,5 +99,5 @@ Built 2026-12-22 (unreleased, branches `v0.8`):
 - **R3.** Not done: a tour's `do` steps in a training tenant (they run where the person is for now).
 - **R4.** Partly: a tour's steps reached, done and skipped go to the engine as UI receipts (`reasonr_ui_receipts_total{kind="tour", name="Tour#3"}`): where people leave a tour; the progress in `Training` and the assistant's tool not yet.
 - **R5.** Not done: the phone's player.
-- **R6.** Partly: `reasonrd test --driver web --tours` plays every tour in a browser — the text of each step, its node lit, Next — up to its first `do` step (the training tenant of R3 would let it act); `reasonr tour draft --from` not yet.
+- **R6.** Partly: `reasonrd test --driver web --tours` plays every tour in a browser — the text of each step, its node lit, Next — up to its first `do` step (the training tenant of R3 would let it act); `reasonr tour draft --from "<lesson>"` writes a tour from a lesson — each step with its `##` text a `do` step at the place of the caller's app — and the pilot's five lessons draft into tours that compile.
 - **R7.** Partly: the pilot's Office has the first-look tour and a hint; the language's pages (`02-language/tours-and-hints.md`), the cheat sheet; the demo after R3–R6.
