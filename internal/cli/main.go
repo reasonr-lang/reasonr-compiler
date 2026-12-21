@@ -35,6 +35,7 @@ const usage = `Usage:
   reasonr mcp --dev [path]
   reasonr usage import report.json [path]
   reasonr scenarios [--context C] [--lang de] [--format md|gherkin|json] [--affected rev] [--strict] [path]
+  reasonr tour draft --from "<lesson>" [path]   a tour from a lesson's steps and their ## texts, to edit
   reasonr texts export --lang es [--app App,…] [--all] [--format json|xliff] [-o file] [path]
                                  the texts a language misses, for a translator or an agent
   reasonr texts import file [path]   the translations into the model's texts files and texts.lock
@@ -197,6 +198,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return usageCmd(args[1:], stdout, stderr)
 	case "scenarios":
 		return scenariosCmd(args[1:], stdout, stderr)
+	case "tour":
+		return tourCmd(args[1:], stdout, stderr)
 	case "texts":
 		return textsCmd(args[1:], stdout, stderr)
 	case "specs":

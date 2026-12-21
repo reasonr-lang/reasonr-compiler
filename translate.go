@@ -13,5 +13,6 @@ type Translator = translate.Translator
 var ErrTranslateGone = translate.ErrGone
 
 // NewTranslator returns the translator from schema from to schema to.
+//
 //deadcode:keep an engine kind's API, called outside the release's public modules
 func NewTranslator(from, to *Schema) *Translator { return translate.New(from, to) }

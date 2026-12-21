@@ -53,6 +53,7 @@ var (
 // registerCompiled is called by a generated file's init: funcs are the
 // program's functions from number from on, of n in all. Only generated
 // files call it.
+//
 //deadcode:keep the generated files of reasonr build --compiled call it
 func registerCompiled(hash, exec string, n, from int, funcs []compiledFunc) {
 	compiledMu.Lock()
