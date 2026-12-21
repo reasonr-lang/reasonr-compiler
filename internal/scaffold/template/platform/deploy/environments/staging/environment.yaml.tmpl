@@ -18,6 +18,10 @@ dependencies:
   postgres: {placement: compose, version: "19", hosts: [app1]}
   vault: {placement: compose, version: "2.2", hosts: [app1]}
   keycloak: {placement: compose, version: "26.5", hosts: [app1]}
+  # Prometheus, Alertmanager, Grafana and OpenSearch with the rules and the
+  # dashboards made from the model (make monitoring): the engine serves its
+  # metrics (engine.yaml, telemetry).
+  monitoring: {placement: compose, version: "1", hosts: [app1], rules: .deploy/monitoring/rules.yaml, dashboards: .deploy/monitoring/dashboards}
 domains:
   app: http://app.[[.Name]].test:8080
   sso: http://sso.[[.Name]].test:8180
