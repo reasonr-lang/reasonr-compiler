@@ -43,3 +43,16 @@
 |---|---|
 | The machine's 16 GB hold one staging at a time | T6 runs the environments one after another; the load's numbers say so |
 | Agents' runs vary | Three runs per task and per mode; the table gives the spread, not one number |
+
+## Progress
+
+Built 2026-12-22 (unreleased, branches `v0.8`):
+
+- **T1.** The formatter: the fuzz input of `##` after `)` fixed, and the ones the fuzzer found since, each kept as a seed — a list element's trailing comment after code that begins once a bracket closes, `##` before an expression going on on the next line, an element's inner comments in their order, a machine's map with its comments, brackets inside strings. Older corner cases keep turning up under long runs (inputs like `0((0\n)##\n())`): fuzzing moved to a nightly run (plan 0061), each finding fixed as it comes. The template's monitoring merged; the mobile driver's `portOf` removed. The template's `make tools check` on the release's tools is the release's own check.
+- **T2.** Not done: the agents' runs with and without the map need the author's agents and budget.
+- **T3.** Done: enumeration values written (in an entity's state or an event), screens opened and places used are usage units; `reasonrd usage report` lists the unused.
+- **T4.** Done: the manual checklist in the words of `reasonr scenarios`; W1602 (a lesson's step without its text in a language the lesson is translated into; W1601 asks for the `##` text, there is no `@instruction`); the hover on a test's name and the command *ReasonR: Show scenario*.
+- **T5.** Done: `port.loadRows` on from 0.8.0, gone in 0.8.2; the engine's and PostgreSQL's tests pass both ways.
+- **T6.** Not done: the staging host c3 is to be made again (deleted 2026-12-21 by mistake), then OSRM and Photon, the archive, `migrate --stopped` and the load runs.
+- **T7.** Done: every skill of `reasonr-skills` ends with the documentation's pages it summarizes on the portal; `make skills` of `reasonr-docs` (doccheck `-portal`) checks the links, the skills' CI runs it. `reasonr-ux-skills` has no commits yet and was left as it is.
+- **T8.** Done: the status lines of plans 0043 and 0046–0056.

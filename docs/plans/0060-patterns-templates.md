@@ -80,4 +80,10 @@ The documentation gets a page per level; the cheat sheet's catalog table groups 
 
 ## 5. Progress
 
-Not started.
+Built 2026-12-22 (unreleased, branches `v0.8`):
+
+- **P0.** The pilot's 123 screens counted by shape: 41 a card with its fields and actions, 31 a table with its filters and columns (with an action bar or row actions), a few lists, tabs and dashboards; the fragments repeated with the same bindings: the tabs of records in use and archived, in twelve screens.
+- **P1.** Done: `pattern`, its kinds (query, command, screen, field, text, value; `kind?` optional), the expansion before the checks (a screen's expanded copy in the program, the files as written), E0717, E0718, W1305, the formatter, the hover on a use, the grammar. Places keep their names (`App.Screen:Type.Method`), so the drivers and the UI coverage see nothing new.
+- **P2.** Done: `template`, `slot`, `screen X = Template(…)`, E0719, `extend Screen.Slot`; a line that holds only slots goes when they stay empty.
+- **P3.** Partly: `ListPage`, `CardPage` and `Dashboard` in the standard library; `MasterDetail` and `Wizard` not yet. Their web and phone renders are the primitives' own.
+- **P4.** Partly: the pilot's twelve archive tabs are the pattern `ArchiveTabs`, the apps' description byte for byte as before. Templates do not shorten the pilot's cards (a card's fields are the screen's own: the template adds its slots' lines), so its cards stay written out; the language's page, the cheat sheet; the skill and the guide's chapter not yet.

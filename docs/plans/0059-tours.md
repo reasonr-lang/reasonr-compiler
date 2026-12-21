@@ -92,4 +92,12 @@ The engine records a person's tours — started, the step reached, finished, ski
 
 ## 5. Progress
 
-Not started.
+Built 2026-12-22 (unreleased, branches `v0.8`):
+
+- **R1.** Done: `tour`, `step`, `at`, `label:`, `do`, `then`, `when first visit | feature`; `@title` and `@demo` above a tour; `@hint` on layout lines and fields (a field's hint is the row type's field's, else the bound type's; a pattern use's goes to its first line); E0720 with its negative tests; the UI program and the manifests carry the tours; the formatter, the grammar's highlighting.
+- **R2.** Done: the web runtime's player — first visits and flags start a tour once, a step opens its screen when it needs no parameters, lights its place or its field's input, Next and Skip; a `do` step waits for the place's command (the API's `reasonr:command` event); the help menu lists the tours and switches the help mode, which marks the nodes with hints. The progress is kept in the browser.
+- **R3.** Not done: a tour's `do` steps in a training tenant (they run where the person is for now).
+- **R4.** Not done: the progress in `Training`, the assistant's tool, the steps' reach in the analytics.
+- **R5.** Not done: the phone's player.
+- **R6.** Not done: `reasonr tour draft --from`, `reasonrd test --tours`.
+- **R7.** Partly: the pilot's Office has the first-look tour and a hint; the language's pages (`02-language/tours-and-hints.md`), the cheat sheet; the demo after R3–R6.

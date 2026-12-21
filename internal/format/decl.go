@@ -277,7 +277,7 @@ func (p *printer) member(m ast.Member) doc {
 	case *ast.MachineDecl:
 		// "##" at the end of a one-line machine stays on its line: the map does too.
 		inline := p.line(m.Machine) == p.line(m.Rparen) && p.docAfter(m.Rparen)
-		d := cat(text("machine("), p.ident(m.Field), text(", "), p.machineMap(m.Map, inline))
+		d := cat(text("machine("), p.ident(m.Field), text(", "), p.machineMap(m.Map, inline, p.line(m.Machine)))
 		if m.Start != nil {
 			d = cat(d, text(", start: "), p.expr(m.Start))
 		}
@@ -587,7 +587,7 @@ func (p *printer) machineValue(x ast.Expr) doc {
 	return listOf(p, true, false, "[", b.Lbrack, b.Elems, b.Rbrack, "]", p.expr)
 }
 
-func (p *printer) machineMap(m *ast.MapLit, inline bool) doc {
+func (p *printer) machineMap(m *ast.MapLit, inline bool, line int) doc {
 	if m == nil || len(m.Entries) == 0 {
 		return text("[:]")
 	}
@@ -602,9 +602,10 @@ func (p *printer) machineMap(m *ast.MapLit, inline bool) doc {
 		return cat(text("["), parts, text("]"))
 	}
 	// One state a line, the comments among them where they stand; a "##"
-	// after the bracket would document the machine's line if it went there.
+	// after a bracket on a line of its own would document the machine's
+	// line if it went there.
 	var first doc
-	if i := p.firstFrom(m.Lbrack + 1); i >= len(p.comments) || !p.comments[i].Doc {
+	if i := p.firstFrom(m.Lbrack + 1); i >= len(p.comments) || !p.comments[i].Doc || p.line(m.Lbrack) == line {
 		first = p.trailing(m.Lbrack + 1)
 	}
 	l := &lines{p: p, list: true}
