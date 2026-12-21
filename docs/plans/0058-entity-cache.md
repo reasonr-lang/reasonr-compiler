@@ -56,4 +56,17 @@ A read by identifier from the instance's memory when the record has not changed 
 
 ## 6. Progress
 
-Not started.
+Built 2026-12-22 (unreleased, branches `v0.8`):
+
+- **S1.** `internal/entitycache` in the engine, `kind.EntityCache`; the other kind's gateway uses it, its own copy removed.
+- **S2.** `port.ChangeBatch.Keys` and the flag `port.changeKeys` (on from 0.8.0): the keys ride in the change signal after its types, so every hub carries them as it carries the signal (PostgreSQL's large messages already go through a row); a unit of more than 256 records sends its types only. The kernel's tests pass with the flag on and off.
+- **S3.** The kernel reads records by identifier through the cache (commands and queries); its own commit puts the new versions; a conflict runs the command again from the store; a record a command only read is confirmed by a version probe; a query with `after` reads the store until the feed passed it; a forgotten subject drops its tenant's records; a lost feed clears it; blind writes and sharded counters are not cached. Found on the way: the host never passed the change feed to a kind's kernel, so the stateless kind's admission cache of plan 0029 had run without it; now the kernel gets the feed when a hub links the instances or in test mode's one process, and caches nothing without it (instances without a hub would read each other's changes stale). `stateless: {cache, reads}`; the metrics.
+- **S4.** The pilot's evening peak (`peak.perf.rr`, 20 paths a second on each of two instances on PostgreSQL with its hub, 40 s):
+
+| | Loads by identifier from the store, per instance | Cache hits / misses | p50 | p95 |
+|---|---|---|---|---|
+| `cache: 0` | 21,674 | — | 2.35 ms | 5.87 ms |
+| `cache: 256MB` | 13,215 (−39 %) | 8,758 / 7,432 | 1.71 ms | 4.99 ms |
+
+The target of 90 % fewer reads is not reached on this load: it books and calls, and most misses are the first reads of records just made; a load of reads by identifier would hit far more. The pilot's tests pass on memory and the API with the cache on (702 and 706).
+- **S5.** Documentation: left.
