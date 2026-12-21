@@ -283,6 +283,12 @@ type UIPrimValue = model.UIPrimValue
 // UIScreen is a screen.
 type UIScreen = model.UIScreen
 
+// UITour is a tour of an app (plan 0059); UITourStep is one of its steps.
+type (
+	UITour     = model.UITour
+	UITourStep = model.UITourStep
+)
+
 // UnitOfWork is the effects of a unit of work (RFC §30.3).
 type UnitOfWork = model.UnitOfWork
 
