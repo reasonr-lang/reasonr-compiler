@@ -16,16 +16,20 @@ import (
 // with release 0.8.0 (plan 0062): a project made before names the old
 // module paths in reasonr.yaml and its integrations' go.mod and imports,
 // and the old npm packages in package.json and its sources.
+// oldOwner is spelled in two parts so that the move of the framework's own
+// sources leaves these rules alone.
+const oldOwner = "tyc" + "heg"
+
 var moveRules = [][2]string{
-	{"@reasonr/auth-web", "@reasonr/auth-web"},
-	{"@reasonr/std-mobile", "@reasonr/std-mobile"},
-	{"@reasonr/std-ui", "@reasonr/std-ui"},
-	{"@reasonr/runtime", "@reasonr/runtime"},
-	{"@reasonr/mobile", "@reasonr/mobile"},
-	{"@reasonr/core", "@reasonr/core"},
-	{"@reasonr/vite", "@reasonr/vite"},
-	{"github.com/reasonr-lang/", "github.com/reasonr-lang/"},
-	{"ghcr.io/reasonr-lang/", "ghcr.io/reasonr-lang/"},
+	{"@" + oldOwner + "/reasonr-auth-web", "@reasonr/auth-web"},
+	{"@" + oldOwner + "/reasonr-std-mobile", "@reasonr/std-mobile"},
+	{"@" + oldOwner + "/reasonr-std-ui", "@reasonr/std-ui"},
+	{"@" + oldOwner + "/reasonr-runtime", "@reasonr/runtime"},
+	{"@" + oldOwner + "/reasonr-mobile", "@reasonr/mobile"},
+	{"@" + oldOwner + "/reasonr-core", "@reasonr/core"},
+	{"@" + oldOwner + "/reasonr-vite", "@reasonr/vite"},
+	{"github.com/" + oldOwner + "/", "github.com/reasonr-lang/"},
+	{"ghcr.io/" + oldOwner + "/", "ghcr.io/reasonr-lang/"},
 }
 
 // moveExts are the files the move rewrites.
@@ -74,7 +78,7 @@ func fixCmd(args []string, stdout, stderr io.Writer) int {
 		if name == "go.sum" {
 			var keep []string
 			for _, l := range strings.SplitAfter(text, "\n") {
-				if !strings.HasPrefix(l, "github.com/reasonr-lang/") {
+				if !strings.HasPrefix(l, "github.com/"+oldOwner+"/") {
 					keep = append(keep, l)
 				}
 			}

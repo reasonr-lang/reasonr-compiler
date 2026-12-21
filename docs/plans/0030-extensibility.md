@@ -16,7 +16,7 @@ A module (RFC §23.3) may contain **native code in Go** beside its ReasonR sourc
 1. **The declaration.** A module declares the functions and types in ReasonR, and their bodies are in Go:
 
    ```rr
-   # github.com/reasonr-lang/reasonr-h3: src/h3.rr
+   # github.com/tycheg/reasonr-h3: src/h3.rr
    native H3
      ## An H3 cell
      type Cell
@@ -55,7 +55,7 @@ A module (RFC §23.3) may contain **native code in Go** beside its ReasonR sourc
 3. **Generic traits.** `trait Catalog<Row>` takes type parameters, given at the inclusion: `aggregate VehicleColor(Catalog<ColorRow>)`. Inside a trait, `Self` is the including type and `Self.Id` its identifier.
 4. **Overriding.** A trait may declare `rule`s with default bodies, and the including aggregate overrides them as an extension does (RFC §21.2). Members are not overridden otherwise: a name clash is an error (E1261).
 5. **Where traits live.** In a bounded context, or in a module's context. A trait is used by its full name across contexts only through a module; within a project, a trait belongs to its context like a type.
-6. **The standard traits**, in the module `github.com/reasonr-lang/reasonr-std`:
+6. **The standard traits**, in the module `github.com/tycheg/reasonr-std`:
    - `Archivable`: `archived`, `Archive`, `Restore`;
    - `Named`: `name`, `Rename`, a `byName` index;
    - `Catalog<Row>`: `Archivable` and `Named`, `List` and `Details`;

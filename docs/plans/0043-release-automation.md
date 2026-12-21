@@ -40,14 +40,14 @@ version: 0.7.5
 repos:
   - name: reasonr-compiler
     public: true
-    go: [github.com/reasonr-lang/reasonr-compiler]
+    go: [github.com/tycheg/reasonr-compiler]
   - name: reasonr-engine
     public: true
-    go: [github.com/reasonr-lang/reasonr-engine, github.com/reasonr-lang/reasonr-engine/port]
+    go: [github.com/tycheg/reasonr-engine, github.com/tycheg/reasonr-engine/port]
     needs: [reasonr-compiler]
   - name: reasonr-web
     public: true
-    go: [github.com/reasonr-lang/reasonr-web/bundle/src, github.com/reasonr-lang/reasonr-web/driver/src]
+    go: [github.com/tycheg/reasonr-web/bundle/src, github.com/tycheg/reasonr-web/driver/src]
     npm: [packages/runtime, packages/std-ui, packages/vite]
     needs: [reasonr-engine]
   - name: reasonr-dist
@@ -56,10 +56,10 @@ repos:
     artifacts: [github-release, image]
   # … the adapters, auth, the private kind, the skills, the documentation, the pilot
 pins:
-  - { repo: reasonr-engine, file: go.mod, module: github.com/reasonr-lang/reasonr-compiler }
+  - { repo: reasonr-engine, file: go.mod, module: github.com/tycheg/reasonr-compiler }
   - { repo: reasonr-compiler, file: internal/scaffold/scaffold.go, const: Version }
   - { repo: reasonr-docs, file: Makefile, var: [COMPILER, REASONR] }
-  - { repo: pilot-model, file: reasonr.yaml, module: github.com/reasonr-lang/reasonr-auth }
+  - { repo: pilot-model, file: reasonr.yaml, module: github.com/tycheg/reasonr-auth }
   # … every pin of §1, step 2
 words:            # never in a public repository's files or commit messages
   file: forbidden.txt

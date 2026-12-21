@@ -12,16 +12,16 @@
 
 | What | Now | After |
 |---|---|---|
-| Repositories | `github.com/reasonr-lang/<name>` | `github.com/reasonr-lang/<name>`, the names kept (D4) |
-| Go modules | `github.com/reasonr-lang/reasonr-engine`, `…/port`, the kinds, the adapters, the compiler | `github.com/reasonr-lang/…` |
-| A model's modules | `requires: github.com/reasonr-lang/reasonr-auth: v0.7.x` in `reasonr.yaml` | `github.com/reasonr-lang/reasonr-auth: v0.8.0` |
-| npm | `@reasonr/core`, `-runtime`, `-std-ui`, `-vite`, `-mobile`, `-std-mobile` and the rest | `@reasonr/core`, `@reasonr/runtime`, … (D5) |
-| Images | `ghcr.io/reasonr-lang/reasonrd`, the builder | `ghcr.io/reasonr-lang/…` |
+| Repositories | `github.com/tycheg/<name>` | `github.com/reasonr-lang/<name>`, the names kept (D4) |
+| Go modules | `github.com/tycheg/reasonr-engine`, `…/port`, the kinds, the adapters, the compiler | `github.com/reasonr-lang/…` |
+| A model's modules | `requires: github.com/tycheg/reasonr-auth: v0.7.x` in `reasonr.yaml` | `github.com/reasonr-lang/reasonr-auth: v0.8.0` |
+| npm | `@tycheg/reasonr-core`, `-runtime`, `-std-ui`, `-vite`, `-mobile`, `-std-mobile` and the rest | `@reasonr/core`, `@reasonr/runtime`, … (D5) |
+| Images | `ghcr.io/tycheg/reasonrd`, the builder | `ghcr.io/reasonr-lang/…` |
 | Signatures | the certificate identity of `tycheg`'s workflows | `reasonr-lang`'s; the verification commands in the documentation follow |
 | The VS Code extension | publisher `tycheg`, `.vsix` files built locally | publisher `reasonr` on the Visual Studio Marketplace and on Open VSX, published by the release |
-| Links in the documentation | `github.com/reasonr-lang/reasonr-docs/blob/main/…` | the portal's pages (plan 0063) |
+| Links in the documentation | `github.com/tycheg/reasonr-docs/blob/main/…` | the portal's pages (plan 0063) |
 
-The versions released before stay where they are: the Go module proxy keeps `github.com/reasonr-lang/…@v0.7.x`, npm keeps `@tycheg/…`, so an old project builds as before.
+The versions released before stay where they are: the Go module proxy keeps `github.com/tycheg/…@v0.7.x`, npm keeps `@tycheg/…`, so an old project builds as before.
 
 ## 2. Design
 

@@ -28,7 +28,7 @@ Dependencies go one way: **examples → engine → compiler**. The compiler know
 | 1 | **The abstraction and the language runtime are in the compiler.** The `reasonr` package (the schema, values, the UI program, the unit of work, the `Interpreter` and `Env` interfaces) is in `compiler/reasonr`; the VM, bytecode, records, decimals and the canonical JSON of values are in `compiler/runtime/`. Bytecode is the compiler's output, and the VM runs it with the language semantics; the engine implements `Env` (entities, index searches, time, the caller) and gets the interpreter from the compiler | approved |
 | 2 | **Commands that need the engine are in the engine.** `reasonr test` → `reasonrd test`, `reasonr engine check` → `reasonrd check`, `reasonr engine build` → `reasonrd build`, `reasonr build --integrations-openapi` → `reasonrd openapi --integrations`. A custom engine build (`taxi-engine test`) runs the tests on the engine the model runs on. Building a program from a model (`testrun.Build`) goes to the compiler: `compiler.Build` | approved |
 | 3 | **Models for tests.** Compiler tests build models from the RFC blocks into a temporary directory (the compiler implements the RFC). The engine has its own models in `engine/testdata/`: it will move to a separate repository; while it is here, the `docs` sync updates them | approved |
-| 4 | **Go modules without a root.** `compiler/go.mod` (`github.com/reasonr-lang/reasonr/compiler`), `engine/go.mod` (`…/engine`), separate modules for adapters with third-party libraries and for `reasonrd`, modules of the example parts, `docs/go.mod`. Locally the modules are linked by `go.work` in `engine/` and in `examples/`, not by `replace`: a module with `replace` cannot be installed with `go install …@version` | approved |
+| 4 | **Go modules without a root.** `compiler/go.mod` (`github.com/tycheg/reasonr/compiler`), `engine/go.mod` (`…/engine`), separate modules for adapters with third-party libraries and for `reasonrd`, modules of the example parts, `docs/go.mod`. Locally the modules are linked by `go.work` in `engine/` and in `examples/`, not by `replace`: a module with `replace` cannot be installed with `go install …@version` | approved |
 | 5 | **The bank has three non-empty parts**: the model in RFC §26 gets an external "antifraud" system (scoring a transfer, the answer as a command) and an app with screens | approved |
 | 6 | **The platform ships artifacts, not code**: the `taxi-engine` image is its own `reasonrd` with adapters and a UI build with its own primitives. A product engineer runs the model and the tests in that image with a local configuration (memory, fakes); without the image — the standard `reasonrd`, and the automatic UI draws its own primitives (RFC §22.1) | approved |
 | 7 | **Every adapter is in `engine/adapters/<technology>`** (§4.2): `edge/*`, `telemetry/`, the `engine/memory` adapters and the current `adapters/*`. Adapters on the standard library are packages of the `engine` module — the standard `reasonrd` set; those with third-party libraries are separate modules | approved |
@@ -42,7 +42,7 @@ Dependencies go one way: **examples → engine → compiler**. The compiler know
 
 ```
 compiler/
-  go.mod                    github.com/reasonr-lang/reasonr/compiler — no dependencies on the engine
+  go.mod                    github.com/tycheg/reasonr/compiler — no dependencies on the engine
   reasonr/                  the abstraction for engines: Schema, Value, UI, UnitOfWork, Interpreter, Env
   runtime/                  bytecode/ dec/ jsonv/ record/ vm/
   ast/ check/ codegen/ compat/ constant/ diag/ format/ ir/ lexer/ lower/
@@ -54,7 +54,7 @@ compiler/
   cmd/reasonr/              check, fmt, build, explain, graph, pii, diag, ui, lsp
 ```
 
-The boundary check is a test in `compiler/`: no package of the module imports `github.com/reasonr-lang/reasonr/engine/…` (`go.mod` will not have such a dependency either — the build would fail by itself).
+The boundary check is a test in `compiler/`: no package of the module imports `github.com/tycheg/reasonr/engine/…` (`go.mod` will not have such a dependency either — the build would fail by itself).
 
 ## 4. Engine
 
@@ -62,7 +62,7 @@ The boundary check is a test in `compiler/`: no package of the module imports `g
 
 ```
 engine/
-  go.mod                    github.com/reasonr-lang/reasonr/engine → compiler
+  go.mod                    github.com/tycheg/reasonr/engine → compiler
   go.work                   . ../compiler ./adapters/{postgres,mongodb,kafka} ./cmd/reasonrd ./testrun/web
   port/                     ports: stores, the bus, integrations, the hub, KMS, ingress, authentication, telemetry
   kernel/ dispatch/ stateless/ storekit/ pii/ bus/ config/ registry/ builtin/ check/ uiview/ testapi/
@@ -136,7 +136,7 @@ A copy of the three example directories builds outside the repository once publi
 
 - **Go**: the tags `compiler/vX.Y.Z` and `engine/vX.Y.Z` (and tags of the adapter modules, `reasonrd`); the `integrations/` and `platform/` parts require those versions in `go.mod`. In the repository the local code comes through `examples/go.work` instead of versions; a copy does not take it;
 - **npm**: the packages `@reasonr/runtime`, `@reasonr/std-ui`, `@reasonr/vite` — for `platform/ui/web`;
-- **tools**: `go install github.com/reasonr-lang/reasonr/compiler/cmd/reasonr@vX.Y.Z` and `…/engine/cmd/reasonrd@vX.Y.Z`.
+- **tools**: `go install github.com/tycheg/reasonr/compiler/cmd/reasonr@vX.Y.Z` and `…/engine/cmd/reasonrd@vX.Y.Z`.
 
 Tags and package publishing are outward actions: only on your command (stage S8). Until then a copy is checked with `GOWORK` pointing at a clone.
 
@@ -205,7 +205,7 @@ Branch `structure`, a commit per stage; after each — all tests of all modules,
 | S7 | Done: `examples/*/platform` — the `webhook` and `jsonl` buses, `Tag` and `AccountNumber` through `@reasonr/vite`, configurations, `Dockerfile` |
 | S8 | On command: the tags `compiler/vX.Y.Z`, `engine/vX.Y.Z` (and of the adapter modules, `reasonrd`), the `@reasonr/*` packages on npm, versions in `go.mod` and `package.json` of the example platforms. Plan 0020 replaces it with per-repository tags (phase C) |
 
-**A copy of an example outside the repository.** `model/` and `integrations/` work now: they need only `reasonr`, `reasonrd` and Go. `platform/` builds after S8: `reasonrd build` and `npm ci` take `github.com/reasonr-lang/reasonr/…` and `@reasonr/*` by version. If the repository is private, Go needs `GOPRIVATE=github.com/reasonr-lang/*` and access to GitHub.
+**A copy of an example outside the repository.** `model/` and `integrations/` work now: they need only `reasonr`, `reasonrd` and Go. `platform/` builds after S8: `reasonrd build` and `npm ci` take `github.com/tycheg/reasonr/…` and `@reasonr/*` by version. If the repository is private, Go needs `GOPRIVATE=github.com/tycheg/*` and access to GitHub.
 
 Deviations from the plan:
 

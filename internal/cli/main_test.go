@@ -374,12 +374,13 @@ func TestMCPDev(t *testing.T) {
 // to the framework's new owner (plan 0062).
 func TestFixMoveOwner(t *testing.T) {
 	dir := t.TempDir()
+	old := "tyc" + "heg" // the old owner, spelled so that the framework's own move leaves it
 	files := map[string]string{
-		"reasonr.yaml":             "requires:\n  github.com/reasonr-lang/reasonr-auth: v0.7.11\n",
-		"integrations/go.mod":      "module example.com/x\n\nrequire github.com/reasonr-lang/reasonr-engine v0.7.11\n",
-		"integrations/go.sum":      "github.com/reasonr-lang/reasonr-engine v0.7.11 h1:x\ngithub.com/other/y v1 h1:y\n",
-		"ui/web/package.json":      `{"dependencies": {"@reasonr/std-ui": "0.7.11", "@reasonr/core": "0.7.11"}}`,
-		"ui/web/node_modules/x.js": `import "@reasonr/core"`,
+		"reasonr.yaml":             "requires:\n  github.com/" + old + "/reasonr-auth: v0.7.11\n",
+		"integrations/go.mod":      "module example.com/x\n\nrequire github.com/" + old + "/reasonr-engine v0.7.11\n",
+		"integrations/go.sum":      "github.com/" + old + "/reasonr-engine v0.7.11 h1:x\ngithub.com/other/y v1 h1:y\n",
+		"ui/web/package.json":      `{"dependencies": {"@` + old + `/reasonr-std-ui": "0.7.11", "@` + old + `/reasonr-core": "0.7.11"}}`,
+		"ui/web/node_modules/x.js": `import "@` + old + `/reasonr-core"`,
 	}
 	for k, v := range files {
 		os.MkdirAll(filepath.Dir(filepath.Join(dir, k)), 0o755)
@@ -392,7 +393,7 @@ func TestFixMoveOwner(t *testing.T) {
 	read := func(k string) string { b, _ := os.ReadFile(filepath.Join(dir, k)); return string(b) }
 	if !strings.Contains(read("reasonr.yaml"), "github.com/reasonr-lang/reasonr-auth") || !strings.Contains(read("integrations/go.mod"), "github.com/reasonr-lang/reasonr-engine") ||
 		read("integrations/go.sum") != "github.com/other/y v1 h1:y\n" || !strings.Contains(read("ui/web/package.json"), `"@reasonr/std-ui"`) ||
-		!strings.Contains(read("ui/web/node_modules/x.js"), "@tycheg/") {
+		!strings.Contains(read("ui/web/node_modules/x.js"), "@"+old+"/") {
 		t.Errorf("moved:\n%s", out.String())
 	}
 }

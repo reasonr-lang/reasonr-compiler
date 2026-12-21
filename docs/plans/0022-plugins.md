@@ -17,7 +17,7 @@ Every Go module requires only what the author allows (§3), in its code and in i
 | # | Decision |
 |---|---|
 | 1 | **A plugin is a Go module linked by a manifest** (like xcaddy and the OpenTelemetry Collector Builder). `components.yaml` names the engine, the kinds and the adapters with their versions; the builder generates `main.go` and `go.mod` and builds the binary. Calls stay in-process and are compiled together: as fast as a module added by hand |
-| 2 | **The contract of plugins is a module of its own**, `github.com/reasonr-lang/reasonr-engine/port` (the `engine/port` directory, tags `port/vX.Y.Z`): the ports of adapters and their registration, the settings node. It requires nothing but the standard library: no compiler, no engine. Its version moves apart from the engine's: an engine release does not rebuild plugins while the contract holds |
+| 2 | **The contract of plugins is a module of its own**, `github.com/tycheg/reasonr-engine/port` (the `engine/port` directory, tags `port/vX.Y.Z`): the ports of adapters and their registration, the settings node. It requires nothing but the standard library: no compiler, no engine. Its version moves apart from the engine's: an engine release does not rebuild plugins while the contract holds |
 | 3 | **The contract of engine kinds stays in the engine module** (package `kind`): `Kind`, `Engine`, `Host`, `Kernel`, the executor, the value-level stores, the test driver — they carry the compiler's types. Only the engine kinds and the web driver use it |
 | 4 | **Ready requests for transports.** An integration transport gets a request with nothing of the compiler: tenant, position, time, deadline, attempt, system, name, idempotency key, body, CloudEvents attributes, topic. The engine's own HTTP transport keeps the values through an internal interface |
 | 5 | **Adapter tests are byte-level.** `port/porttest` (in the contract module) runs conformance suites on the byte-level ports with hand-made layouts and rows: tables and key columns, unique indexes, search, timers and their leases, the outbox and its cursor, the event log, external requests, schema rewrites, the hub link, the bus, the KMS, the transport. No model, no compiler, no engine. The model-level runs (the taxi and bank scenarios, personal data and migrations through the kernel on PostgreSQL and MongoDB) move to the distribution |
@@ -73,13 +73,13 @@ The engine reads what plugins registered through one exported function of `port/
 
 ```yaml
 # components.yaml
-module: github.com/reasonr-lang/reasonr-dist      # the module of the generated binary
+module: github.com/tycheg/reasonr-dist      # the module of the generated binary
 binary: reasonrd
-engine: github.com/reasonr-lang/reasonr-engine v0.1.0
-port: github.com/reasonr-lang/reasonr-engine/port v0.1.0
+engine: github.com/tycheg/reasonr-engine v0.1.0
+port: github.com/tycheg/reasonr-engine/port v0.1.0
 plugins:                                    # packages that register in init()
-  - github.com/reasonr-lang/reasonr-stateless/src v0.1.0
-  - github.com/reasonr-lang/reasonr-postgres/src v0.1.0
+  - github.com/tycheg/reasonr-stateless/src v0.1.0
+  - github.com/tycheg/reasonr-postgres/src v0.1.0
   - example.com/acme/reasonr-oracle v1.2.0
 replace:                                    # local directories (development)
   example.com/acme/reasonr-oracle: ./oracle
@@ -95,7 +95,7 @@ replace:                                    # local directories (development)
 | P2 | **Byte-level conformance.** `port/porttest`: the suites of decision 5; today's model-level `porttest` becomes `engine/kind/kindtest` | postgres, mongodb, kafka, vault pass the byte-level suites; their tests import only `port`, `port/registry`, `port/porttest` |
 | P3 | **Adapters on the contract only.** Adapters, the web bundle and the builder's test adapter require only `port`; their model-level tests wait for the distribution (P5) | the `go.mod` of each adapter has no `reasonr-engine` and no `reasonr-compiler` |
 | P4 | **The builder.** `engine/cmd/reasonr-build` with the manifest of §5 (versions, `plugins`, `replace`, `--source`, one contract version); `reasonrd build` is gone; the `reasonr-builder` image | a binary from a manifest with a third-party adapter of `port` only runs `migrate`; the image builds the same binary |
-| P5 | **The distribution.** `dist/` (module `github.com/reasonr-lang/reasonr-dist`): the official manifest, the generated `cmd/reasonrd`, the end-to-end tests from `engine/cmd/reasonrd/e2e`, the adapters' model-level tests, the web driver's browser tests; `engine/cmd/reasonrd` is removed; `make build`, `make install`, `make images` and CI use the distribution | `go.mod` of the web driver — no stateless, bundle, server; of the engine module — only compiler and port |
+| P5 | **The distribution.** `dist/` (module `github.com/tycheg/reasonr-dist`): the official manifest, the generated `cmd/reasonrd`, the end-to-end tests from `engine/cmd/reasonrd/e2e`, the adapters' model-level tests, the web driver's browser tests; `engine/cmd/reasonrd` is removed; `make build`, `make install`, `make images` and CI use the distribution | `go.mod` of the web driver — no stateless, bundle, server; of the engine module — only compiler and port |
 | P6 | **The pilot platform from a manifest.** `taxi-engine` is a manifest (stateless, postgres, vault and its own webhook adapter, which imports only `port`), built by the builder in its Dockerfile | `make images` builds it; the pilot tests pass |
 | P7 | **Enforcement and documentation.** `deps-check.sh` checks §3 on `go.mod` and the imports; READMEs ("Contracts", "Layout", how to write and link a plugin); plan 0020 §1, §3, §4 (the repository `reasonr-dist`, the tag of the contract module, the release order: compiler → port → engine → kinds, adapters, web → dist) | `make check` fails on a requirement outside §3 |
 
