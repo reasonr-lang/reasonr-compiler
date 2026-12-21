@@ -54,6 +54,7 @@ const usage = `Usage:
   reasonr docs [--all] [topic ...]
   reasonr mod download | verify
   reasonr new [--split] [--ci github|gitlab] [--name n] [--title t] [--module m] [--remote url] [--no-git] dir
+  reasonr fix --move-owner [-n] [path]   a project made before 0.8.0 moved to github.com/reasonr-lang and @reasonr
   reasonr lsp
 
 check checks modules. A module is a directory with *.rr files and
@@ -200,6 +201,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return textsCmd(args[1:], stdout, stderr)
 	case "specs":
 		return specsCmd(args[1:], stdout, stderr)
+	case "fix":
+		return fixCmd(args[1:], stdout, stderr)
 	}
 	fmt.Fprintf(stderr, "reasonr: unknown command %q\n\n%s", args[0], usage)
 	return 2

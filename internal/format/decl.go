@@ -601,8 +601,12 @@ func (p *printer) machineMap(m *ast.MapLit, inline bool) doc {
 		}
 		return cat(text("["), parts, text("]"))
 	}
-	// One state a line, the comments among them where they stand.
-	first := p.trailing(m.Lbrack + 1)
+	// One state a line, the comments among them where they stand; a "##"
+	// after the bracket would document the machine's line if it went there.
+	var first doc
+	if i := p.firstFrom(m.Lbrack + 1); i >= len(p.comments) || !p.comments[i].Doc {
+		first = p.trailing(m.Lbrack + 1)
+	}
 	l := &lines{p: p, list: true}
 	for _, e := range m.Entries {
 		l.add(e.Pos(), e.End(), func() doc { return cat(p.expr(e.Key), text(": "), p.machineValue(e.Value), text(",")) })
