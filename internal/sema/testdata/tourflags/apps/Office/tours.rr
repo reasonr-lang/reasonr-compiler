@@ -1,0 +1,10 @@
+# A tour of an app names a context's flag by its name.
+@title("What is new")
+tour New(dispatcher) in Office
+  when feature autoArrival
+  step Board "Arrival marks itself"
+
+@title("Nothing")
+tour Nothing(dispatcher) in Office
+  when feature nope  # want "E0720"
+  step Board "No such flag"

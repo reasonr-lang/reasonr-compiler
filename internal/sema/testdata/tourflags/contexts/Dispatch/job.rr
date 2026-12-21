@@ -1,0 +1,22 @@
+role dispatcher
+
+## Arrival marks itself near the pickup
+feature autoArrival(since: date"2026-12-08")  # want "W1501"
+
+aggregate Job
+  id uuid
+  rider string
+
+  @mcp("The jobs")
+  query(dispatcher) All(pageReq PageRequest) page<JobRow>
+    return [Job]
+      .page(pageReq)
+      .select(JobRow(jobId: id, rider: rider))
+
+  @mcp("Uses the flag")
+  query(dispatcher) Auto() bool
+    return autoArrival
+
+value JobRow
+  jobId Job.Id
+  rider string

@@ -85,10 +85,15 @@ func (c *checker) checkTours(u *UI) {
 			}
 		}
 		if td.Feature != nil {
-			if c.info.Features[td.Feature.Name] == nil {
+			// A flag by its name, as a test names it: a context's own, else
+			// the model's one of that name; the tour keeps its full name, the
+			// one the manifest's flags are by.
+			if f := c.feature(td.Feature, td.Feature.Name); f != nil {
+				t.Feature = c.info.FeatureNames[f]
+			} else {
 				c.bag.Add(diag.E0720, rangeOf(td.Feature), fmt.Sprintf(textTourFeature, td.Feature.Name))
+				t.Feature = td.Feature.Name
 			}
-			t.Feature = td.Feature.Name
 		}
 		if len(td.Steps) == 0 {
 			c.bag.Add(diag.E0720, rangeOf(td.Name), textTourEmpty)
