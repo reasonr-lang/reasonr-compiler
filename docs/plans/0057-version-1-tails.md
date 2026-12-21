@@ -1,0 +1,45 @@
+# Plan: the tails of version 1
+
+| | |
+|---|---|
+| **Basis** | [Roadmap](../roadmap.md), §2 item 11. What the plans of version 1 (0048–0056) left after release 0.7.11 and the author chose to finish now (2026-12-21); the rest went to §3 of the roadmap |
+| **Status** | Approved by the author on 2026-12-21. Built together with plans 0058–0063 and released with them as 0.8.0 |
+| **Repositories** | `reasonr-compiler`, `reasonr-engine`, `reasonr-web`, `reasonr-mobile`, `reasonr-skills`, `reasonr-ux-skills`, `reasonr-docs`, the pilot |
+
+---
+
+## 1. What is left
+
+| From | Left | Here |
+|---|---|---|
+| 0051 G4 | The model's map was never measured with agents: does an agent with `reasonr map` and `reasonr mcp --dev` do a task faster and with fewer tokens than one reading the sources? | T2 |
+| 0051 G6 | The usage bits count no enum values written and no screens or places reached | T3 |
+| 0051 G7 | The manual driver shows a test's steps in its own words, not the scenarios' renderer; a step without a text is a warning only of `reasonr scenarios`; the editor shows no scenario | T4 |
+| 0055 G3 | The pilot's staging under load with the compiled model against the interpreted one | T6 |
+| 0056 F1 | The flag `port.loadRows` on by default | T5 |
+| 0054 | The egress record looked at on a real run (the plan said a week; staging has no users, so a day of the pilot's load with the assistant instead) | T6 |
+| 0037 W7 | The skills do not point to the documentation | T7 |
+| fuzzing | The formatter is not idempotent on a `##` after the closing bracket of a declaration's parameters | T1 |
+| 0.7.11 | The project template's staging lacks the monitoring the deployment check asks for (`reasonr new` then `make check` fails) | T1 |
+| the pilot | Its staging has no routing (OSRM) and no address search (Photon); the Linux services' archive carries a locally patched engine; the names made sensitive in 0.7.11 need `reasonrd migrate --stopped` on the environments that keep 0.7.10's data | T6 |
+| the plans | The status lines of plans 0043 and 0046–0049 lag behind their work | T8 |
+
+## 2. Stages
+
+| Stage | Content | Done when |
+|---|---|---|
+| **T1. Fixes** | The formatter keeps a `##` after `)` where it was (the fuzz input `event A(\n)##` in the corpus); the template's monitoring (branch `template-monitoring`); the mobile driver's unused `portOf` | `make fuzz` clean for 10 minutes; `reasonr new demo && make tools check` passes on the release's tools |
+| **T2. The map with agents** | A set of ten tasks on the pilot (a field, a command, a screen, a fix of a failing test, a question about a process), each run by an agent with the map and the development MCP server and by one with the sources only, three times each; tokens, time, the tests' result | A table in plan 0051 §5: tokens and time with and without the map, the share of tasks done |
+| **T3. Usage of values and screens** | The compiler marks a usage bit for each enum value a unit writes; the app API marks a screen opened and a place used (the runtime's receipts already name them); `reasonrd usage report` lists unused values, screens and places | On the pilot, a screen no test and no demo opens is listed; an enum value never written is listed |
+| **T4. Scenarios everywhere** | The manual driver's checklist shows each step through the scenarios' renderer (the same words as `reasonr scenarios`); `reasonr check` warns of a step without a text in a test marked `@lesson` or `@instruction`; the editor's hover on a test shows its scenario, and a command opens it | The pilot's checklist and `reasonr scenarios` show the same text for a step; the hover works in VS Code |
+| **T5. The flag on** | `port.loadRows` on by default (`On: "0.8.0"`); its removal due two releases after (plan 0056's rule) | `reasonr-release plan` lists the flag on; the conformance suites pass both ways |
+| **T6. The pilot's staging** | Staging (Compose) recreated on the release with OSRM and Photon; the Linux services' archive rebuilt from the released engine and `reasonrd migrate --stopped` run where 0.7.10's data is; a run of the pilot's load on staging with the interpreted model, then with the compiled one, the environments one at a time on this machine; the assistant asked through the egress guard during the load, its record read | A ride booked by an address, routed and priced on staging; the two runs' latencies and CPU in plan 0055 §8; the egress record shows what was masked, and nothing personal unmasked |
+| **T7. Skills to the documentation** | Each skill of `reasonr-skills` and `reasonr-ux-skills` names the documentation's pages it summarizes (on the portal of plan 0063); the docs' checker fails on a link that leads nowhere | Every skill has its links; the checker passes |
+| **T8. The plans' statuses** | The status lines of plans 0043, 0046–0056 and the roadmap match what was released | Read once against the release records |
+
+## 3. Risks
+
+| Risk | Answer |
+|---|---|
+| The machine's 16 GB hold one staging at a time | T6 runs the environments one after another; the load's numbers say so |
+| Agents' runs vary | Three runs per task and per mode; the table gives the spread, not one number |

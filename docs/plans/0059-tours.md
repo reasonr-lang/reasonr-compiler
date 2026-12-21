@@ -1,0 +1,95 @@
+# Plan: tours and hints in the apps
+
+| | |
+|---|---|
+| **Basis** | [Roadmap](../roadmap.md), §2 item 13. The author (2026-12-21): the system should guide a person interactively inside the product — on a first visit it explains what is here, "click here and this happens", step by step. Plan 0045 made lessons from tests, run by the test runner beside the app in a training tenant; this plan puts the guidance into the apps themselves |
+| **Status** | Approved by the author on 2026-12-21: the design of §2; hints by an annotation; the steps that act run in a training tenant. Built together with plans 0057–0063, released with them as 0.8.0; the demo after it is built |
+| **Repositories** | `reasonr-compiler` (`tour`, `@hint`, their checks), `reasonr-engine` (the training tenant for a tour, the progress, the triggers), `reasonr-web` and `reasonr-mobile` (the tour's player, the hints' mode), `reasonr-training` (the tours' progress), `reasonr-docs`, the pilot |
+
+---
+
+## 1. What there is
+
+- **Lessons** (plan 0045): an acceptance test marked `@lesson`, run by `reasonrd test --driver manual --lessons` in a training tenant; a checklist page beside the app shows the step's text and ticks it when the engine sees the command. A trainee is sent there; nobody meets it in the product.
+- **Places**: every layout node of a screen has a label the runtime puts on it (`data-rr` on the web, the test identifier on a phone); the web and mobile drivers find nodes by them, and the manual driver knows each step's app, screen and node.
+- **Training tenants**: an ephemeral tenant filled by a demo scenario, with fakes for the external systems.
+- **Feature flags** per person, role and tenant, and the "what's new" screen `finish` fills at a release.
+
+## 2. Design
+
+### 2.1 A tour
+
+A tour is declared beside an app or a screen, for roles, with steps anchored to places:
+
+```rr
+@title("Your first dispatch")
+tour FirstDispatch(dispatcher) in Dispatch
+  when first visit
+  step Rides "Rides waiting for a car, the oldest first"
+  step Rides at Ride.Board "Open a ride to see its rider and route"
+  step RidePage at Ride.Assign do "Assign a car: the nearest free one is offered first"
+    then "The driver got the offer; the ride waits for the answer"
+```
+
+- `in` names the app; `step <Screen>` shows the screen, `at <method or field>` anchors the step to the screen's node that calls the method or shows the field (a `label:` names a node when there are several).
+- A step **shows** by default: its text beside the node, and *Next*. A step marked `do` **acts**: it waits until the person does it (the runtime sees the command's receipt or the navigation), then shows its `then` text.
+- `when` starts a tour: `first visit` (a person's first visit of the app or of the tour's first screen), `feature <flag>` (the flag turned on for the person: what is new), or nothing (only by hand: the help menu lists the role's tours; the assistant may start one).
+- Texts are the base language, translated by `texts` blocks like every layout string.
+
+### 2.2 Hints
+
+A hint is an annotation on a layout line or on a field:
+
+```rr
+screen Rides
+  @hint("Rides the robot could not place are marked red")
+  Table(Ride.Board, onOpen: RidePage)
+
+aggregate Ride
+  @hint("What the rider pays; set at the booking, corrected only by an operator")
+  fare Money
+```
+
+A hint on a field is shown wherever the field is shown or entered. The app's help mode (*?* in the menu) marks every node with a hint; a click shows it. The first time a person sees a node with a hint, a small marker draws the eye once.
+
+### 2.3 Where a step that acts runs
+
+A tour with a `do` step starts in a **training tenant** (the author's decision): the app switches to a tenant filled by the tour's demo scenario (`demo` names one; the context's default otherwise), under a banner "Training: nothing here is real", with the person's own role, and comes back when the tour ends. A tour of `show` steps only runs where the person is, changing nothing.
+
+### 2.4 Progress
+
+The engine records a person's tours — started, the step reached, finished, skipped — in the `Training` module (a tour is a trainee's like a lesson), so:
+- a tour started by `first visit` is not started twice, and a skipped one stays in the help menu;
+- a manager sees who went through which tours;
+- each step's reach goes to the analytics store: where people leave a tour.
+
+### 2.5 Checks and tests
+
+- The compiler: a step's screen in the app; its anchor resolving to exactly one node the tour's roles may see (access is the model's); a `do` step's command callable by the roles; the texts translated for the app's languages (as W1303); `@hint` only on layout lines and fields.
+- The tests: `reasonrd test --tours` plays each tour through the web driver (and the mobile one): every anchor is on its screen, every `do` step is doable in the training tenant with the demo's data, and its `then` follows.
+- `reasonr tour draft --from <lesson>` writes a tour from a lesson's steps and their `##` texts, to edit.
+
+## 3. Stages
+
+| Stage | Content | Done when |
+|---|---|---|
+| **R1. The language** | `tour`, `step`, `at`, `do`, `then`, `when`; `@hint`; the checks; `fmt`, LSP, the cheat sheet | The pilot's first tour compiles; each check has a negative test |
+| **R2. The web player** | The overlay (the node lit, the text beside it, *Next* and *Skip*), `do` steps by receipts, the help mode for hints | The pilot's dispatcher tour played in a browser by the web driver |
+| **R3. The training tenant** | A tour with `do` steps in a training tenant, the banner, the way back | The dispatcher assigns a car in the tour; the real tenant unchanged |
+| **R4. Progress and triggers** | The progress in `Training`; `first visit`, `feature`, the help menu, the assistant's tool to start a tour; the steps' reach in the analytics | A new dispatcher meets the tour once; a feature's tour appears when its flag turns on |
+| **R5. Mobile** | The player and the help mode in the phone's runtime | The driver's first-shift tour on the Android emulator |
+| **R6. Drafts and tests** | `reasonr tour draft --from`; `reasonrd test --tours` | Every pilot tour passes; a draft from the "order by phone" lesson |
+| **R7. The pilot and documentation** | Tours for the dispatcher (Office), the driver (first shift), the rider (what is new behind a flag); hints on the fields people ask about; the guide's chapter, the RFC section, a lesson; the demo | The docs' checks pass; the author's demo |
+
+## 4. Decisions (taken 2026-12-21)
+
+| # | Question | Decision | Alternatives |
+|---|---|---|---|
+| D1 | Where tours come from | **Declared in the model, with drafts from lessons** | Generated from lessons only: a lesson is a test, not a guide |
+| D2 | Hints | **An annotation `@hint`** (the author) | `##` comments of layout lines |
+| D3 | A step that acts | **In a training tenant** (the author) | In the person's tenant: real data changed by a tour |
+| D4 | Progress | **In `Training`** | A table of the engine's own |
+
+## 5. Progress
+
+Not started.
