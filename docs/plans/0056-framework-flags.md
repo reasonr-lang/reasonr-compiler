@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 10 (the former item 35). The framework's repositories release together under one version (plan 0043); a breaking change in one — a port's method, a bytecode instruction, a store's table — must not stop the others' work until all are ready. The contracts it guards are [plan 0021](0021-contracts.md)'s |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed. F1–F3 built 2026-12-20, unreleased (§7); the flag turned on in the next release is left to it |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed. F1–F3 released in 0.7.11 (2026-12-21); `port.loadRows` on by default from 0.8.0 (plan 0057, T5) |
 | **Repositories** | every Go repository of the framework (`reasonr-compiler`, `reasonr-engine` and its `port`, the kinds, the adapters, `reasonr-dist`), `reasonr-web` and `reasonr-mobile` (their packages' public API), `reasonr-release` (the checks before a release) |
 
 ---

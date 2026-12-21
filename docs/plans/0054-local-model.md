@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 7 (the former item 23, "a local model to protect sensitive data sent to external APIs"). The compiler guards the fields a model marks `@sensitive`; free text a user types — a note, a chat message, a description — may hold a phone, a name or a card number nobody marked, and it reaches external models through the apps' assistant, the agents over MCP and the analysis of version 2 |
-| **Status** | Approved by the author on 2026-12-19: Microsoft Presidio for the recognizer (D1, D5), D2–D4 as proposed; implemented 2026-12-20 (unreleased) |
+| **Status** | Approved by the author on 2026-12-19: Microsoft Presidio for the recognizer (D1, D5), D2–D4 as proposed. Released in 0.7.11 (2026-12-21); the egress record on a real run is plan 0057's (T6) |
 | **Repositories** | `reasonr-engine` (the egress guard, the assistant, MCP, the recognizer's port and its Presidio adapter), `reasonr-compiler` (the free-text marking, the checks), `reasonr-deploy` (Presidio's analyzer as a dependency in the three ways), the pilot, `reasonr-docs` |
 
 ---

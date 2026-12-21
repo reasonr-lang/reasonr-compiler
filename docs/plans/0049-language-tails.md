@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 2. Plans 0026–0032, approved together on 2026-11-29 for the pilot, were done as far as the pilot needed; their progress files list what was left. This plan finishes it, and the coverage of code (former item 46) with it |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §5 as proposed; not started |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §5 as proposed. Built 2026-12-19–20, released in 0.7.11 (2026-12-21) |
 | **Repositories** | `reasonr-compiler`, `reasonr-engine`, `reasonr-postgres`, `reasonr-mongodb`, `reasonr-kafka`, `reasonr-stateless`, `reasonr-docs` |
 
 ---

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), item 19. The author's requirement of 2026-12-15, after release 0.7.7: an update has no downtime in any case — a model's release, the engine's and its components' release, a dependency's update, for every engine kind and every way to deploy of plan 0042 |
-| **Status** | Accepted 2026-12-15 (roadmap item 19); the decisions of §10 taken by the author the same day |
+| **Status** | Accepted 2026-12-15 (roadmap item 19); the decisions of §10 taken by the author the same day. Done, released in 0.7.8 (2026-12-16), Z5 (moving a bounded context) with it |
 | **Repositories** | `reasonr-engine` (draining, the dispatcher, the migrations' locks), `reasonr-postgres` and `reasonr-mongodb` (migrations without blocking), `reasonr-compiler` (the rollout check of a model change), `reasonr-deploy` (the balancer, the rolling plays, the dependencies' updates, the downtime check), `reasonr-web` and `reasonr-mobile` (retries, the program's reload), the other engine kind's private repository (its own plan), the pilot, `reasonr-docs` |
 
 ---

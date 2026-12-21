@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 3: the former items 3 (B6 of [plan 0011](0011-contexts-acl-aggregates.md)), 29 (a bounded context's own unit of work and store), 30 (finishing the extraction), 31 (moving a bounded context between processes) and 49 (separate databases for the engine kinds). Plan 0011's goal: move a bounded context into a separate service without rewriting the model |
-| **Status** | Approved by the author on 2026-12-19: D1–D5 as proposed, D6 the other way (one database format for both engine kinds); implemented 2026-12-20 but `acl` to external systems (C4), unreleased |
+| **Status** | Approved by the author on 2026-12-19: D1–D5 as proposed, D6 the other way (one database format for both engine kinds). Released in 0.7.11 (2026-12-21) but `acl` to external systems (C4), which moved to the roadmap's §3 (the author, 2026-12-21) |
 | **Repositories** | `reasonr-compiler` (the reaction analysis, `acl` to external systems, actors by a field, `reasonr extract`), `reasonr-engine` (a context's store, ACL reactions across stores, `reasonrd context move`, the test runner on split processes), `reasonr-stateless`, `reasonr-postgres`, `reasonr-kafka`, `reasonr-deploy` (processes per context), the other engine kind's private repository (its shards already serve contexts and move them), the pilot, `reasonr-docs` |
 
 ---

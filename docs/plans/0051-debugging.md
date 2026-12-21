@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 4 (the former debugging tools, item 27; their monitoring and logging went to [plan 0048](0048-observability.md)). "Why did this happen?" answered from what the engine keeps, without production keys; the operator's and the developer's tools around it |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §9 as proposed. Dead code (§6), the model's map for agents and tests as readable scenarios (§5) added on the author's request the same day, their decisions D6–D12 taken. Implemented 2026-12-20, unreleased |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §9 as proposed. Dead code (§6), the model's map for agents and tests as readable scenarios (§5) added on the author's request the same day, their decisions D6–D12 taken. Released in 0.7.11 (2026-12-21); its tails — the map measured with agents, the usage of values and screens, the scenarios in the manual driver and the editor — are plan 0057's |
 | **Repositories** | `reasonr-compiler` (the VM's replay and stepping, the usage bits and their names, the debug adapter, the LSP, the VS Code extension), `reasonr-engine` (the call journal, `reasonrd replay`, the operator's commands, the usage table and its report), `reasonr-web`, `reasonr-mobile` (the screens and places reached), `reasonr-postgres`, `reasonr-deploy` (the journal's archive on S3), the other engine kind's private repository (its journal and snapshots, by its own plan), the pilot, `reasonr-docs` (the guide, and the evaluations measuring the map) |
 
 ---

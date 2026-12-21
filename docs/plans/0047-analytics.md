@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), item 20. Reports over any period computed by the database, on the model of ClickHouse: the counters a model keeps by hand in its units of work give way to queries that group and aggregate events |
-| **Status** | Draft 2026-12-16; the decisions of §12 taken by the author the same day |
+| **Status** | Draft 2026-12-16; the decisions of §12 taken by the author the same day. Released in 0.7.9 (2026-12-17); C1–C4 on ClickHouse, the load of a billion rows and the generated references moved to the roadmap's §3 on 2026-12-21 |
 | **Repositories** | `reasonr-compiler` (the sources, `.group`, the aggregates, rollups, streams, checks, IR and bytecode), `reasonr-engine` (the analytics port, the memory reference, the conformance suite, the rebuild, streaming answers, a tenant's stores), `reasonr-postgres` (the PostgreSQL adapter), `reasonr-clickhouse` (new: the ClickHouse adapter), `reasonr-dist` (`reasonrd` with both), `reasonr-deploy` (ClickHouse in the three ways, a tenant's own clusters), `reasonr-web` and `reasonr-mobile` (charts, pivot tables, export, the user's zone), the other engine kind's private repository (its own plan), the pilot, `reasonr-docs` |
 
 ---
