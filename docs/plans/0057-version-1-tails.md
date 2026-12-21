@@ -53,6 +53,6 @@ Built 2026-12-22 (unreleased, branches `v0.8`):
 - **T3.** Done: enumeration values written (in an entity's state or an event), screens opened and places used are usage units; `reasonrd usage report` lists the unused.
 - **T4.** Done: the manual checklist in the words of `reasonr scenarios`; W1602 (a lesson's step without its text in a language the lesson is translated into; W1601 asks for the `##` text, there is no `@instruction`); the hover on a test's name and the command *ReasonR: Show scenario*.
 - **T5.** Done: `port.loadRows` on from 0.8.0, gone in 0.8.2; the engine's and PostgreSQL's tests pass both ways.
-- **T6.** Not done: the staging host c3 is to be made again (deleted 2026-12-21 by mistake), then OSRM and Photon, the archive, `migrate --stopped` and the load runs.
+- **T6.** Not done: the staging host c3 is made again (2026-12-22, a Lima VM, stopped); its deploy waits for 0.8.0's images at their new names, then OSRM and Photon, the archive, `migrate --stopped` and the load runs.
 - **T7.** Done: every skill of `reasonr-skills` ends with the documentation's pages it summarizes on the portal; `make skills` of `reasonr-docs` (doccheck `-portal`) checks the links, the skills' CI runs it. `reasonr-ux-skills` has no commits yet and was left as it is.
 - **T8.** Done: the status lines of plans 0043 and 0046–0056.
