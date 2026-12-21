@@ -97,7 +97,7 @@ Built 2026-12-22 (unreleased, branches `v0.8`):
 - **R1.** Done: `tour`, `step`, `at`, `label:`, `do`, `then`, `when first visit | feature`; `@title` and `@demo` above a tour; `@hint` on layout lines and fields (a field's hint is the row type's field's, else the bound type's; a pattern use's goes to its first line); E0720 with its negative tests; the UI program and the manifests carry the tours; the formatter, the grammar's highlighting.
 - **R2.** Done: the web runtime's player — first visits and flags start a tour once, a step opens its screen when it needs no parameters, lights its place or its field's input, Next and Skip; a `do` step waits for the place's command (the API's `reasonr:command` event); the help menu lists the tours and switches the help mode, which marks the nodes with hints. The progress is kept in the browser.
 - **R3.** Not done: a tour's `do` steps in a training tenant (they run where the person is for now).
-- **R4.** Not done: the progress in `Training`, the assistant's tool, the steps' reach in the analytics.
+- **R4.** Partly: a tour's steps reached, done and skipped go to the engine as UI receipts (`reasonr_ui_receipts_total{kind="tour", name="Tour#3"}`): where people leave a tour; the progress in `Training` and the assistant's tool not yet.
 - **R5.** Not done: the phone's player.
-- **R6.** Not done: `reasonr tour draft --from`, `reasonrd test --tours`.
+- **R6.** Partly: `reasonrd test --driver web --tours` plays every tour in a browser — the text of each step, its node lit, Next — up to its first `do` step (the training tenant of R3 would let it act); `reasonr tour draft --from` not yet.
 - **R7.** Partly: the pilot's Office has the first-look tour and a hint; the language's pages (`02-language/tours-and-hints.md`), the cheat sheet; the demo after R3–R6.
