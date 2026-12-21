@@ -92,6 +92,61 @@ func (p *printer) trailing(after source.Pos) doc {
 	return suffix{text: commentText(c), col: p.col(c.Pos)}
 }
 
+// trailingAfter is trailing for a list's element, but not of a comment
+// inside a bracket opened after it nor after code that begins once a
+// bracket closes: in `@A((0)\n)index A() ##` the comment is the index's.
+func (p *printer) trailingAfter(after source.Pos) doc {
+	i := p.firstFrom(after)
+	if i < len(p.comments) {
+		src := p.src.Source()
+		if from, to := p.src.Offset(after), p.src.Offset(p.comments[i].Pos); from < to {
+			depth, closed := 0, false
+			for _, c := range codeBytes(src[from:to]) {
+				switch c {
+				case '(', '[':
+					depth++
+				case ')', ']':
+					if depth > 0 {
+						depth--
+					} else {
+						closed = true
+					}
+				case ' ', '\t', ',':
+				default:
+					if closed && depth == 0 {
+						return nil
+					}
+				}
+			}
+			if depth > 0 {
+				return nil
+			}
+		}
+	}
+	return p.trailing(after)
+}
+
+// codeBytes is source text with the strings' contents as x: a bracket in a
+// string is not one of the code's.
+func codeBytes(b []byte) []byte {
+	out := make([]byte, len(b))
+	in, esc := false, false
+	for i, c := range b {
+		switch {
+		case in && esc:
+			esc, c = false, 'x'
+		case in && c == '\\':
+			esc, c = true, 'x'
+		case c == '"':
+			in = !in
+		case in:
+			c = 'x'
+		}
+		out[i] = c
+	}
+	return out
+}
+
 // blankBefore reports whether the source had a blank line between the last
 // printed line and pos.
 func (p *printer) blankBefore(pos source.Pos) bool {
@@ -123,6 +178,9 @@ type lines struct {
 	sep      bool
 	items    int
 	prevBody bool
+	// list: the elements of a list in brackets, whose ends are their own
+	// (a block's element may end before its line does).
+	list bool
 }
 
 type blockLine struct {
@@ -163,20 +221,54 @@ func (l *lines) addItem(pos, end source.Pos, hasBody bool, build func() doc) {
 	first := len(l.out)
 	l.comments(pos)
 	blank := p.blankBefore(pos)
+	// The element's own comments its printer may place.
+	var own []int
+	for i := p.firstFrom(pos); i < len(p.comments) && p.comments[i].Pos < end; i++ {
+		if !p.used[i] {
+			own = append(own, i)
+		}
+	}
 	d := build()
 	// The comments inside the element that its printer does not place go
-	// above it, in their order: error(# note … ) in a test.
-	if inner := len(l.out); p.hasComments(pos, end) {
-		for i := p.firstFrom(pos); i < len(p.comments) && p.comments[i].Pos < end; i++ {
-			if !p.used[i] {
-				l.comment(i)
-			}
+	// above it, in their order: error(# note … ) in a test; those after one
+	// it placed go below it, so the order stays.
+	placed := -1
+	for _, i := range own {
+		if p.used[i] {
+			placed = i
+			break
 		}
-		l.out[inner].blank, blank = blank, false
 	}
-	d = cat(d, p.trailing(end))
+	var below []int
+	if inner := len(l.out); p.hasComments(pos, end) {
+		for _, i := range own {
+			if p.used[i] {
+				continue
+			}
+			if placed >= 0 && i > placed {
+				below = append(below, i)
+				continue
+			}
+			l.comment(i)
+		}
+		if len(l.out) > inner {
+			l.out[inner].blank, blank = blank, false
+		}
+	}
+	switch {
+	case len(below) > 0:
+		// Its trailing comment comes after those below: it is printed in
+		// its turn.
+	case l.list:
+		d = cat(d, p.trailingAfter(end))
+	default:
+		d = cat(d, p.trailing(end))
+	}
 	p.lastLine = max(p.lastLine, p.line(end))
 	l.out = append(l.out, blockLine{blank: blank, d: d})
+	for _, i := range below {
+		l.comment(i)
+	}
 	if l.sep && l.items > 0 && (hasBody || l.prevBody) {
 		l.out[first].blank = true
 	}

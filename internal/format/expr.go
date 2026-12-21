@@ -134,7 +134,7 @@ func listOf[T ast.Node](p *printer, comma, keepDoc bool, open string, lpos sourc
 	}
 	if p.hasComments(lpos, rpos) || keepDoc && p.line(lpos) != p.line(rpos) && p.docAfter(rpos) {
 		first := p.trailing(lpos + 1)
-		l := &lines{p: p}
+		l := &lines{p: p, list: true}
 		for i, it := range items {
 			l.add(it.Pos(), it.End(), func() doc { return cat(f(it), sep(i)) })
 		}
@@ -195,10 +195,17 @@ func (p *printer) docAfter(pos source.Pos) bool {
 		return false
 	}
 	// The "##" is this line's declaration's only when nothing begins between
-	// the bracket and it: `))index A()  ##` documents the index.
+	// the bracket and it: `))index A()  ##` documents the index. What stands
+	// in brackets opened after it continues the expression: `](0)  ##`.
 	src := p.src.Source()
-	for _, c := range src[p.src.Offset(pos)+1 : p.src.Offset(p.comments[i].Pos)] {
-		if !strings.ContainsRune(" \t()[],", rune(c)) {
+	depth := 0
+	for _, c := range codeBytes(src[p.src.Offset(pos)+1 : p.src.Offset(p.comments[i].Pos)]) {
+		switch {
+		case c == '(' || c == '[':
+			depth++
+		case c == ')' || c == ']':
+			depth = max(depth-1, 0)
+		case depth == 0 && !strings.ContainsRune(" \t,", rune(c)):
 			return false
 		}
 	}
