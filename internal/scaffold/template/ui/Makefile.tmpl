@@ -5,7 +5,7 @@
 # into .deps/. MODEL_DIR=<a checkout> takes another one.
 [[- else]] ../model. MODEL_DIR=<a checkout> takes another one.
 [[- end]]
-# The web and mobile packages (@tycheg/reasonr-*) come from npm.
+# The web and mobile packages (@reasonr/*) come from npm.
 VERSION ?= [[.Version]]
 [[- if .Split]]
 MODEL_REPO ?= [[.Remote]]/[[.Name]]-model.git

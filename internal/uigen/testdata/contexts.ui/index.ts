@@ -442,6 +442,7 @@ export interface FormProps {
   values: Record<string, unknown>;
   setValue(field: string, value: unknown): void;
   caption?: string;
+  steps: boolean;
   children: Item[];
   onDone?(): void;
   rr: RR;

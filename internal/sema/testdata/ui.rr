@@ -101,6 +101,7 @@ app(admin) Back
   Menu
     Assigns
     Picks
+    Steps
 
 @auto
 app(admin) Auto
@@ -177,3 +178,19 @@ screen Picks
     customerId(EntityPicker)  # want "E0716"
   Form([new Order.Id].Assign)
     customerId(EntityPicker(search: Order.Mine))  # want "E0716"
+
+# A form's sections hold its inputs; an input in none is still asked for.
+screen Steps
+  Form([new Order.Id].Retitle(code: new Order.Id), steps: true)
+    Section(label: "The title")
+      newTitle
+  Form([new Order.Id].Retitle)  # want "E0708"
+    Section(label: "The title")
+      newTitle
+  Section
+    Form([new Order.Id].Note)
+      Row
+        Stack
+          byTitle
+  Section
+    newTitle  # want "E0704"

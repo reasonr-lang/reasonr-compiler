@@ -207,8 +207,9 @@ primitive Items<T>
 
 # Commands
 
-## A command form on the screen
-primitive Form
+## A command form on the screen; its sections group the inputs. steps: a
+## wizard, one section a step with Back and Next, the last one submits
+primitive Form(steps bool = false)
   binds(command)
   children(inputs)
   event done
@@ -431,6 +432,27 @@ template CardPage(data query)
     Actions
       slot Actions
   slot Below
+
+## A list beside its card: the table of a query's rows, and the card of
+## the row opened — the screen itself again with the row's id, an optional
+## parameter of the screen the card's query reads
+template MasterDetail(rows query, data query, open screen)
+  Row
+    Table(rows, onOpen: open)
+      Filters
+        slot Filters
+      Columns
+        slot Columns
+    Card(data, live: true)
+      slot Fields
+      Actions
+        slot Actions
+
+## A command's parameters in steps: each section of the slot Steps a step
+## with its inputs, Back and Next between them, the last one submits
+template Wizard(run command)
+  Form(run, steps: true)
+    slot Steps
 
 ## A dashboard: a row of figures over the charts
 template Dashboard

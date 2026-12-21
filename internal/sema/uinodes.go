@@ -54,8 +54,14 @@ func (l *layout) children(x *uiCtx, node *Node, list []ast.UINode) {
 		}
 	}
 	kids := base
-	if p.Children != nil {
+	switch {
+	case p.Children != nil:
 		kids = l.partCtx(base, node, p.Children)
+	case x.names == PartInputs && p.Binds == BindNone && len(p.Parts) == 0:
+		// A layout container among a form's inputs holds inputs too: a
+		// form's sections, a wizard's steps (compiler plan 0060, P3).
+		y := *x
+		kids = &y
 	}
 	written := map[*Part]bool{}
 	shown := map[string]bool{}
@@ -75,9 +81,7 @@ func (l *layout) children(x *uiCtx, node *Node, list []ast.UINode) {
 		}
 		if child := l.node(kids, n, node); child != nil {
 			node.Children = append(node.Children, child)
-			if child.Kind == NodeField {
-				shown[child.Field] = true
-			}
+			markShown([]*Node{child}, shown)
 		}
 	}
 	for _, pt := range p.Parts {
@@ -117,8 +121,11 @@ func (n *Node) allArgs() []*Arg {
 
 func markShown(nodes []*Node, shown map[string]bool) {
 	for _, n := range nodes {
-		if n.Kind == NodeField {
+		switch {
+		case n.Kind == NodeField:
 			shown[n.Field] = true
+		case n.Prim != nil && n.Prim.Binds == BindNone && n.Part == nil:
+			markShown(n.Children, shown) // the inputs in a form's section
 		}
 	}
 }
