@@ -118,7 +118,8 @@ The machine is the author's Mac mini the framework is built on now: Apple M6, 12
 
 Built 2026-12-22 (unreleased, branches `v0.8`):
 
-- **C1, C2, C4.** Not done: the integration coverage, the stores' own tests, the release's gate.
+- **C2.** Done: MongoDB's, Kafka's and ClickHouse's own tests (the registration from engine.yaml and its errors, TLS and SASL, pings, dead timers, a tenant dropped, the BI users, the values of every kind): with their services MongoDB 78.9 → 81.3 %, Kafka 73.8 → 87.8 %, ClickHouse 70.7 → 81.6 %.
+- **C1, C4.** Not done: the integration coverage, the release's gate.
 - **C3.** Partly: `reasonr-site`'s `cmd/status` (coverage, tests, changed lines against main's summary) and its action `.github/actions/status`, called by the compiler's and the engine's CI on main; the other repositories, the badges in the READMEs and the template's not yet. It needs the release's App's id and key as the organization's variable and secret (`RELEASE_APP_ID`, `RELEASE_APP_KEY`), and `reasonr-site` on GitHub.
 - **C5.** Partly: fuzzing nightly (the compiler's sixteen targets, the engine's), the Android emulator by what changed since the last release, nightly and by hand, Gradle cached; the candidates by what changed not yet.
 - **C6.** Partly: two runners on the author's Mac mini registered on the organization (`mac-mini-1`, `mac-mini-2`, labels `self-hosted, macOS, ARM64, reasonr`, launch agents, the default group closed to public repositories); the release workflow, `reasonr-release`'s and the other kind's CI on them, a nightly housekeeping of the jobs' own Docker resources (label `reasonr.ci`) and of the caches under 15 GB free. On the branches `v0.8`: they run once merged.
