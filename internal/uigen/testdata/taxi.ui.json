@@ -3274,6 +3274,49 @@
       "std": true
     },
     {
+      "name": "TourProgress",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "params": [
+        {
+          "name": "progress",
+          "kind": "search",
+          "type": "V"
+        },
+        {
+          "name": "done",
+          "kind": "field",
+          "record": "V",
+          "fieldType": "set\u003cstring\u003e"
+        },
+        {
+          "name": "skipped",
+          "kind": "field",
+          "record": "V",
+          "fieldType": "set\u003cstring\u003e"
+        },
+        {
+          "name": "finish",
+          "kind": "command",
+          "provided": [
+            {
+              "name": "tour",
+              "type": "string"
+            },
+            {
+              "name": "skipped",
+              "type": "bool"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "With",
       "std": true,
       "vars": [

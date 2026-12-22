@@ -54,6 +54,16 @@ export interface SectionProps {
   rr: RR;
 }
 
+export interface TourProgressProps<V> {
+  caption?: string;
+  progress: () => Promise<V>;
+  done: (row: V) => Array<string>;
+  skipped: (row: V) => Array<string>;
+  finish: (tour: string, skipped: boolean) => Promise<boolean>;
+  children?: Item[];
+  rr: RR;
+}
+
 export interface WithProps<V> {
   data?: V;
   loading: boolean;
@@ -764,6 +774,7 @@ export interface PrimitiveProps {
   Row: RowProps;
   Stack: StackProps;
   Section: SectionProps;
+  TourProgress: TourProgressProps<any>;
   With: WithProps<any>;
   Table: TableProps<any>;
   List: ListProps<any>;
