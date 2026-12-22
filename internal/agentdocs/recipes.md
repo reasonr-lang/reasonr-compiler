@@ -364,7 +364,7 @@ aggregate Appointment
     status = cancelled
 ```
 
-Limits: a move the map does not list is `wrongTransition`; a guarded command in another state is `wrongState`.
+Limits: a move the map does not list is `wrongTransition`; a guarded command in another state is `wrongState`, on a record that does not exist `notFound`.
 
 ## Ask another system and wait for its answer
 

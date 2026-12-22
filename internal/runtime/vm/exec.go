@@ -70,7 +70,9 @@ func (r *run) exec(f *bytecode.Func, fi int32, code []instr, base int, fr *frame
 				a.Push(regs[arg])
 			}
 			v := a.End(model.KindRecord, s.Type, m)
-			if s.Func != bytecode.NoFunc {
+			// A test's value is a client's argument: the call it goes to
+			// checks it (invalidArgument), as the API does a request's.
+			if s.Func != bytecode.NoFunc && f.Kind != bytecode.FuncTest {
 				var ok model.Value
 				if ok, err = r.call(s.Func, nil, frame{self: v}); err != nil {
 					break

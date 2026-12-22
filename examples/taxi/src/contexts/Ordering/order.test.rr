@@ -110,3 +110,17 @@ test "Another customer's order is not visible"
     Order.Card(orderId: o1).as(c2)
   then
     error(orderNotFound)
+
+test "A route off the globe is not ordered"
+  let c1 = new Customer.Id
+  let o1 = new Order.Id
+  given
+    [c1].SignUp(phoneNumber: "+79990000000").as(c1)
+  when
+    [c1].OrderTaxi(
+      orderId: o1,
+      orderRoute: Route(from: GeoPoint(lat: 100, lon: 37.62), to: center, distanceKm: 3),
+      requestedClass: economy,
+    ).as(c1)
+  then
+    error(invalidArgument(path: "orderRoute.from", rule: "check"))

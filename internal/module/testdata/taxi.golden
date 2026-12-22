@@ -232,6 +232,7 @@
   Test "Another customer may take a forgotten customer's number"
   Test "Forgetting with an active order erases nothing"
   Test "Another customer's order is not visible"
+  Test "A route off the globe is not ordered"
   Let
   Let
   Test "Peak hour"

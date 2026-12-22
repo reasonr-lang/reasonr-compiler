@@ -79,8 +79,10 @@ func (s *server) describe(r *resolver, t *target) string {
 				code = r.m.Source(rangeOf(p))
 			}
 		}
-		if t.method != nil {
+		if t.method != nil && t.decl != nil {
 			note = tr(lblParamOf, "`"+t.decl.Name+"."+t.method.Name+"`")
+		} else if t.method != nil {
+			note = tr(lblParamOf, "`"+t.method.Name+"`")
 		} else if t.decl != nil {
 			note = tr(lblParamOf, "`"+t.decl.Name+"`")
 		}
