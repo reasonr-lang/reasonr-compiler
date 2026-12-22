@@ -50,6 +50,18 @@ func (p *printer) annLine(anns []doc, annPos, kw source.Pos) doc {
 	if len(anns) == 0 {
 		return nil
 	}
+	if annPos.IsValid() && p.line(annPos) < p.line(kw) {
+		// A comment inside annotations written over several lines: joined,
+		// they would carry it into the declaration's lines, a "##" to
+		// another node. They stay as written.
+		end := p.src.LineStart(p.line(kw)) - 1
+		if i := p.firstFrom(annPos); i < len(p.comments) && p.comments[i].Pos < end && p.line(p.comments[i].Pos) < p.line(end) {
+			for ; i < len(p.comments) && p.comments[i].Pos < end; i++ {
+				p.use(i)
+			}
+			return cat(p.verbatim(annPos, end), hardline)
+		}
+	}
 	trail := p.annTrailing(annPos, kw)
 	var d concat
 	for i, a := range anns {

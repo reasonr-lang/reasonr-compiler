@@ -44,10 +44,12 @@ func (p *printer) expr(x ast.Expr) doc {
 	case *ast.ParenExpr:
 		return listNoComma(p, "(", x.Lparen, []ast.Expr{x.X}, x.Rparen, ")", p.expr)
 	case *ast.OptionalExpr:
+		// A search before "?" stays on one line: the parser reads nothing
+		// after its methods on lines of their own (operand).
 		if endsOptional(x.X) {
-			return cat(p.expr(x.X), text(" ?")) // `??` is another token
+			return cat(p.operand(x.X), text(" ?")) // `??` is another token
 		}
-		return cat(p.expr(x.X), text("?"))
+		return cat(p.operand(x.X), text("?"))
 	case *ast.UnaryExpr:
 		if x.Op == token.NOT {
 			return cat(text("!"), p.expr(x.X))
