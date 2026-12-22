@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | Plan 0061 (§2.3: 80 % per repository, unit and integration merged; C4: `prepare` stops below it). The author (2026-12-22): the engine must reach 80 %, not a `Coverage:` reason; no release until it does |
-| **Status** | Approved 2026-12-22. **E1–E5 done** the same day: the engine at **80.3 %** (34,274 statements, 27,521 covered); R1 and R2 under way |
+| **Status** | Approved 2026-12-22. **Done** the same day: the engine at **80.3 %** (34,274 statements, 27,519 covered); the stateless kind 83.0 %, delivery 80.9 %, authentication's Go 89.2 %, the web 82.4 %, the phone 83.6 % |
 | **Measured** | 2026-12-22, `go test -coverpkg=./... ./...` of the engine (what its CI counts since that day): 32,602 statements, 19,893 covered — **61.0 %**. 80 % is 26,082: **6,189 more** |
 
 ## 1. Where the statements are
@@ -56,6 +56,16 @@ Each stage measured as the CI measures; a stage that falls short says where, and
 | E5 | `kindtest` (the kinds' kit), `testrun`'s bench, impact and coverage flags, the MCP tools, migrate `--plan`, readiness, the test workers | **80.3 %** |
 
 What the tests found, fixed on the way: the tools (`reasonrd call`, `query`…) did not read the flags rolled out; `reasonrd export` silently wrote no history for a tenant whose context keeps its own store; the ACL of other processes' contexts listened on an empty topic when the bus names no template; a notification to a role failed the api driver; `reasonrd call` failed on a stream query; a memory store's snapshot was not reproducible (maps written in their order); the memory store took a restored file's bad id; `TestPerf`'s false check did not compile, so it passed by the model's error; `TestRoundTrip` never ran the json codec's own writer and reader. Not changed: the MCP driver cannot run a test that calls a method hidden from agents (`@mcp(hidden)`) — the taxi's `Forget`.
+
+### 4.1 How the other repositories went
+
+| Repository | Before | After | What |
+|---|---|---|---|
+| reasonr-stateless | 47.2 % | 83.0 % | `reasonrd timers retry`, `dispatch retry`, the streams of tenants placed apart; under `-race` they found the engine's data race (a change signal's keys aliasing its unit's arena, fixed in the engine) |
+| reasonr-deploy | 65.4 % | 80.9 % | The commands on a copy of the checks' platform (check, render on hosts and Kubernetes, a preview, a restore its rules refuse, needs, secrets, probe), the monitoring on Kubernetes and its checks, the image of several models, the restore's playbook |
+| reasonr-auth (Go) | 9.7 % | 89.2 % | `keycloaktest`, a Keycloak in the tests' process: the realm, identity and profile tests run on it always and on the real one too in CI (the agents' sign-in only there); the integration service of Identity; `main` as `run(args, stdout, stderr)` and its commands |
+| reasonr-web | — | 82.4 % | `@vitest/coverage-v8`, the badge's number from the CI (`coverage/coverage-summary.json`); WhenInput as a form, the maps and the polygon editor on a stand-in of MapLibre |
+| reasonr-mobile | 83.6 % (the files the tests import) | 83.6 % | Jest counts every source of the packages |
 
 ## 4. The other repositories
 
