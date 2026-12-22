@@ -723,6 +723,12 @@ func (p *parser) parseTour(doc *ast.CommentGroup, anns *annotations) *ast.TourDe
 		p.blockLoop(func() {
 			switch {
 			case p.atWord("when"):
+				if d.WhenPos.IsValid() {
+					// One trigger a tour: a second would replace the first.
+					p.errorExpected("a step: the tour's when is given above")
+					p.syncLine()
+					return
+				}
 				d.WhenPos = p.tok.Pos
 				p.next()
 				switch {

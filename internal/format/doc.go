@@ -33,6 +33,10 @@ type group struct {
 // nest increases the indentation of the lines inside by indentStep.
 type nest struct{ d doc }
 
+// oneLine prints on one line whatever its width: the groups inside do not
+// break. It holds no hard break (see flatLine).
+type oneLine struct{ d doc }
+
 type lineKind uint8
 
 const (
@@ -42,6 +46,10 @@ const (
 )
 
 type line struct{ kind lineKind }
+
+// rawBreak is a line break of text printed as it stands in the source: the
+// next line keeps its own indentation.
+type rawBreak struct{}
 
 // ifBreak is different text in a broken group and in a one-line group.
 type ifBreak struct{ brk, flat doc }
@@ -82,8 +90,12 @@ func hasHard(d doc) bool {
 		return x.brk
 	case *nest:
 		return hasHard(x.d)
+	case oneLine:
+		return false
 	case line:
 		return x.kind == hardLine
+	case rawBreak:
+		return true
 	case *ifBreak:
 		return hasHard(x.brk)
 	}
@@ -119,15 +131,20 @@ func render(root doc) string {
 		out.WriteString(s)
 		col += width(s)
 	}
+	lineInd := 0 // the current line's indentation
+	// The line's first trailing comment ends it; the others, which stood
+	// on lines of their own in the source, follow on lines of their own:
+	// joined they would read as one comment.
 	flushSuffixes := func() {
 		if len(suffixes) == 0 {
 			return
 		}
-		texts := make([]string, len(suffixes))
-		for i, s := range suffixes {
-			texts[i] = s.text
+		tails[lineNo] = tail{col: suffixes[0].col, comment: suffixes[0].text}
+		for _, s := range suffixes[1:] {
+			out.WriteByte('\n')
+			lineNo++
+			out.WriteString(strings.Repeat(" ", lineInd) + s.text)
 		}
-		tails[lineNo] = tail{col: suffixes[0].col, comment: strings.Join(texts, " ")}
 		suffixes = suffixes[:0]
 	}
 	for len(cmds) > 0 {
@@ -145,6 +162,8 @@ func render(root doc) string {
 			}
 		case *nest:
 			cmds = append(cmds, cmd{c.ind + indentStep, c.flat, x.d})
+		case oneLine:
+			cmds = append(cmds, cmd{c.ind, true, x.d})
 		case *group:
 			flat := c.flat || !x.brk && fits(cmd{c.ind, true, x.d}, cmds, maxWidth-col)
 			cmds = append(cmds, cmd{c.ind, flat, x.d})
@@ -160,6 +179,12 @@ func render(root doc) string {
 			lineNo++
 			pending = c.ind
 			col = c.ind
+			lineInd = c.ind
+		case rawBreak:
+			flushSuffixes()
+			out.WriteByte('\n')
+			lineNo++
+			pending, col, lineInd = -1, 0, 0
 		case *ifBreak:
 			if c.flat {
 				cmds = append(cmds, cmd{c.ind, c.flat, x.flat})
@@ -200,6 +225,8 @@ func fits(next cmd, rest []cmd, w int) bool {
 			}
 		case *nest:
 			stack = append(stack, cmd{c.ind, c.flat, x.d})
+		case oneLine:
+			stack = append(stack, cmd{c.ind, true, x.d})
 		case *group:
 			stack = append(stack, cmd{c.ind, c.flat && !x.brk, x.d})
 		case line:
@@ -209,6 +236,8 @@ func fits(next cmd, rest []cmd, w int) bool {
 			if x.kind == spaceLine {
 				w--
 			}
+		case rawBreak:
+			return true
 		case *ifBreak:
 			if c.flat {
 				stack = append(stack, cmd{c.ind, c.flat, x.flat})
@@ -253,4 +282,12 @@ func align(s string, tails map[int]tail) string {
 		i = j
 	}
 	return strings.Join(lines, "\n")
+}
+
+// flatLine is d on one line, unless it has a hard break: those it keeps.
+func flatLine(d doc) doc {
+	if hasHard(d) {
+		return d
+	}
+	return oneLine{d}
 }

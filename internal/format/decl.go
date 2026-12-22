@@ -511,6 +511,15 @@ func (p *printer) section(word string, pos source.Pos, steps []ast.TestStep) doc
 func (p *printer) testStep(s ast.TestStep) doc {
 	switch s := s.(type) {
 	case *ast.TestCall:
+		if p.docInside(s.Pos(), s.End()) {
+			// A "##" on a line inside the step, neither its first nor its
+			// last: joined or broken anew, the step would move it to one
+			// of them and take it for its text. It stays as written.
+			for i := p.firstFrom(s.Pos()); i < len(p.comments) && p.comments[i].Pos < s.End(); i++ {
+				p.use(i)
+			}
+			return p.verbatim(s.Pos(), s.End())
+		}
 		if s.Doc != nil && len(s.Doc.List) == 1 && p.line(s.Doc.List[0].Pos) != p.line(s.Pos()) {
 			// The "##" text at the end of the step's last line is the
 			// step's: it stays at its end, wherever the step breaks.
@@ -529,6 +538,18 @@ func (p *printer) testStep(s ast.TestStep) doc {
 		return p.section("meanwhile", s.Meanwhile, s.Steps)
 	}
 	panic("format: unexpected test step")
+}
+
+// docInside reports whether a "##" stands at the end of a line between the
+// first line of [from, to) and its last.
+func (p *printer) docInside(from, to source.Pos) bool {
+	first, last := p.line(from), p.line(to)
+	for i := p.firstFrom(from); i < len(p.comments) && p.comments[i].Pos < to; i++ {
+		if l := p.line(p.comments[i].Pos); p.comments[i].Doc && l != first && l != last {
+			return true
+		}
+	}
+	return false
 }
 
 // timeOffset prints a clock shift with a sign: clock(+20s), clock(-30d) (RFC §27.5).
@@ -620,7 +641,7 @@ func (p *printer) machineMap(m *ast.MapLit, inline bool, line int) doc {
 			}
 			parts = append(parts, p.expr(e.Key), text(": "), v)
 		}
-		return cat(text("["), parts, text("]"))
+		return flatLine(cat(text("["), parts, text("]")))
 	}
 	// One state a line, the comments among them where they stand; a "##"
 	// after a bracket on a line of its own would document the machine's

@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("projection A\n  A()A\n    return[0]%A0000(0)%[A].where(0)%0")

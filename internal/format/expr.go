@@ -19,6 +19,18 @@ func (p *printer) raw(from, to source.Pos) doc {
 	return text(p.src.Source()[p.src.Offset(from):p.src.Offset(to)])
 }
 
+// verbatim is the source text [from, to) as it stands, its lines too.
+func (p *printer) verbatim(from, to source.Pos) doc {
+	var d concat
+	for i, l := range strings.Split(string(p.src.Source()[p.src.Offset(from):p.src.Offset(to)]), "\n") {
+		if i > 0 {
+			d = append(d, rawBreak{})
+		}
+		d = append(d, text(strings.TrimRight(l, " \t\r")))
+	}
+	return d
+}
+
 func (p *printer) expr(x ast.Expr) doc {
 	switch x := x.(type) {
 	case *ast.Ident:
@@ -32,6 +44,9 @@ func (p *printer) expr(x ast.Expr) doc {
 	case *ast.ParenExpr:
 		return listNoComma(p, "(", x.Lparen, []ast.Expr{x.X}, x.Rparen, ")", p.expr)
 	case *ast.OptionalExpr:
+		if endsOptional(x.X) {
+			return cat(p.expr(x.X), text(" ?")) // `??` is another token
+		}
 		return cat(p.expr(x.X), text("?"))
 	case *ast.UnaryExpr:
 		if x.Op == token.NOT {
@@ -155,6 +170,9 @@ func listOf[T ast.Node](p *printer, comma, keepDoc bool, open string, lpos sourc
 	if keepDoc && p.docAfter(rpos) {
 		// A one-line list with "##" right after it: broken for its width,
 		// the comment would land on the closing line and document nothing.
+		// Nor do the lists inside it break: the comment would move off the
+		// line it documents, and the next formatting would break it again
+		// another way.
 		flat := concat{text(open)}
 		for i, it := range items {
 			if i > 0 {
@@ -162,7 +180,7 @@ func listOf[T ast.Node](p *printer, comma, keepDoc bool, open string, lpos sourc
 			}
 			flat = append(flat, f(it))
 		}
-		return append(flat, text(close))
+		return flatLine(append(flat, text(close)))
 	}
 	var last doc
 	if comma {
@@ -205,10 +223,18 @@ func (p *printer) docAfter(pos source.Pos) bool {
 		case c == '(' || c == '[':
 			depth++
 		case c == ')' || c == ']':
-			depth = max(depth-1, 0)
+			if depth == 0 {
+				// `)))  ##`: the outermost list that closes there keeps the
+				// comment on its line, not each list inside it.
+				return false
+			}
+			depth--
 		case depth == 0 && !strings.ContainsRune(" \t,", rune(c)):
 			return false
 		}
+	}
+	if depth > 0 {
+		return false // `)((0  ##`: the comment is inside the brackets opened after it
 	}
 	// Nor is it when the expression goes on on the next line, `)  ##` then
 	// `()`: it lies inside the expression, and moves out of it.
@@ -230,12 +256,42 @@ func (p *printer) docAfter(pos source.Pos) bool {
 	return true
 }
 
+// endsOptional reports whether x's text ends with its own "?".
+func endsOptional(x ast.Expr) bool {
+	switch x := x.(type) {
+	case *ast.OptionalExpr:
+		return true
+	case *ast.UnaryExpr:
+		return endsOptional(x.X)
+	case *ast.BinaryExpr:
+		return endsOptional(x.Y)
+	case *ast.InExpr:
+		return endsOptional(x.Y)
+	}
+	return false
+}
+
 // operand prints the left operand of an operator: a search there stays on
 // one line, since the methods on lines of their own end the expression (the
 // parser reads no operator after them).
 func (p *printer) operand(x ast.Expr) doc {
-	if s, ok := x.(*ast.SearchExpr); ok {
-		return p.searchDoc(s, true)
+	switch x := x.(type) {
+	case *ast.SearchExpr:
+		return p.searchDoc(x, true)
+	// What ends the operand stands before the operator too:
+	// `[0] % [A].where(0) % 0`.
+	case *ast.BinaryExpr:
+		return cat(p.operand(x.X), text(" "+x.Op.String()+" "), p.operand(x.Y))
+	case *ast.InExpr:
+		if x.Not {
+			return cat(p.operand(x.X), text(" !in "), p.operand(x.Y))
+		}
+		return cat(p.operand(x.X), text(" in "), p.operand(x.Y))
+	case *ast.UnaryExpr:
+		if x.Op == token.NOT {
+			return cat(text("!"), p.operand(x.X))
+		}
+		return cat(text("-"), p.operand(x.X))
 	}
 	return p.expr(x)
 }
