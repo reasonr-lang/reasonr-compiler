@@ -42,7 +42,7 @@ A read by identifier from the instance's memory when the record has not changed 
 | **S1. The shared cache** | The cache moved into the engine, the other kind on it | The other kind's tests and the distribution's pass unchanged |
 | **S2. Keys in the feed** | `ChangeBatch.Keys` behind `port.changeKeys`; memory, PostgreSQL (with the fallback to types), Kafka; conformance for both paths | `porttest` passes with the flag on and off |
 | **S3. The stateless cache** | §3 items 2–7; the version probe for commands without a write | Conformance: two instances, a change on one is not read stale on the other after the feed; a forgotten subject's record is not served; a lost feed clears |
-| **S4. The pilot** | The pilot's load on two instances and PostgreSQL with the cache on | Store reads by identifier down by at least 90 %; every acceptance test green on memory, API and the web with it on |
+| **S4. The pilot** | The pilot's load on two instances and PostgreSQL with the cache on | Store reads by identifier down by at least 90 % on a load of reads, and fewer on the evening peak with no time lost (the target as the author put it on 2026-12-22, §6); every acceptance test green on memory, API and the web with it on |
 | **S5. Documentation** | The engine's configuration and operations pages, the metrics, how to check it | The docs' checks pass |
 
 ## 5. Decisions (taken 2026-12-21)
@@ -68,7 +68,7 @@ Built 2026-12-22 (unreleased, branches `v0.8`):
 | `cache: 0` | 21,674 | — | 2.35 ms | 5.87 ms |
 | `cache: 256MB` | 13,215 (−39 %) | 8,758 / 7,432 | 1.71 ms | 4.99 ms |
 
-The target of 90 % fewer reads is not reached on this load: it books and calls, and most misses are the first reads of records just made. On a load of reads (2026-12-22, `cards.perf.rr`: the office opens five drivers' cards, 50 paths a second on each of two instances, 40 s) it is:
+Not 90 % on this load, nor can it be: it books and calls, so a record changed on one instance is dropped from the other's cache by the feed and read from the store there again, and most misses are such reads or the first reads of records just made. The hits are bounded by how many times a record is read between its changes; the cache is right to miss them. The author (2026-12-22): not a problem — the target of 90 % is a load of reads'. On a load of reads (2026-12-22, `cards.perf.rr`: the office opens five drivers' cards, 50 paths a second on each of two instances, 40 s) it is:
 
 | | Loads by identifier from the store, per instance | Cache hits / misses | p50 | p95 |
 |---|---|---|---|---|
