@@ -321,6 +321,10 @@ func (b *body) typeCall(x *ast.CallExpr, fun *ast.SelectorExpr, d *types.Decl) t
 		b.c.info.Calls[x] = &Call{Kind: CallFake, Decl: d, Method: m}
 		b.args(x, quoteName(d.Name+"."+name), m.Params)
 		return tVoid
+	case m != nil && m.Kind == types.Request && isStream(m):
+		b.skipArgs(x.Args)
+		b.c.bag.Add(diag.E1293, rangeOf(x), d.Name+"."+name)
+		return invalid
 	case m != nil && m.Kind == types.Request:
 		b.c.info.Calls[x] = &Call{Kind: CallRequest, Decl: d, Method: m}
 		b.allow(x, actRequest, ctxCommand, ctxOn)

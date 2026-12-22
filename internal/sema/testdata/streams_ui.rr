@@ -1,0 +1,63 @@
+role clerk
+role llm
+
+value RunCard
+  runId Run.Id
+  answer string?
+
+value RunRow
+  runId Run.Id
+  status string
+
+external(llm) Llm
+  request complete(run Run.Id, prompt string)
+  stream output(runId Run.Id) reads Run.Card
+  stream other(stepId Run.Id) reads Run.Card
+
+aggregate Run
+  id uuid
+  status string
+  answer string?
+
+  @create
+  command(clerk) Start(prompt string)
+    started()
+    Llm.complete(run: id, prompt: prompt)
+
+  command(llm) Answered(text string)
+    answered(text: text)
+
+  event started()
+    status = "started"
+
+  event answered(text string)
+    answer = text
+
+  query(clerk) Card(runId Run.Id) RunCard
+    let r = [runId]
+    if r == none
+      notFound()
+      return
+    return RunCard(runId: runId, answer: r.answer)
+
+  query(clerk) All(pageReq PageRequest) page<RunRow>
+    return [Run]
+      .page(pageReq)
+      .select(RunRow(runId: id, status: status))
+
+  error notFound
+
+screen RunPage(runId Run.Id)
+  Card(Run.Card)
+    answer(StreamText(source: Llm.output))
+    answer(StreamText(source: Llm.other))  # want "E0708"
+    answer(StreamText(source: Llm.complete))  # want "E0716"
+
+screen Runs
+  Table(Run.All, onOpen: RunPage)
+    Columns
+      status(StreamText(source: Llm.output))
+
+app(clerk) Main
+  Menu
+    Runs

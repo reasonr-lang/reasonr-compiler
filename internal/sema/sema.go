@@ -108,6 +108,17 @@ type Info struct {
 	scope *checker // name lookup by namespace (Resolve, Namespace)
 	// Impls are request implementations in fakes: the declared system request.
 	Impls map[*ast.RequestDecl]*types.Method
+	// Streams are the external systems' streams (plan 0065): the query
+	// whose access admits a subscriber.
+	Streams map[*ast.RequestDecl]*Stream
+}
+
+// Stream is an external system's stream: its key's type and the query of
+// that type a subscriber must be allowed to call with the key.
+type Stream struct {
+	Key   *types.Decl // the type whose id is the key
+	Reads *types.Decl
+	Query *types.Method
 }
 
 // OnEvent is the event of an ACL reaction: the source entity and its event.
@@ -184,6 +195,7 @@ func Check(p *module.Program) (*Info, []*diag.Diagnostic) {
 		Defaults:     map[*types.Var]constant.Value{},
 		CallerZone:   map[*types.Var]bool{},
 		Impls:        map[*ast.RequestDecl]*types.Method{},
+		Streams:      map[*ast.RequestDecl]*Stream{},
 		TypeRefs:     map[ast.Expr]*types.Decl{},
 		Names:        map[ast.Expr]string{},
 	}}

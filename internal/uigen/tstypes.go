@@ -294,6 +294,10 @@ func (g *tsGen) param(p model.UIPrimitive, pp model.UIPrimParam) string {
 		return "(row: " + g.ts(pp.Record) + ") => " + out
 	case "screen":
 		return "() => void"
+	case "stream":
+		// Subscribes to the stream (plan 0065): text as it comes, each chunk
+		// once and in order; the returned function unsubscribes.
+		return "(onText: (text: string) => void) => () => void"
 	case "command":
 		// Called for a row of the data with the values the primitive
 		// passes; true when the command is accepted (the runtime says why not).

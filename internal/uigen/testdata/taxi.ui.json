@@ -3970,6 +3970,18 @@
       "bindType": "E"
     },
     {
+      "name": "StreamText",
+      "std": true,
+      "binds": "field",
+      "bindType": "string",
+      "params": [
+        {
+          "name": "source",
+          "kind": "stream"
+        }
+      ]
+    },
+    {
       "name": "Countdown",
       "std": true,
       "binds": "field",

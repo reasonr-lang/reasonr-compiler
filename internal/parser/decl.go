@@ -428,10 +428,29 @@ func (p *parser) parseExternalMember() ast.Member {
 		return m
 	}
 	anns.done()
+	if p.atWord("stream") && p.peek(1).Kind == token.IDENT {
+		return p.parseStream()
+	}
 	if !p.at(token.REQUEST) {
 		return p.badMember(p.tok.Pos, wantRequest)
 	}
 	return p.parseRequest(false)
+}
+
+// parseStream parses a stream of an external system (plan 0065):
+// stream name(key T.Id) reads T.Query.
+func (p *parser) parseStream() *ast.RequestDecl {
+	m := &ast.RequestDecl{Doc: p.doc(p.tok.Pos), Request: p.tok.Pos, Stream: true}
+	p.next()
+	m.Name = p.parseIdent()
+	m.Params = p.parseParams()
+	if p.atWord("reads") {
+		m.ReadsPos = p.tok.Pos
+		p.next()
+		m.Reads = p.parseExpr()
+	}
+	p.expectNewline()
+	return m
 }
 
 // parseFakeMember parses a fake member: a field, an event, a command or a

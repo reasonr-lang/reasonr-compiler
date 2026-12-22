@@ -276,6 +276,15 @@ func (c *checker) checkBodies(decls []ast.Decl) {
 	}
 	c.parallel(len(owners), func(f *checker, i int) { f.memberBodies(owners[i]) })
 	for _, td := range c.info.DeclList {
+		if e, ok := td.Node.(*ast.ExternalDecl); ok && !td.Fake {
+			for _, m := range e.Members {
+				if r, ok := m.(*ast.RequestDecl); ok && r.Stream {
+					c.checkStream(td, r)
+				}
+			}
+		}
+	}
+	for _, td := range c.info.DeclList {
 		c.checkDefaults(td)
 	}
 	var runs []ast.Decl // migrations and tests

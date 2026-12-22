@@ -47,6 +47,7 @@ const (
 	ParamField                    // the name of a field of row Record [of type FieldType]
 	ParamScreen                   // a screen
 	ParamCommand                  // a command the primitive calls with Provided, for a row of its data
+	ParamStream                   // an external system's stream the primitive subscribes to (plan 0065)
 )
 
 // Primitive is a primitive declaration.
@@ -416,6 +417,10 @@ func (c *checker) primParam(p *Primitive, pp *ast.PrimParam, vars map[string]*ty
 	}
 	if nt, ok := pp.Type.(*ast.NamedType); ok && nt.String() == "screen" && pp.Query == nil {
 		prm.Kind = ParamScreen
+		return prm
+	}
+	if nt, ok := pp.Type.(*ast.NamedType); ok && nt.String() == "stream" && pp.Query == nil {
+		prm.Kind = ParamStream
 		return prm
 	}
 	t := c.uiType(pp.Type, vars, used, true)

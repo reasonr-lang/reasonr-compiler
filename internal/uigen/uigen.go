@@ -267,6 +267,11 @@ func (b *builder) params(p *sema.Primitive, vals map[string]*sema.PrimValue) []m
 			for _, p := range pp.Provided {
 				pv.Provided = append(pv.Provided, p.Name)
 			}
+		case pp.Kind == sema.ParamStream:
+			if v.Method == nil {
+				continue
+			}
+			pv.Stream = b.bind(v.Owner, v.Method, v.Args)
 		case pp.Kind == sema.ParamField:
 			pv.Field = v.Field
 		case pp.Kind == sema.ParamScreen:
@@ -506,7 +511,7 @@ var (
 	}
 	paramKinds = map[sema.ParamKind]string{
 		sema.ParamValue: "value", sema.ParamQuery: "query", sema.ParamSearch: "search",
-		sema.ParamField: "field", sema.ParamScreen: "screen", sema.ParamCommand: "command",
+		sema.ParamField: "field", sema.ParamScreen: "screen", sema.ParamCommand: "command", sema.ParamStream: "stream",
 	}
 	partNames = map[sema.PartBinds]string{
 		sema.PartNone: "", sema.PartType: "type", sema.PartParams: "params",

@@ -185,6 +185,13 @@ primitive StateBadge<E enum>
 primitive Stepper<E enum>
   binds(field E)
 
+## Text that streams in (plan 0065): while the field is empty, the text
+## an external system's stream sends for the record (source:
+## Llm.output, its key from the data or the screen by name); then the
+## field's value, which the system's answer command keeps
+primitive StreamText(source stream)
+  binds(field string)
+
 ## The time left to a timestamp, ticking (plan 0031)
 primitive Countdown
   binds(field timestamp)

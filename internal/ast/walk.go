@@ -517,6 +517,7 @@ func walkChildren(v Visitor, node Node) {
 		walkIdent(v, n.Name)
 		walkParams(v, n.Params)
 		walkExpr(v, n.Timeout)
+		walkExpr(v, n.Reads)
 		if n.Body != nil {
 			walkBlock(v, n.Body)
 		}

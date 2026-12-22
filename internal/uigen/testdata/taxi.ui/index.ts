@@ -378,6 +378,15 @@ export interface StepperProps<E extends string> {
   rr: RR;
 }
 
+export interface StreamTextProps {
+  value: string;
+  type?: string;
+  caption?: string;
+  source: (onText: (text: string) => void) => () => void;
+  children?: Item[];
+  rr: RR;
+}
+
 export interface CountdownProps {
   value: string;
   type?: string;
@@ -797,6 +806,7 @@ export interface PrimitiveProps {
   DateTime: DateTimeProps;
   StateBadge: StateBadgeProps<any>;
   Stepper: StepperProps<any>;
+  StreamText: StreamTextProps;
   Countdown: CountdownProps;
   KpiTile: KpiTileProps<any>;
   Color: ColorProps;

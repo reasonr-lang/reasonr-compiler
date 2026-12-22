@@ -254,7 +254,7 @@ What the example shows:
 - **Access** in parentheses, any one passes: a role, an actor type (`me` is its id), `self`, a field holding the caller (`customer`); none — any authenticated caller.
 - **A query** returns a value object, `list<V>` or `page<V>`, reads its own type (`[id]` is the record, `[Ride]` the search source) and calls other types' queries; no effects. Every path ends with `return value` or an error and a bare `return`.
 - **A state machine** (§15.1): `machine(field, [state: [next…]])` (`, start: [states]` — the states a record is created in), `timeout(state, after:|at:|every:, go: state|run: cmd())`, `on enter(state)`, `on leave(state)`, `group(name, [states])`, `@when`; a wrong move is `wrongTransition`, a guarded command in another state `wrongState`, on a record that does not exist `notFound`; the change is checked at the end of a command called from outside the type. `match value` with arms of values and `else`.
-- **History** (§15.2): a query returning rows with `name`, `text` (the event's `@title`), `at`, `args` from `history(id, pageReq)` or `history(id, n)`.
+- **History** (§15.2): a query returning rows with `name`, `text` (the event's `@title`), `at`, `by` (who made it; `… impersonated by …` when someone acted as another), `args` from `history(id, pageReq)` or `history(id, n)`.
 
 ## 4. Searching
 
@@ -291,7 +291,7 @@ query(admin) Days(from date, to date, pageReq PageRequest, z zone = callerZone) 
     .select(DayRow(day: day, classCode: classCode, rides: count(if: event == "completed"), revenue: sum(amount, if: event == "completed")))
 ```
 
-- **Sources:** `[T.event]` (one event's rows) or `[T.events]` (every event of the type). A row's columns are the event's fields (a value's fields each its own: `price.amount`) and `id`, `event`, `committedAt`; in `[T.events]` every field's column is optional (an event without it reads `none`): check it (`at != none && …`) and the rest of the filter, the groups and the aggregates read it as set, or give a value (`inClass ?? ""`).
+- **Sources:** `[T.event]` (one event's rows) or `[T.events]` (every event of the type). A row's columns are the event's fields (a value's fields each its own: `price.amount`) and `id`, `event`, `committedAt`, `committedBy` (who made the unit: optional, the audit); in `[T.events]` every field's column is optional (an event without it reads `none`): check it (`at != none && …`) and the rest of the filter, the groups and the aggregates read it as set, or give a value (`inClass ?? ""`).
 - **None is not true:** a comparison with `none` is none, as in SQL — `source == "CALL"` does not count a row without a source; an optional parameter filters when given, `(role == none || roleName == role)`.
 - **Group and aggregate:** `.group(key: expr, …)`, then `count()`, `sum`, `avg`, `min`, `max`, `countDistinct`, `quantile(x, q)`, each with `if: cond`; `.having`, `.sort` by keys and aggregates (`desc(sum(amount))`). Without `.group` the search is one value, the totals.
 - **Answers:** `.page(pageReq)` or `.limit(n ≤ 100)`, or the query returns `stream<Row>` (every group, sent as the store reads them: NDJSON, CSV, XLSX). Buckets: `dateIn`, `hourIn`, `weekIn`, `monthIn` in a zone; `callerZone` is the user's.
@@ -322,7 +322,7 @@ command(clerk) Book(tariff Tariff.Id)
   priced(amount: p.amount)
 ```
 
-- **External system** (§18): `external(role) System` with `request name(params[, timeout Timer.Id])` (fire after commit, the answer is a public command of that role) and `query name(params) Result` (synchronous, only from queries and `prepare`, `@cache`). **Fake** in `*.fake.rr`: `fake System` with fields, events, setup commands, request bodies that call model commands and query bodies that read the fields.
+- **External system** (§18): `external(role) System` with `request name(params[, timeout Timer.Id])` (fire after commit, the answer is a public command of that role), `query name(params) Result` (synchronous, only from queries and `prepare`, `@cache`) and `stream name(key T.Id) reads T.Query` (text the system sends to a record's subscribers, never stored; shown by `StreamText(source: System.name)`, plan 0065). **Fake** in `*.fake.rr`: `fake System` with fields, events, setup commands, request bodies that call model commands and query bodies that read the fields.
 - **Native module** (§15.7): `native H3` with `type Cell` and `cell(lat float, lon float, res int) Cell`; called as `H3.cell(…)`.
 - **Fan-out** (§15.8): `fanout(over: Unit.offline(atBase: base), run: deliver(text: body))`.
 - **Timers**: `let t = schedule(at: now + 20s, run: expire())`, keep `t` in a field through an event, `cancel(t)`.
@@ -413,7 +413,7 @@ app(dispatcher, admin) Dispatch
 |---|---|
 | Navigation | `Menu` (search and pins by the runtime), `MenuGroup(collapsed)`, `Tabs`, `Link`, `Toolbar`, `Row`, `Stack`, `Section` |
 | Data | `Table<Row>(size, live, tone, pages)`, `List<Row>`, `Card<V>`, `Timeline<Row>`, `Chart<Row>(label, amount)`, `LineChart<Row>(x, y, y2, y3)`, `BarChart<Row>(x, y, y2, y3, stacked)`, `Funnel<Row>(stage, amount)`, `PivotTable<Row>(rows, columns, amount)`, `ExportButton<Row>(format)` (a `stream<Row>` as CSV or XLSX), `Map(…, fill)` (fill: the rest of the screen), `RouteMap`, `ZoneMap`, `CellMap`, `PolygonEditor`, `With<V>` (a query's data for the nodes inside, shown nowhere: a form inside starts from it), `OpenAs<V>(inApp, user, label)` (opens the app in a new tab acting as that user) |
-| Field display | `Text`, `Tag`, `DateTime`, `StateBadge`, `Stepper`, `Countdown`, `KpiTile`, `Color`, `FileLink`, `Gallery`, `AudioPlayer`, `Fields`, `Items` |
+| Field display | `Text`, `Tag`, `DateTime`, `StateBadge`, `Stepper`, `Countdown`, `StreamText(source)` (a stream while the field is empty, then the field; web), `KpiTile`, `Color`, `FileLink`, `Gallery`, `AudioPlayer`, `Fields`, `Items` |
 | Commands | `Form` (`steps: true` — a wizard, a `Section` of its inputs a step), `Edit` (button + dialog), `Confirm`, `Button`; a form's `Section`, `Row`, `Stack` hold its inputs |
 | Input | `TextInput`, `NumberInput`, `Checkbox`, `Select`, `MultiSelect`, `DateInput`, `PeriodInput` (from and to, with presets), `TimeInput`, `DateTimeInput`, `WhenInput` (now, or a later day and time; empty is now), `DurationInput`, `ZoneInput`, `CountryInput`, `PhoneInput`, `DevicePushToken` (the device's push token: the browser's Web Push subscription, the phone's Expo token), `ColorInput`, `MoneyInput`, `FileInput`, `FilesInput`, `PermissionTree`, `ScopeInput`, `WeekScheduleInput`, `Group`, `ListInput`, `EntityPicker<R, K>(search, key, label)` (opens on click; a key may be a code), `SuggestInput<R, K>(suggest, key, label)` (free text with suggestions) |
 

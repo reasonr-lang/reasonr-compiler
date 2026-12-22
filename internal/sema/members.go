@@ -282,6 +282,9 @@ func (c *checker) fakeImpls(d *types.Decl, members []ast.Member) {
 		}
 		decl := d.Method(impl.Name.Name)
 		var want []string
+		if decl != nil && isStream(decl) {
+			decl = nil // a stream has no implementation: the system sends it
+		}
 		if decl != nil && decl.Kind == types.Request {
 			for _, p := range decl.Params {
 				if p.Name != TimeoutParam {

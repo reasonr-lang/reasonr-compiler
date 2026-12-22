@@ -29,6 +29,9 @@ type Row struct {
 	Position int64
 	Seq      int
 	Args     []model.Value // the event's arguments in its parameters' order; sensitive ones none
+	// By is who made the event's unit of work (plan 0049): the column
+	// committedBy; "" — not kept.
+	By string
 }
 
 // ErrLimit: a result past the limits of an answer.
@@ -256,6 +259,11 @@ func (c *computer) column(name string) model.Value {
 		return c.a.String(c.ti.Methods[c.row.Event].Name)
 	case "committedAt":
 		return model.Timestamp(c.row.At)
+	case "committedBy":
+		if c.row.By == "" {
+			return model.None
+		}
+		return c.a.String(c.row.By)
 	}
 	if c.named != nil {
 		i, ok := c.named[name]

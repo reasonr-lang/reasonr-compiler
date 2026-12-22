@@ -15,6 +15,7 @@ import (
 func Integrations(sc *model.Schema) Obj {
 	g := &oaGen{s: sc, schemas: obj{}}
 	paths := obj{}
+	var streams []any
 	for i := range sc.Types {
 		ti := &sc.Types[i]
 		switch ti.Kind {
@@ -23,7 +24,16 @@ func Integrations(sc *model.Schema) Obj {
 		case model.TypeExternal:
 			replies := g.replies(ti.Role)
 			for j := range ti.Methods {
-				if mi := &ti.Methods[j]; mi.Kind == model.MethodRequest {
+				mi := &ti.Methods[j]
+				switch {
+				case mi.Kind == model.MethodRequest && mi.TextStream && len(mi.Params) == 1:
+					// A stream goes the other way (plan 0065): the system posts
+					// its text to the engine's model API.
+					streams = append(streams, obj{"system": ti.Short(), "stream": mi.Name,
+						"post": "/api/_streams/" + ti.Short() + "/" + mi.Name,
+						"body": obj{"type": "object", "required": []string{"key", "text"}, "additionalProperties": false,
+							"properties": obj{"key": g.schema(mi.Params[0].Type), "text": obj{"type": "string"}}}})
+				case mi.Kind == model.MethodRequest:
 					paths["/requests/"+ti.Short()+"/"+mi.Name] = obj{"post": g.request(ti, mi, replies)}
 				}
 			}
@@ -31,11 +41,14 @@ func Integrations(sc *model.Schema) Obj {
 	}
 	used := obj{}
 	g.collect(paths, used)
+	if len(streams) > 0 {
+		g.collect(obj{"streams": streams}, used)
+	}
 	title := "ReasonR: integration service"
 	if sc.Extension != "" {
 		title += " (" + sc.Extension + ")"
 	}
-	return obj{
+	out := obj{
 		"openapi": "3.1.0",
 		"info": obj{"title": title, "version": strconv.FormatUint(sc.Version, 10),
 			"description": "Engine requests to the integration service. The engine waits only for a 2xx: the system answers with a public command of the model API " +
@@ -52,6 +65,13 @@ func Integrations(sc *model.Schema) Obj {
 		},
 		"security": []any{obj{"engine": []string{}}},
 	}
+	if len(streams) > 0 {
+		// x-reasonr-streams: the streams the system posts text to, for a
+		// record's subscribers, with the system's token; the engine answers
+		// 202 and stores nothing.
+		out["x-reasonr-streams"] = streams
+	}
+	return out
 }
 
 // request is the operation for request mi of external system ti.

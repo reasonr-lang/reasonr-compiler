@@ -1,0 +1,50 @@
+role clerk
+role llm
+
+value RunCard
+  status string
+
+external(llm) Llm
+  request complete(run Run.Id, prompt string)
+  stream output(run Run.Id) reads Run.Card
+  stream noKey() reads Run.Card  # want "E1292"
+  stream twoKeys(run Run.Id, other Run.Id) reads Run.Card  # want "E1292"
+  stream byText(run string) reads Run.Card  # want "E1292"
+  stream noReads(run Run.Id)  # want "E1292"
+  stream notQuery(run Run.Id) reads Run.Start  # want "E1292"
+  stream privateQuery(run Run.Id) reads Run.card  # want "E1292"
+  stream otherType(run Run.Id) reads Note.Card  # want "E1292"
+  stream wideQuery(run Run.Id) reads Run.Wide  # want "E1292"
+
+aggregate Run
+  id uuid
+  status string
+
+  command(clerk) Start(prompt string)
+    started()
+    Llm.complete(run: id, prompt: prompt)
+    Llm.output(run: id)  # want "E1293"
+
+  command(llm) Answered(text string)
+    answered(text: text)
+
+  event started()
+    status = "started"
+
+  event answered(text string)
+    status = text
+
+  query(clerk) Card(runId Run.Id) RunCard
+    return RunCard(status: [runId]?.status ?? "")
+
+  query card(runId Run.Id) RunCard
+    return RunCard(status: [runId]?.status ?? "")
+
+  query(clerk) Wide(runId Run.Id, extra string) RunCard
+    return RunCard(status: extra)
+
+aggregate Note
+  id uuid
+
+  query(clerk) Card(noteId Note.Id) RunCard
+    return RunCard(status: "")

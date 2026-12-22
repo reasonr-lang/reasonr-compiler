@@ -238,8 +238,12 @@ type UIPrimValue struct {
 	// in order (arguments from "provided"); POST …/{node}?param=name.
 	Command  *UIBind  `json:"command,omitempty"`
 	Provided []string `json:"provided,omitempty"`
-	Field    string   `json:"field,omitempty"`  // field<R[, K]>
-	Screen   string   `json:"screen,omitempty"` // screen
+	// Stream is a stream parameter (plan 0065): the system's stream and its
+	// key, bound like a command's arguments; the primitive subscribes to
+	// GET /app/{app}/_streams/{System}/{stream}?key=….
+	Stream *UIBind `json:"stream,omitempty"`
+	Field  string  `json:"field,omitempty"`  // field<R[, K]>
+	Screen string  `json:"screen,omitempty"` // screen
 }
 
 // UIPrimitive is a primitive declaration: platform implementation
@@ -266,7 +270,7 @@ type UITypeVar struct {
 // UIPrimParam is a primitive parameter.
 type UIPrimParam struct {
 	Name      string    `json:"name"`
-	Kind      string    `json:"kind"` // value, query, search, field, screen, command
+	Kind      string    `json:"kind"` // value, query, search, field, screen, command, stream
 	Type      string    `json:"type,omitempty"`
 	Provided  []UIParam `json:"provided,omitempty"`
 	Record    string    `json:"record,omitempty"`

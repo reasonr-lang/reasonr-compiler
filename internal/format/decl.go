@@ -308,6 +308,13 @@ func (p *printer) member(m ast.Member) doc {
 		head := cat(p.ident(m.Name), p.params(m.Params), text(" "), p.typ(m.Result))
 		return cat(head, p.trailing(m.Result.End()), p.stmts(m.Body))
 	case *ast.RequestDecl:
+		if m.Stream {
+			d := cat(text("stream "), p.ident(m.Name), p.params(m.Params))
+			if m.Reads != nil {
+				d = cat(d, text(" reads "), p.expr(m.Reads))
+			}
+			return d
+		}
 		d := cat(text("request "), p.ident(m.Name), p.params(m.Params))
 		if m.Timeout != nil {
 			d = cat(d, text(" timeout "), p.expr(m.Timeout))
