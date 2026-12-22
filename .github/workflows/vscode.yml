@@ -36,7 +36,7 @@ jobs:
           npm test
           npx --yes @vscode/vsce package --out "reasonr-$v.vsix"
       - name: the Visual Studio Marketplace
-        run: npx --yes @vscode/vsce publish --packagePath "reasonr-${GITHUB_REF_NAME#v}.vsix"
+        run: npx --yes @vscode/vsce@^4 publish --oidc --packagePath "reasonr-${GITHUB_REF_NAME#v}.vsix"
       - name: Open VSX
         env:
           OVSX_PAT: ${{ secrets.OVSX_TOKEN }}
