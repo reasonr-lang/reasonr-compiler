@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | Plan 0061 (§2.3: 80 % per repository, unit and integration merged; C4: `prepare` stops below it). The author (2026-12-22): the engine must reach 80 %, not a `Coverage:` reason; no release until it does |
-| **Status** | Draft for the author's approval |
+| **Status** | Approved 2026-12-22. **E1–E5 done** the same day: the engine at **80.3 %** (34,274 statements, 27,521 covered); R1 and R2 under way |
 | **Measured** | 2026-12-22, `go test -coverpkg=./... ./...` of the engine (what its CI counts since that day): 32,602 statements, 19,893 covered — **61.0 %**. 80 % is 26,082: **6,189 more** |
 
 ## 1. Where the statements are
@@ -44,6 +44,18 @@ The rows layer and the conformance kit are the engine's code exercised only else
 | **E5. The rest, and what goes** | `storekit`, `testrun`, `codecs`, `testapi`; `deadcode` over what is still unreached, each removed or kept with its reason | ≈ 500 | **80 %+** |
 
 Each stage measured as the CI measures; a stage that falls short says where, and the next takes it.
+
+### 3.1 How it went
+
+| Stage | Done | The engine |
+|---|---|---|
+| E1 | `memrows` with every byte-level port (rows, schemas, timers, outbox, requests, events, history and its archive, the call journal, keys and their rotation, the tenants' and contexts' placement, the projections' batches, the analytics, a schema change's plan, readiness), run by `porttest.RunStore`, `RunAnalytics` and the conformance suites through `rows`; `testdata/analytics` with a caller's scope and every column kind | 61.0 → 67.7 % |
+| E2 | Every command of `reasonrd` run as an operator runs it, its state kept between invocations by a `memrows` store shared by name (a test-only store type), a bus shared the same way for two processes | → 72.9 % |
+| E3 | The examples' tests through the HTTP API on a context's own store and on tenants' own stores (memory and rows); the tenants' router through the stores' suites; two processes, each its own context, over the bus | → 77.6 % |
+| E4 | The hub over a link, files on a fake S3 (signatures checked), the built-ins' and the configuration's errors, the stream's formats, the memory store's snapshots, digest and translation, every model of `testdata` through the HTTP API, the MCP driver and the operator's MCP tools | → 79.1 % |
+| E5 | `kindtest` (the kinds' kit), `testrun`'s bench, impact and coverage flags, the MCP tools, migrate `--plan`, readiness, the test workers | **80.3 %** |
+
+What the tests found, fixed on the way: the tools (`reasonrd call`, `query`…) did not read the flags rolled out; `reasonrd export` silently wrote no history for a tenant whose context keeps its own store; the ACL of other processes' contexts listened on an empty topic when the bus names no template; a notification to a role failed the api driver; `reasonrd call` failed on a stream query; a memory store's snapshot was not reproducible (maps written in their order); the memory store took a restored file's bad id; `TestPerf`'s false check did not compile, so it passed by the model's error; `TestRoundTrip` never ran the json codec's own writer and reader. Not changed: the MCP driver cannot run a test that calls a method hidden from agents (`@mcp(hidden)`) — the taxi's `Forget`.
 
 ## 4. The other repositories
 
