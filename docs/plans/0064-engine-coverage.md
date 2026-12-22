@@ -66,6 +66,8 @@ What the tests found, fixed on the way: the tools (`reasonrd call`, `query`…) 
 | reasonr-auth (Go) | 9.7 % | 89.2 % | `keycloaktest`, a Keycloak in the tests' process: the realm, identity and profile tests run on it always and on the real one too in CI (the agents' sign-in only there); the integration service of Identity; `main` as `run(args, stdout, stderr)` and its commands |
 | reasonr-web | — | 82.4 % | `@vitest/coverage-v8`, the badge's number from the CI (`coverage/coverage-summary.json`); WhenInput as a form, the maps and the polygon editor on a stand-in of MapLibre |
 | reasonr-mobile | 83.6 % (the files the tests import) | 83.6 % | Jest counts every source of the packages |
+| the other engine kind (R3) | 76.1 % | 80.7 % | `reasonrd cluster` on three dragonboat nodes in the process (status, members, shard, snapshot, evict, checkpoint, verify, text and JSON, the refusals) and `reasonrd export` to the cluster and back. Found: `cluster verify` reported the last node's "not the shard leader", losing the leader's own answer; under `-race`, a node of the process could close the gateway's connection as it opened |
+| reasonr-release (R3) | 37.7 % | 61.8 % (its target 60 %) | `prepare` on two Go modules (the branches, the pins, the proxy, the checks, verify, the approval, a failing check, `--no-check`) and the command line. Found: the local npm registry's container had one name, two prepares at once took each other's |
 
 ## 4. The other repositories
 
@@ -75,6 +77,7 @@ Measured here the same day, without the services their CI starts (so a floor): t
 |---|---|---|
 | **R1. The stateless kind, delivery, authentication** | The kind's configuration paths; delivery's render and secrets commands against each environment of its testdata; authentication's realm command and its checks on a fake Keycloak | +52, +301, +418 |
 | **R2. The web and the phone** | Vitest's coverage on, the runtime's and the catalog's untested props; Jest's numbers read | to 80 % each |
+| **R3. The other engine kind, the release tool** (added 2026-12-22 evening, when plan 0061's table again showed them below the release's gate) | The other kind's command line; `prepare` and `reasonr-release`'s commands | to 80 % and 60 % |
 
 ## 5. Risks
 
