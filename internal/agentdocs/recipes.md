@@ -1,6 +1,6 @@
 # The recipes
 
-The usual tasks of a model, each with the construct that does it, the smallest model that builds, and its limits. Every sample here is checked by the compiler's tests. The guide's appendix A has the same tasks for people (https://github.com/reasonr-lang/reasonr-docs/blob/main/08-guide/appendix/a-i-want-to.md).
+The usual tasks of a model, each with the construct that does it, the smallest model that builds, and its limits. Every sample here is checked by the compiler's tests. The guide's appendix A has the same tasks for people (https://reasonr.dev/docs/guide/appendix/a-i-want-to/).
 
 ## Change a field
 

@@ -2,6 +2,8 @@
 
 Support for the [ReasonR](https://github.com/reasonr-lang/reasonr-compiler) business logic language (`*.rr` files).
 
+The language, the engine and the tools: the documentation at https://reasonr.dev/docs/.
+
 - **Highlighting**: the TextMate grammar works without the server too; with the server, semantic highlighting is added: fields, parameters, events, errors, notifications, public and private commands, sensitive data.
 - **The Markdown preview**: ```` ```rr ```` blocks are highlighted with the same grammar, in the preview theme's colors; annotations (`@title`, `@sensitive`) have a color of their own, apart from the keywords.
 - **Diagnostics**: compiler errors and warnings as you type, with notes and declaration places.

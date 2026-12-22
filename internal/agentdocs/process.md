@@ -1,6 +1,6 @@
 # The process
 
-How an agent takes part in building a ReasonR product: what it does on its own, and where it stops for people. The full way of working is in the guide's "How we work" (https://github.com/reasonr-lang/reasonr-docs/blob/main/08-guide/how-we-work/1-roles.md).
+How an agent takes part in building a ReasonR product: what it does on its own, and where it stops for people. The full way of working is in the guide's "How we work" (https://reasonr.dev/docs/guide/how-we-work/roles/).
 
 ## A new project
 

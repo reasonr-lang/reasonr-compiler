@@ -1,6 +1,6 @@
 # The rules
 
-The rules an agent must keep when it writes a ReasonR model, each with its reason in one line: the reason is what decides a case no rule names. The guide for product engineers explains each at length (https://github.com/reasonr-lang/reasonr-docs/blob/main/08-guide/README.md).
+The rules an agent must keep when it writes a ReasonR model, each with its reason in one line: the reason is what decides a case no rule names. The guide for product engineers explains each at length (https://reasonr.dev/docs/guide/).
 
 ## Changing state
 

@@ -6,7 +6,7 @@ ReasonR is a language for business logic in the spirit of DDD, CQRS and Event So
 
 This repository is the language: the specification, the `reasonr` compiler and its tools, the language server and the VS Code extension, the bytecode interpreter, the standard UI catalog declarations and the example models.
 
-- The language specification — [RFC-0001](https://github.com/reasonr-lang/reasonr-docs/blob/main/06-specification/rfc/README.md).
+- The language specification — [RFC-0001](https://reasonr.dev/docs/specification/rfc/).
 - The roadmap — [docs/roadmap.md](docs/roadmap.md); active plans — [docs/plans](docs/plans).
 - Example models — [examples/](examples/): taxi (with the `acme` extension) and a bank transfer.
 - Rules for AI agents working on a model, the JSON formats of diagnostics and test reports — [AGENTS.md](AGENTS.md).
