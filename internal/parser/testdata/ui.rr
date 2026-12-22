@@ -64,3 +64,8 @@ texts en
 )  ## The riders' app
 app(Rider) Rider
   Home
+
+# A tour for a role: its name, then its roles, then its app.
+tour FirstLook(admin) in Desk
+  when first visit
+  step Board "The board shows every ride"

@@ -536,12 +536,13 @@ func walkChildren(v Visitor, node Node) {
 		if n.Demo != nil {
 			walkLit(v, n.Demo)
 		}
+		// In the source's order: tour Name(roles) in App.
+		walkIdent(v, n.Name)
 		if n.Access != nil {
 			for _, id := range n.Access.Names {
 				walkIdent(v, id)
 			}
 		}
-		walkIdent(v, n.Name)
 		walkIdent(v, n.App)
 		walkIdent(v, n.Feature)
 		for _, s := range n.Steps {
