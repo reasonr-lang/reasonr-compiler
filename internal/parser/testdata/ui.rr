@@ -58,3 +58,9 @@ texts en
   Order.cannotCancel "Cannot cancel an order with status {currentStatus}"
   AdminOrder:Order.Edit "Edit"
   AdminOrders:Toolbar#2 "Tools"
+
+@title(
+  "Riders",
+)  ## The riders' app
+app(Rider) Rider
+  Home
