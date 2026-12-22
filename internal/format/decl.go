@@ -511,6 +511,15 @@ func (p *printer) section(word string, pos source.Pos, steps []ast.TestStep) doc
 func (p *printer) testStep(s ast.TestStep) doc {
 	switch s := s.(type) {
 	case *ast.TestCall:
+		if s.Doc != nil && len(s.Doc.List) == 1 && p.line(s.Doc.List[0].Pos) != p.line(s.Pos()) {
+			// The "##" text at the end of the step's last line is the
+			// step's: it stays at its end, wherever the step breaks.
+			if i := p.firstFrom(s.Doc.List[0].Pos); i < len(p.comments) && !p.used[i] {
+				p.use(i)
+				c := p.comments[i]
+				return cat(p.testCall(s), suffix{text: commentText(c), col: p.col(c.Pos)})
+			}
+		}
 		return p.testCall(s)
 	case *ast.TimeOffset:
 		return p.timeOffset(s)
@@ -619,6 +628,13 @@ func (p *printer) machineMap(m *ast.MapLit, inline bool, line int) doc {
 	var first doc
 	if i := p.firstFrom(m.Lbrack + 1); i >= len(p.comments) || !p.comments[i].Doc || p.line(m.Lbrack) == line {
 		first = p.trailing(m.Lbrack + 1)
+	}
+	// The machine's "##" before its map, at the end of its line
+	// (`machine(A,  ##` then the map): after the bracket it stays there.
+	if i := p.firstFrom(p.src.LineStart(line)); first == nil && i < len(p.comments) && !p.used[i] && p.comments[i].Doc &&
+		p.comments[i].Pos < m.Lbrack && p.line(p.comments[i].Pos) == line && p.line(m.Lbrack) != line {
+		p.use(i)
+		first = suffix{text: commentText(p.comments[i]), col: p.col(p.comments[i].Pos)}
 	}
 	l := &lines{p: p, list: true}
 	for _, e := range m.Entries {

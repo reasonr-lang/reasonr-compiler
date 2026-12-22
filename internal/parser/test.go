@@ -154,6 +154,11 @@ func (p *parser) parseSteps(header source.Range) []ast.TestStep {
 			start := p.tok.Pos
 			c := p.parseTestCall()
 			c.Doc = p.doc(start)
+			if c.Doc == nil {
+				// A step written on several lines has its "##" text at the
+				// end of its last one too: joined on one line, it is there.
+				c.Doc = p.lineDocs[p.file.Line(p.prevEnd)]
+			}
 			steps = append(steps, c)
 			p.expectNewline()
 		}

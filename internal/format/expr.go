@@ -224,7 +224,7 @@ func (p *printer) docAfter(pos source.Pos) bool {
 				rest = nil
 			}
 		default:
-			return c != '(' && c != '[' && c != '.'
+			return c != '(' && c != '[' && c != '.' && c != '?' // `?(`, `?.`: it goes on
 		}
 	}
 	return true
