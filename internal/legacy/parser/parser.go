@@ -21,11 +21,6 @@ import (
 // MaxErrors is how many syntax errors are reported per file.
 const MaxErrors = 100
 
-// ParseFile adds a file to the set and parses it.
-func ParseFile(fset *source.FileSet, name string, src []byte) (*ast.File, []*diag.Diagnostic) {
-	return Parse(fset.AddFile(name, src))
-}
-
 // Parse parses a file already added to the set. It returns the tree (never
 // nil) and the lexer and parser diagnostics.
 func Parse(f *source.File) (*ast.File, []*diag.Diagnostic) {

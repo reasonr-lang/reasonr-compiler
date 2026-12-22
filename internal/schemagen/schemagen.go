@@ -4,7 +4,6 @@
 package schemagen
 
 import (
-	"crypto/sha256"
 	"github.com/reasonr-lang/reasonr-compiler/internal/apicontract"
 	"github.com/reasonr-lang/reasonr-compiler/internal/ir"
 	"slices"
@@ -92,15 +91,6 @@ func Generate(p *module.Program, info *sema.Info) *model.Schema {
 	// compat.API checks patterns without methods.
 	s.API, _ = apicontract.Resolve(p.API(), s)
 	return s
-}
-
-// Hash returns the SHA-256 of the schema in canonical JSON.
-func Hash(s *model.Schema) ([32]byte, error) {
-	b, err := s.MarshalIndent()
-	if err != nil {
-		return [32]byte{}, err
-	}
-	return sha256.Sum256(b), nil
 }
 
 type gen struct {
