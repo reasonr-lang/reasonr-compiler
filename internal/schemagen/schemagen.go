@@ -567,7 +567,7 @@ func (g *gen) methods(d *types.Decl) []model.MethodInfo {
 				}
 			}
 			if st := g.info.Streams[n]; st != nil {
-				mi.TextStream, mi.ReadsType, mi.ReadsQuery = true, g.refs[st.Reads], st.Query.Name
+				mi.TextStream, mi.ReadsType, mi.ReadsQuery = true, st.Reads.Name, st.Query.Name
 			}
 			for _, decl := range g.info.Impls {
 				if decl == m {

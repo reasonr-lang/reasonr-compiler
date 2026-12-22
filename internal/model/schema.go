@@ -644,9 +644,9 @@ type MethodInfo struct {
 	// /api/_streams/{System}/{stream}), the engine passes it on, stores
 	// nothing; ReadsType.ReadsQuery is the public query a subscriber must be
 	// allowed to call with the key, the stream's one parameter.
-	TextStream bool    `json:"textStream,omitempty"`
-	ReadsType  TypeRef `json:"readsType,omitempty"`
-	ReadsQuery string  `json:"readsQuery,omitempty"`
+	TextStream bool   `json:"textStream,omitempty"`
+	ReadsType  string `json:"readsType,omitempty"` // by name: a program's type numbers change when it is linked
+	ReadsQuery string `json:"readsQuery,omitempty"`
 	// Fake: the request is implemented by the system's fake (the test
 	// program): the engine runs it as a command of the fake instance (FakeID).
 	Fake      bool   `json:"fake,omitempty"`
