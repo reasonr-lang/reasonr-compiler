@@ -167,6 +167,11 @@ const commandExplain = "reasonr.server.explain"
 // the editor's test explorer shows them at their lines.
 const commandTests = "reasonr.server.tests"
 
+// commandScenario: reasonr.server.scenario(uri, position) returns the
+// scenario of the test at the position in Markdown, as reasonr scenarios
+// says it (plan 0057, T4).
+const commandScenario = "reasonr.server.scenario"
+
 func (s *server) initialize(params json.RawMessage) (any, *rpcError) {
 	var p initializeParams
 	if err := decode(params, &p); err != nil {
@@ -193,7 +198,7 @@ func (s *server) initialize(params json.RawMessage) (any, *rpcError) {
 				Legend: semanticTokensLegend{TokenTypes: tokenTypes, TokenModifiers: tokenModifiers},
 				Full:   true,
 			},
-			ExecuteCommandProvider: executeCommandOptions{Commands: []string{commandExplain, commandTests}},
+			ExecuteCommandProvider: executeCommandOptions{Commands: []string{commandExplain, commandTests, commandScenario}},
 		},
 		ServerInfo: serverInfo{Name: "reasonr", Version: s.opts.Version},
 	}, nil

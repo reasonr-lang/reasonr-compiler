@@ -9,7 +9,7 @@ FROM scratch AS ui
 
 FROM golang:[[.Go]] AS build
 ARG VERSION=[[.Version]]
-RUN go install github.com/tycheg/reasonr-engine/cmd/reasonr-build@${VERSION}
+RUN go install github.com/reasonr-lang/reasonr-engine/cmd/reasonr-build@${VERSION}
 WORKDIR /src/engine
 COPY src/engine/ ./
 RUN CGO_ENABLED=0 reasonr-build -f components.yaml -o /[[.Name]]-engine

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 // Message is a message template (fmt) with arguments. A Message argument

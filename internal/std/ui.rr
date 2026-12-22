@@ -33,6 +33,19 @@ primitive Stack
 ## A section
 primitive Section
 
+## Where the app's tours keep their progress (compiler plan 0059, R4),
+## beside the menu: the tours a person finished and skipped come from the
+## query progress (its fields done and skipped), and the runtime records
+## each tour by the command finish, so a tour does not start again on
+## another device and a manager sees who took it. Without it the device
+## keeps the progress. Shows nothing
+primitive TourProgress<V value>(
+  progress() V,
+  done field<V, set<string>>,
+  skipped field<V, set<string>>,
+  finish(tour string, skipped bool) command,
+)
+
 ## The data of a query for the nodes inside, shown by them alone: their
 ## arguments come from it by name, and a form inside starts from its values
 ## (§22.4), as a booking form starts from the rider's last choices
@@ -207,8 +220,9 @@ primitive Items<T>
 
 # Commands
 
-## A command form on the screen
-primitive Form
+## A command form on the screen; its sections group the inputs. steps: a
+## wizard, one section a step with Back and Next, the last one submits
+primitive Form(steps bool = false)
   binds(command)
   children(inputs)
   event done
@@ -405,3 +419,57 @@ default(Permission, TextInput)
 default(Scope, TextInput)
 default(set<Permission>, PermissionTree)
 default(set<Scope>, ScopeInput)
+
+# Page templates (compiler plan 0060): a whole screen made by one,
+# screen Riders = ListPage(Rider.Find, card: RiderPage), its slots filled
+# by the screen's lines (slot Columns).
+
+## A list: an action bar, a table of a query's rows with their filters,
+## columns and row actions; a click opens the row's card
+template ListPage(rows query, card screen?)
+  Toolbar
+    slot Toolbar
+  Table(rows, onOpen: card)
+    Filters
+      slot Filters
+    Columns
+      slot Columns
+    RowActions
+      slot RowActions
+
+## A card: a record's fields and actions, and what follows below it (its
+## history, its related lists)
+template CardPage(data query)
+  Card(data, live: true)
+    slot Fields
+    Actions
+      slot Actions
+  slot Below
+
+## A list beside its card: the table of a query's rows, and the card of
+## the row opened — the screen itself again with the row's id, an optional
+## parameter of the screen the card's query reads
+template MasterDetail(rows query, data query, open screen)
+  Row
+    Table(rows, onOpen: open)
+      Filters
+        slot Filters
+      Columns
+        slot Columns
+    Card(data, live: true)
+      slot Fields
+      Actions
+        slot Actions
+
+## A command's parameters in steps: each section of the slot Steps a step
+## with its inputs, Back and Next between them, the last one submits
+template Wizard(run command)
+  Form(run, steps: true)
+    slot Steps
+
+## A dashboard: a row of figures over the charts
+template Dashboard
+  Row
+    slot Tiles
+  Stack
+    slot Charts

@@ -227,6 +227,14 @@
       "key": "Customer.OrderTaxi",
       "kind": "primitive",
       "label": "Order taxi",
+      "params": [
+        {
+          "name": "steps",
+          "value": {
+            "value": false
+          }
+        }
+      ],
       "place": "Admin.AdminNewOrder:Customer.OrderTaxi",
       "primitive": "Form"
     }

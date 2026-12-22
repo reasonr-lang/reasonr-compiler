@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/golden"
-	"github.com/tycheg/reasonr-compiler/internal/pipeline"
-	"github.com/tycheg/reasonr-compiler/internal/rfcblocks"
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/golden"
+	"github.com/reasonr-lang/reasonr-compiler/internal/pipeline"
+	"github.com/reasonr-lang/reasonr-compiler/internal/rfcblocks"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 func model(t *testing.T, name, ext string) *pipeline.Model {

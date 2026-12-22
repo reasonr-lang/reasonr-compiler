@@ -2,12 +2,12 @@
 // from reasonr.yaml, their versions and directories
 // (RFC §23).
 //
-//	module: github.com/tycheg/reasonr-auth   # a module has its path
+//	module: github.com/reasonr-lang/reasonr-auth   # a module has its path
 //	src: src
 //	requires:
-//	  github.com/tycheg/reasonr-auth: v0.1.0
+//	  github.com/reasonr-lang/reasonr-auth: v0.1.0
 //	replace:                                          # local development
-//	  github.com/tycheg/reasonr-auth: ../reasonr-auth
+//	  github.com/reasonr-lang/reasonr-auth: ../reasonr-auth
 //
 // A module is a directory with reasonr.yaml (the module key) and sources
 // src in project parts: the bounded contexts of its systems, apps,
@@ -24,6 +24,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -163,11 +164,11 @@ type Dep struct {
 }
 
 // Deps resolves the dependencies of the project in directory dir with file
-// f: replace gives a local directory, otherwise the module cache
-// (CacheDir). Module directories from REASONR_MODULES (path=directory
-// separated by ";") take precedence: that is how reasonr passes them into
-// the platform container. A module from the cache is checked against
-// reasonr.lock.
+// f, its modules' own with them (Requirements): replace gives a local
+// directory, otherwise the module cache (CacheDir). Module directories from
+// REASONR_MODULES (path=directory separated by ";") take precedence: that
+// is how reasonr passes them into the platform container. A module from
+// the cache is checked against reasonr.lock.
 func Deps(dir string, f *File) ([]Dep, error) {
 	if f == nil || len(f.Requires) == 0 {
 		return nil, nil
@@ -177,8 +178,17 @@ func Deps(dir string, f *File) ([]Dep, error) {
 	if err != nil {
 		return nil, err
 	}
+	reqs, err := Requirements(dir, f, func(r Require) (string, error) {
+		if d := locate(dir, f, env, r); d != "" {
+			return d, nil
+		}
+		return "", fmt.Errorf("module %s@%s is not in the module cache: run reasonr mod download", r.Path, r.Version)
+	})
+	if err != nil {
+		return nil, err
+	}
 	var out []Dep
-	for _, r := range f.Requires {
+	for _, r := range reqs {
 		d := Dep{Path: r.Path, Version: r.Version}
 		switch {
 		case env[r.Path] != "":
@@ -215,13 +225,117 @@ func Deps(dir string, f *File) ([]Dep, error) {
 		if mf.Module != r.Path {
 			return nil, fmt.Errorf("module %s: %s declares module %q", r.Path, filepath.Join(d.Dir, FileName), mf.Module)
 		}
-		if len(mf.Requires) > 0 {
-			return nil, fmt.Errorf("module %s: module dependencies are not supported yet", r.Path)
-		}
 		d.Src = filepath.Join(d.Dir, mf.Src)
 		out = append(out, d)
 	}
 	return out, nil
+}
+
+// locate is the directory of module r: REASONR_MODULES', the project's
+// replace, else the cache's when it is there; "" — not downloaded.
+func locate(dir string, f *File, env map[string]string, r Require) string {
+	if d := env[r.Path]; d != "" {
+		return d
+	}
+	if d := f.Replace[r.Path]; d != "" {
+		if !filepath.IsAbs(d) {
+			d = filepath.Join(dir, d)
+		}
+		return d
+	}
+	cache, err := CacheDir()
+	if err != nil {
+		return ""
+	}
+	d := filepath.Join(cache, CachePath(r.Path, r.Version))
+	if _, err := os.Stat(d); err != nil {
+		return ""
+	}
+	return d
+}
+
+// Requirements are the project's modules with the modules they require,
+// and theirs (compiler plan 0059: reasonr-training requires reasonr-auth):
+// a module required at two versions is taken at the higher one, as Go's
+// minimal version selection does; the project's replace stands for every
+// module, a module's own replace is its alone. dirOf gives a module's
+// directory to read its reasonr.yaml. In path order.
+func Requirements(dir string, f *File, dirOf func(Require) (string, error)) ([]Require, error) {
+	chosen := map[string]string{}
+	queue := append([]Require(nil), f.Requires...)
+	for len(queue) > 0 {
+		r := queue[0]
+		queue = queue[1:]
+		if v, ok := chosen[r.Path]; ok && !Newer(r.Version, v) {
+			continue
+		}
+		chosen[r.Path] = r.Version
+		d, err := dirOf(r)
+		if err != nil {
+			return nil, err
+		}
+		mf, err := Read(d)
+		if err != nil {
+			return nil, fmt.Errorf("module %s: %w", r.Path, err)
+		}
+		queue = append(queue, mf.Requires...)
+	}
+	out := make([]Require, 0, len(chosen))
+	for p, v := range chosen {
+		out = append(out, Require{Path: p, Version: v})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out, nil
+}
+
+// Newer reports whether version a (v1.2.3, v1.2.3-rc.4) is above b: by
+// the numbers, then a release above its candidates, then the candidates by
+// their numbers.
+func Newer(a, b string) bool {
+	return compareVersions(a, b) > 0
+}
+
+func compareVersions(a, b string) int {
+	ac, ap, _ := strings.Cut(strings.TrimPrefix(a, "v"), "-")
+	bc, bp, _ := strings.Cut(strings.TrimPrefix(b, "v"), "-")
+	if c := compareDotted(ac, bc); c != 0 {
+		return c
+	}
+	switch {
+	case ap == bp:
+		return 0
+	case ap == "":
+		return 1
+	case bp == "":
+		return -1
+	}
+	return compareDotted(ap, bp)
+}
+
+// compareDotted compares dot-separated parts: numbers by value, the others
+// as text.
+func compareDotted(a, b string) int {
+	as, bs := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(as) || i < len(bs); i++ {
+		if i >= len(as) {
+			return -1
+		}
+		if i >= len(bs) {
+			return 1
+		}
+		x, xerr := strconv.Atoi(as[i])
+		y, yerr := strconv.Atoi(bs[i])
+		switch {
+		case xerr == nil && yerr == nil && x != y:
+			if x < y {
+				return -1
+			}
+			return 1
+		case (xerr != nil || yerr != nil) && as[i] != bs[i]:
+			return strings.Compare(as[i], bs[i])
+		}
+	}
+	return 0
 }
 
 // EnvDeps are the dependencies from REASONR_MODULES without a project: this

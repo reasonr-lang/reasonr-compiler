@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
 )
 
 // Row is an analytics row: an event of an entity in the arena of its

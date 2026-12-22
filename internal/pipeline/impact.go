@@ -10,14 +10,14 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/apicontract"
-	"github.com/tycheg/reasonr-compiler/internal/impact"
-	"github.com/tycheg/reasonr-compiler/internal/ir"
-	"github.com/tycheg/reasonr-compiler/internal/lower"
-	"github.com/tycheg/reasonr-compiler/internal/module"
-	"github.com/tycheg/reasonr-compiler/internal/schemagen"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/uigen"
+	"github.com/reasonr-lang/reasonr-compiler/internal/apicontract"
+	"github.com/reasonr-lang/reasonr-compiler/internal/impact"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ir"
+	"github.com/reasonr-lang/reasonr-compiler/internal/lower"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
+	"github.com/reasonr-lang/reasonr-compiler/internal/schemagen"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/uigen"
 )
 
 // Graph builds the test impact analysis graph of a model without errors

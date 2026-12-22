@@ -4,14 +4,14 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/tycheg/reasonr-compiler/internal/check"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/module"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/translate"
-	"github.com/tycheg/reasonr-compiler/internal/schemagen"
-	"github.com/tycheg/reasonr-compiler/internal/sema"
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/check"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/translate"
+	"github.com/reasonr-lang/reasonr-compiler/internal/schemagen"
+	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 const oldModel = `role admin

@@ -5,9 +5,9 @@ import (
 	"cmp"
 	"math"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
 )
 
 // typedOp is a typed operation: A = f(B, C); unary ones do not read C.

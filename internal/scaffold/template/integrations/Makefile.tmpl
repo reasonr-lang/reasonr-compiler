@@ -31,8 +31,8 @@ deps:
 	@:
 [[end]]
 tools:
-	$(GO) install github.com/tycheg/reasonr-compiler/cmd/reasonr@$(VERSION)
-	$(GO) install github.com/tycheg/reasonr-dist/cmd/reasonrd@$(VERSION)
+	$(GO) install github.com/reasonr-lang/reasonr-compiler/cmd/reasonr@$(VERSION)
+	$(GO) install github.com/reasonr-lang/reasonr-dist/cmd/reasonrd@$(VERSION)
 
 fmt-check:
 	@out=$$(gofmt -l src); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi

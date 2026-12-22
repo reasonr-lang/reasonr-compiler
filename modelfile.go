@@ -8,8 +8,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/vm"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/vm"
 )
 
 // A model file (reasonr build -o) holds a built model: the program, the
@@ -89,6 +89,8 @@ func decode(data []byte) (*Model, error) {
 
 // DecodeModel reads a model from a model file's content (Encode): an
 // engine that receives a model while running.
+//
+//deadcode:keep an engine kind's API, called outside the release's public modules
 func DecodeModel(data []byte) (*Model, error) { return decode(data) }
 
 // Open reads the model file at path (reasonr build -o).

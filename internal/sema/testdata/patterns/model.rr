@@ -1,0 +1,75 @@
+role admin
+
+aggregate Rider
+  id uuid
+  name string
+
+  index byName(name)
+
+  @mcp("Riders by name")
+  query(admin) Find(text string, pageReq PageRequest) page<RiderRow>
+    return [Rider]
+      .where(name == text)
+      .page(pageReq)
+      .select(RiderRow(riderId: id, name: name))
+
+value RiderRow
+  riderId Rider.Id
+  name string
+
+## A list to search that opens a card
+pattern SearchList(find query, open screen, title text)
+  Section(label: title)
+    Table(find, onOpen: open)
+      Columns
+        name
+
+template ListPage(rows query, card screen)
+  Table(rows, onOpen: card)
+    Columns
+      name
+    slot RowActions
+
+pattern Unused(rows query)  # want "W1305"
+  Table(rows)
+
+pattern Loop(rows query)
+  Table(rows)
+  Loop(rows)  # want "E0718"
+
+pattern Kinds(rows query, how size)  # want "E0717"
+  Table(rows)
+
+screen Riders
+  SearchList(Rider.Find, open: RiderPage, title: "Riders")
+  SearchList(Rider.Find, open: RiderPage, title: "Again")
+  SearchList(RiderPage, open: RiderPage, title: "No query")  # want "E0717"
+  SearchList(Rider.Find, title: "No screen")  # want "E0717"
+  SearchList(Rider.Find, open: RiderPage, title: "x", color: "red")  # want "E0717"
+  Loop(Rider.Find)
+  ListPage(Rider.Find, card: RiderPage)  # want "E0717"
+  Kinds(Rider.Find, how: 1)
+
+screen Others = ListPage(Rider.Find, card: RiderPage)
+  slot RowActions
+    Section
+
+screen Wrong = ListPage(Rider.Find, card: RiderPage)
+  slot Nothing  # want "E0719"
+    Section
+  Section  # want "E0719"
+
+screen Pattern = SearchList(Rider.Find, open: RiderPage, title: "x")  # want "E0717"
+
+screen RiderPage(riderId Rider.Id)
+  Section
+  slot Loose  # want "E0719"
+    Section
+
+@title("Office") @language(en)
+app(admin) Office
+  Menu
+    Riders
+    Others
+    Wrong
+    Pattern

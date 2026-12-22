@@ -29,3 +29,9 @@ role admin
 aggregate Deal
   amount int
   index byAmount(sum(amount))  # want "E0012"
+
+# A tour starts by one when.
+tour Welcome in Office
+  when first visit
+  when feature newBoard  # want "E0012"
+  step Board "The board"

@@ -102,25 +102,28 @@ consts
   k100 string "+79990000001"
   k101 string "+79990000002"
   k102 string "Peter"
-  k103 int 50
-  k104 string "||p95"
-  k105 duration 100000000
-  k106 string "|Ordering.Customer.OrderTaxi|p99"
-  k107 duration 300000000
-  k108 string "||errors"
-  k109 string "baseline||p95"
-  k110 decimal 1.1
-  k111 decimal 1000
-  k112 decimal 50
-  k113 string "+79990000015"
-  k114 duration 240000000000
-  k115 string "+79990000016"
-  k116 string "+79990000020"
-  k117 string "+79990000021"
-  k118 string "+79990000022"
-  k119 PageRequest none
-  k120 string "+79990000023"
-  k121 string "+79990000024"
+  k103 float 100
+  k104 string "orderRoute.from"
+  k105 string "check"
+  k106 int 50
+  k107 string "||p95"
+  k108 duration 100000000
+  k109 string "|Ordering.Customer.OrderTaxi|p99"
+  k110 duration 300000000
+  k111 string "||errors"
+  k112 string "baseline||p95"
+  k113 decimal 1.1
+  k114 decimal 1000
+  k115 decimal 50
+  k116 string "+79990000015"
+  k117 duration 240000000000
+  k118 string "+79990000016"
+  k119 string "+79990000020"
+  k120 string "+79990000021"
+  k121 string "+79990000022"
+  k122 PageRequest none
+  k123 string "+79990000023"
+  k124 string "+79990000024"
 
 func command Dispatch.Driver.Register(driverName string, driverCar Dispatch.Car)
   regs: r0 driverName string, r1 driverCar Dispatch.Car, r2 id Dispatch.Driver.Id, r3 bool
@@ -2896,9 +2899,58 @@ func test Another customer's order is not visible
     24  expect.error   Ordering.Order.orderNotFound()
     25  ret
 
+func test A route off the globe is not ordered
+  regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 o1 Ordering.Order.Id, r18 Ordering.Route
+  consts: r19 = k57, r20 = k58, r21 = k59, r22 = k60, r23 = k61, r24 = k62, r25 = k63, r26 = k54, r27 = k64, r28 = k65, r29 = k66, r30 = k67, r31 = k68, r32 = k69, r33 = k70, r34 = k99, r35 = k103, r36 = k53, r37 = k104, r38 = k105
+        # contexts/Ordering/admin.test.rr:3
+     0  val.new        r0, Ordering.GeoPoint(lat: r19, lon: r20) → Ordering.GeoPoint.check
+     1  val.new        r1, Ordering.GeoPoint(lat: r21, lon: r22) → Ordering.GeoPoint.check
+     2  val.new        r2, Ordering.Route(from: r0, to: r1, distanceKm: r23)
+        # contexts/Ordering/moscow.demo.rr:7
+     3  val.new        r3, Ordering.GeoPoint(lat: r19, lon: r20) → Ordering.GeoPoint.check
+        # contexts/Ordering/order.test.rr:3
+     4  val.new        r4, Dispatch.Car(plate: r24, model: r25, carClass: r26)
+        # contexts/Ordering/order.test.rr:4
+     5  val.new        r5, Ordering.GeoPoint(lat: r19, lon: r20) → Ordering.GeoPoint.check
+        # contexts/Ordering/order.test.rr:5
+     6  val.new        r6, Ordering.Route(from: r5, to: r5, distanceKm: r27)
+        # contexts/Ordering/peak.perf.rr:6
+     7  val.new        r7, Ordering.GeoPoint(lat: r19, lon: r20) → Ordering.GeoPoint.check
+        # contexts/Ordering/peak.perf.rr:7
+     8  val.new        r8, Ordering.Route(from: r7, to: r7, distanceKm: r28)
+        # contexts/Ordering/ride.test.rr:6
+     9  val.new        r9, Dispatch.Car(plate: r29, model: r25, carClass: r26)
+        # contexts/Ordering/ride.test.rr:7
+    10  val.new        r10, Dispatch.Car(plate: r30, model: r31, carClass: r26)
+        # contexts/Ordering/ride.test.rr:8
+    11  val.new        r11, Ordering.GeoPoint(lat: r19, lon: r20) → Ordering.GeoPoint.check
+        # contexts/Ordering/ride.test.rr:9
+    12  val.new        r12, Ordering.Route(from: r11, to: r11, distanceKm: r27)
+        # contexts/Ordering/ui.test.rr:5
+    13  val.new        r13, Dispatch.Car(plate: r32, model: r25, carClass: r26)
+        # contexts/Ordering/ui.test.rr:6
+    14  val.new        r14, Ordering.GeoPoint(lat: r19, lon: r20) → Ordering.GeoPoint.check
+        # contexts/Ordering/ui.test.rr:7
+    15  val.new        r15, Ordering.Route(from: r14, to: r14, distanceKm: r33)
+        # contexts/Ordering/order.test.rr:115
+    16  newid          r16, Ordering.Customer
+        # contexts/Ordering/order.test.rr:116
+    17  newid          r17, Ordering.Order
+        # contexts/Ordering/order.test.rr:118
+    18  test.cmd       [r16].Ordering.Customer.SignUp(phoneNumber: r34) as r16
+        # contexts/Ordering/order.test.rr:119
+    19  test.when
+        # contexts/Ordering/order.test.rr:120
+    20  val.new        r1, Ordering.GeoPoint(lat: r35, lon: r20) → Ordering.GeoPoint.check
+    21  val.new        r18, Ordering.Route(from: r1, to: r5, distanceKm: r27)
+    22  test.cmd       [r16].Ordering.Customer.OrderTaxi(orderId: r17, orderRoute: r18, requestedClass: r36) as r16
+        # contexts/Ordering/order.test.rr:126
+    23  expect.error   invalidArgument(path: r37, rule: r38)
+    24  ret
+
 func test Peak hour
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 list<int>, r17 int, r18 int, r19 bool, r20 i int, r21 d Dispatch.Driver.Id, r22 string, r23 string, r24 Dispatch.Car, r25 c Ordering.Customer.Id, r26 o Ordering.Order.Id, r27 Ordering.OrderCard
-  consts: r28 = k57, r29 = k58, r30 = k59, r31 = k60, r32 = k61, r33 = k62, r34 = k63, r35 = k54, r36 = k64, r37 = k65, r38 = k66, r39 = k67, r40 = k68, r41 = k69, r42 = k70, r43 = k103, r44 = k5, r45 = k89, r46 = k6, r47 = k53
+  consts: r28 = k57, r29 = k58, r30 = k59, r31 = k60, r32 = k61, r33 = k62, r34 = k63, r35 = k54, r36 = k64, r37 = k65, r38 = k66, r39 = k67, r40 = k68, r41 = k69, r42 = k70, r43 = k106, r44 = k5, r45 = k89, r46 = k6, r47 = k53
         # contexts/Ordering/admin.test.rr:3
      0  val.new        r0, Ordering.GeoPoint(lat: r28, lon: r29) → Ordering.GeoPoint.check
      1  val.new        r1, Ordering.GeoPoint(lat: r30, lon: r31) → Ordering.GeoPoint.check
@@ -2965,7 +3017,7 @@ func test Peak hour
 
 func test Peak hour then0 bool
   regs: r0 duration, r1 bool
-  consts: r2 = k104, r3 = k105
+  consts: r2 = k107, r3 = k108
         # contexts/Ordering/peak.perf.rr:25
      0  intrinsic      r0, perf.stat(r2)
      1  lt.dur         r1, r0, r3
@@ -2973,7 +3025,7 @@ func test Peak hour then0 bool
 
 func test Peak hour then1 bool
   regs: r0 duration, r1 bool
-  consts: r2 = k106, r3 = k107
+  consts: r2 = k109, r3 = k110
         # contexts/Ordering/peak.perf.rr:26
      0  intrinsic      r0, perf.stat(r2)
      1  lt.dur         r1, r0, r3
@@ -2981,7 +3033,7 @@ func test Peak hour then1 bool
 
 func test Peak hour then2 bool
   regs: r0 int, r1 bool
-  consts: r2 = k108, r3 = k5
+  consts: r2 = k111, r3 = k5
         # contexts/Ordering/peak.perf.rr:27
      0  intrinsic      r0, perf.stat(r2)
      1  eq.i32         r1, r0, r3
@@ -2989,7 +3041,7 @@ func test Peak hour then2 bool
 
 func test Peak hour then3 baseline bool
   regs: r0 duration, r1 duration, r2 duration, r3 bool
-  consts: r4 = k104, r5 = k109, r6 = k110
+  consts: r4 = k107, r5 = k112, r6 = k113
         # contexts/Ordering/peak.perf.rr:28
      0  intrinsic      r0, perf.stat(r4)
      1  intrinsic      r1, perf.stat(r5)
@@ -2999,7 +3051,7 @@ func test Peak hour then3 baseline bool
 
 func test A ride on fakes: matching, the ride, payment
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 d1 Dispatch.Driver.Id, r18 o1 Ordering.Order.Id, r19 list<Dispatch.Driver.Id>, r20 Ordering.OrderCard
-  consts: r21 = k57, r22 = k58, r23 = k59, r24 = k60, r25 = k61, r26 = k62, r27 = k63, r28 = k54, r29 = k64, r30 = k65, r31 = k66, r32 = k67, r33 = k68, r34 = k69, r35 = k70, r36 = k111, r37 = k75, r38 = k77, r39 = k53, r40 = k26, r41 = k37
+  consts: r21 = k57, r22 = k58, r23 = k59, r24 = k60, r25 = k61, r26 = k62, r27 = k63, r28 = k54, r29 = k64, r30 = k65, r31 = k66, r32 = k67, r33 = k68, r34 = k69, r35 = k70, r36 = k114, r37 = k75, r38 = k77, r39 = k53, r40 = k26, r41 = k37
         # contexts/Ordering/admin.test.rr:3
      0  val.new        r0, Ordering.GeoPoint(lat: r21, lon: r22) → Ordering.GeoPoint.check
      1  val.new        r1, Ordering.GeoPoint(lat: r23, lon: r24) → Ordering.GeoPoint.check
@@ -3066,7 +3118,7 @@ func test A ride on fakes: matching, the ride, payment
 
 func test A customer tips the driver
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 d1 Dispatch.Driver.Id, r18 o1 Ordering.Order.Id, r19 list<Dispatch.Driver.Id>, r20 Ordering.Money, r21 Dispatch.Trip.Id, r22 Ordering.OrderCard, r23 Ordering.Money
-  consts: r24 = k57, r25 = k58, r26 = k59, r27 = k60, r28 = k61, r29 = k62, r30 = k63, r31 = k54, r32 = k64, r33 = k65, r34 = k66, r35 = k67, r36 = k68, r37 = k69, r38 = k70, r39 = k111, r40 = k79, r41 = k77, r42 = k53, r43 = k26, r44 = k112, r45 = k35, r46 = k37
+  consts: r24 = k57, r25 = k58, r26 = k59, r27 = k60, r28 = k61, r29 = k62, r30 = k63, r31 = k54, r32 = k64, r33 = k65, r34 = k66, r35 = k67, r36 = k68, r37 = k69, r38 = k70, r39 = k114, r40 = k79, r41 = k77, r42 = k53, r43 = k26, r44 = k115, r45 = k35, r46 = k37
         # contexts/Ordering/ride.test.rr:30
      0  test.feature   Ordering.tips
         # contexts/Ordering/admin.test.rr:3
@@ -3140,7 +3192,7 @@ func test A customer tips the driver
 
 func test No tips before payment
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 d1 Dispatch.Driver.Id, r18 o1 Ordering.Order.Id, r19 list<Dispatch.Driver.Id>, r20 Ordering.Money
-  consts: r21 = k57, r22 = k58, r23 = k59, r24 = k60, r25 = k61, r26 = k62, r27 = k63, r28 = k54, r29 = k64, r30 = k65, r31 = k66, r32 = k67, r33 = k68, r34 = k69, r35 = k70, r36 = k81, r37 = k77, r38 = k53, r39 = k112, r40 = k35, r41 = k40
+  consts: r21 = k57, r22 = k58, r23 = k59, r24 = k60, r25 = k61, r26 = k62, r27 = k63, r28 = k54, r29 = k64, r30 = k65, r31 = k66, r32 = k67, r33 = k68, r34 = k69, r35 = k70, r36 = k81, r37 = k77, r38 = k53, r39 = k115, r40 = k35, r41 = k40
         # contexts/Ordering/ride.test.rr:51
      0  test.feature   Ordering.tips
         # contexts/Ordering/admin.test.rr:3
@@ -3401,7 +3453,7 @@ func test The first driver is busy: the fake offers the next one
 
 func test The matching service is silent: no drivers after three attempts
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 o1 Ordering.Order.Id, r18 Ordering.OrderCard
-  consts: r19 = k57, r20 = k58, r21 = k59, r22 = k60, r23 = k61, r24 = k62, r25 = k63, r26 = k54, r27 = k64, r28 = k65, r29 = k66, r30 = k67, r31 = k68, r32 = k69, r33 = k70, r34 = k113, r35 = k53, r36 = k114, r37 = k41
+  consts: r19 = k57, r20 = k58, r21 = k59, r22 = k60, r23 = k61, r24 = k62, r25 = k63, r26 = k54, r27 = k64, r28 = k65, r29 = k66, r30 = k67, r31 = k68, r32 = k69, r33 = k70, r34 = k116, r35 = k53, r36 = k117, r37 = k41
         # contexts/Ordering/admin.test.rr:3
      0  val.new        r0, Ordering.GeoPoint(lat: r19, lon: r20) → Ordering.GeoPoint.check
      1  val.new        r1, Ordering.GeoPoint(lat: r21, lon: r22) → Ordering.GeoPoint.check
@@ -3455,7 +3507,7 @@ func test The matching service is silent: no drivers after three attempts
 
 func test Cancelling an order while matching is silent
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 o1 Ordering.Order.Id, r18 Ordering.OrderCard
-  consts: r19 = k57, r20 = k58, r21 = k59, r22 = k60, r23 = k61, r24 = k62, r25 = k63, r26 = k54, r27 = k64, r28 = k65, r29 = k66, r30 = k67, r31 = k68, r32 = k69, r33 = k70, r34 = k115, r35 = k53, r36 = k94, r37 = k10, r38 = k43
+  consts: r19 = k57, r20 = k58, r21 = k59, r22 = k60, r23 = k61, r24 = k62, r25 = k63, r26 = k54, r27 = k64, r28 = k65, r29 = k66, r30 = k67, r31 = k68, r32 = k69, r33 = k70, r34 = k118, r35 = k53, r36 = k94, r37 = k10, r38 = k43
         # contexts/Ordering/admin.test.rr:3
      0  val.new        r0, Ordering.GeoPoint(lat: r19, lon: r20) → Ordering.GeoPoint.check
      1  val.new        r1, Ordering.GeoPoint(lat: r21, lon: r22) → Ordering.GeoPoint.check
@@ -3603,7 +3655,7 @@ func test A driver goes offline
 
 func test A driver declines an offer
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 d1 Dispatch.Driver.Id, r18 o1 Ordering.Order.Id, r19 Dispatch.Trip.Id, r20 Dispatch.Trip.Id, r21 set<Dispatch.Driver.Id>, r22 Dispatch.DriverState
-  consts: r23 = k57, r24 = k58, r25 = k59, r26 = k60, r27 = k61, r28 = k62, r29 = k63, r30 = k54, r31 = k64, r32 = k65, r33 = k66, r34 = k67, r35 = k68, r36 = k69, r37 = k70, r38 = k116, r39 = k77, r40 = k53, r41 = k1
+  consts: r23 = k57, r24 = k58, r25 = k59, r26 = k60, r27 = k61, r28 = k62, r29 = k63, r30 = k54, r31 = k64, r32 = k65, r33 = k66, r34 = k67, r35 = k68, r36 = k69, r37 = k70, r38 = k119, r39 = k77, r40 = k53, r41 = k1
         # contexts/Ordering/admin.test.rr:3
      0  val.new        r0, Ordering.GeoPoint(lat: r23, lon: r24) → Ordering.GeoPoint.check
      1  val.new        r1, Ordering.GeoPoint(lat: r25, lon: r26) → Ordering.GeoPoint.check
@@ -3666,7 +3718,7 @@ func test A driver declines an offer
 
 func test A passenger cancels their order
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 o1 Ordering.Order.Id, r18 Ordering.OrderCard
-  consts: r19 = k57, r20 = k58, r21 = k59, r22 = k60, r23 = k61, r24 = k62, r25 = k63, r26 = k54, r27 = k64, r28 = k65, r29 = k66, r30 = k67, r31 = k68, r32 = k69, r33 = k70, r34 = k117, r35 = k53, r36 = k94, r37 = k43
+  consts: r19 = k57, r20 = k58, r21 = k59, r22 = k60, r23 = k61, r24 = k62, r25 = k63, r26 = k54, r27 = k64, r28 = k65, r29 = k66, r30 = k67, r31 = k68, r32 = k69, r33 = k70, r34 = k120, r35 = k53, r36 = k94, r37 = k43
         # contexts/Ordering/admin.test.rr:3
      0  val.new        r0, Ordering.GeoPoint(lat: r19, lon: r20) → Ordering.GeoPoint.check
      1  val.new        r1, Ordering.GeoPoint(lat: r21, lon: r22) → Ordering.GeoPoint.check
@@ -3716,7 +3768,7 @@ func test A passenger cancels their order
 
 func test A passenger opens their orders
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 o1 Ordering.Order.Id, r18 page<Ordering.OrderRow>, r19 Ordering.OrderCard
-  consts: r20 = k57, r21 = k58, r22 = k59, r23 = k60, r24 = k61, r25 = k62, r26 = k63, r27 = k54, r28 = k64, r29 = k65, r30 = k66, r31 = k67, r32 = k68, r33 = k69, r34 = k70, r35 = k118, r36 = k53, r37 = k119, r38 = k38
+  consts: r20 = k57, r21 = k58, r22 = k59, r23 = k60, r24 = k61, r25 = k62, r26 = k63, r27 = k54, r28 = k64, r29 = k65, r30 = k66, r31 = k67, r32 = k68, r33 = k69, r34 = k70, r35 = k121, r36 = k53, r37 = k122, r38 = k38
         # contexts/Ordering/admin.test.rr:3
      0  val.new        r0, Ordering.GeoPoint(lat: r20, lon: r21) → Ordering.GeoPoint.check
      1  val.new        r1, Ordering.GeoPoint(lat: r22, lon: r23) → Ordering.GeoPoint.check
@@ -3766,7 +3818,7 @@ func test A passenger opens their orders
 
 func test Staff open the orders being matched
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 o1 Ordering.Order.Id, r18 page<Ordering.OrderRow>, r19 Ordering.OrderDetails
-  consts: r20 = k57, r21 = k58, r22 = k59, r23 = k60, r24 = k61, r25 = k62, r26 = k63, r27 = k54, r28 = k64, r29 = k65, r30 = k66, r31 = k67, r32 = k68, r33 = k69, r34 = k70, r35 = k120, r36 = k53, r37 = k38, r38 = k119
+  consts: r20 = k57, r21 = k58, r22 = k59, r23 = k60, r24 = k61, r25 = k62, r26 = k63, r27 = k54, r28 = k64, r29 = k65, r30 = k66, r31 = k67, r32 = k68, r33 = k69, r34 = k70, r35 = k123, r36 = k53, r37 = k38, r38 = k122
         # contexts/Ordering/admin.test.rr:3
      0  val.new        r0, Ordering.GeoPoint(lat: r20, lon: r21) → Ordering.GeoPoint.check
      1  val.new        r1, Ordering.GeoPoint(lat: r22, lon: r23) → Ordering.GeoPoint.check
@@ -3816,7 +3868,7 @@ func test Staff open the orders being matched
 
 func test The dispatcher opens the order board
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 c1 Ordering.Customer.Id, r17 o1 Ordering.Order.Id, r18 page<Ordering.BoardRow>, r19 Ordering.OrderDetails
-  consts: r20 = k57, r21 = k58, r22 = k59, r23 = k60, r24 = k61, r25 = k62, r26 = k63, r27 = k54, r28 = k64, r29 = k65, r30 = k66, r31 = k67, r32 = k68, r33 = k69, r34 = k70, r35 = k121, r36 = k53, r37 = k38, r38 = k119
+  consts: r20 = k57, r21 = k58, r22 = k59, r23 = k60, r24 = k61, r25 = k62, r26 = k63, r27 = k54, r28 = k64, r29 = k65, r30 = k66, r31 = k67, r32 = k68, r33 = k69, r34 = k70, r35 = k124, r36 = k53, r37 = k38, r38 = k122
         # contexts/Ordering/admin.test.rr:3
      0  val.new        r0, Ordering.GeoPoint(lat: r20, lon: r21) → Ordering.GeoPoint.check
      1  val.new        r1, Ordering.GeoPoint(lat: r22, lon: r23) → Ordering.GeoPoint.check
@@ -3866,7 +3918,7 @@ func test The dispatcher opens the order board
 
 func test The dispatcher opens the free drivers
   regs: r0 Ordering.GeoPoint, r1 Ordering.GeoPoint, r2 adminRide Ordering.Route, r3 moscow Ordering.GeoPoint, r4 car1 Dispatch.Car, r5 center Ordering.GeoPoint, r6 ride Ordering.Route, r7 peakPoint Ordering.GeoPoint, r8 peakRide Ordering.Route, r9 kia Dispatch.Car, r10 lada Dispatch.Car, r11 point Ordering.GeoPoint, r12 trip Ordering.Route, r13 car Dispatch.Car, r14 here Ordering.GeoPoint, r15 hop Ordering.Route, r16 d1 Dispatch.Driver.Id, r17 page<Dispatch.DriverInfo>, r18 Dispatch.DriverState
-  consts: r19 = k57, r20 = k58, r21 = k59, r22 = k60, r23 = k61, r24 = k62, r25 = k63, r26 = k54, r27 = k64, r28 = k65, r29 = k66, r30 = k67, r31 = k68, r32 = k69, r33 = k70, r34 = k77, r35 = k119, r36 = k1
+  consts: r19 = k57, r20 = k58, r21 = k59, r22 = k60, r23 = k61, r24 = k62, r25 = k63, r26 = k54, r27 = k64, r28 = k65, r29 = k66, r30 = k67, r31 = k68, r32 = k69, r33 = k70, r34 = k77, r35 = k122, r36 = k1
         # contexts/Ordering/admin.test.rr:3
      0  val.new        r0, Ordering.GeoPoint(lat: r19, lon: r20) → Ordering.GeoPoint.check
      1  val.new        r1, Ordering.GeoPoint(lat: r21, lon: r22) → Ordering.GeoPoint.check

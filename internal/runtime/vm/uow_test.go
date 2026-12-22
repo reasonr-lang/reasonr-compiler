@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/golden"
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/golden"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // dump prints a command result: errors or a unit of work with schema names.
@@ -305,5 +305,34 @@ func TestIDOfNone(t *testing.T) {
 	}
 	if got := f.show(out); !strings.Contains(got, "missing: true") {
 		t.Errorf("got %s", got)
+	}
+}
+
+// TestWhenOfNoRecord: @when on a record that does not exist is notFound,
+// not its first state — a guarded command never makes a record; on one in
+// another state, wrongState.
+func TestWhenOfNoRecord(t *testing.T) {
+	f := load(t, filepath.Join("testdata", "when"), "")
+	a := f.env.a
+	close := func(id model.Value) string {
+		out, err := f.exec("Ticket", id, "Close", role("admin"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer out.Release()
+		return f.dump(out)
+	}
+	if got := close(a.ID(f.typ("Ticket"), a.String("none"))); !strings.Contains(got, "notFound") || strings.Contains(got, "closed") {
+		t.Errorf("a ticket never opened:\n%s", got)
+	}
+	open := a.ID(f.typ("Ticket"), a.String("t1"))
+	f.put("Ticket", open, map[string]model.Value{"status": f.enum("TicketStatus", "open")})
+	if got := close(open); strings.Contains(got, "notFound") || !strings.Contains(got, "closed") {
+		t.Errorf("an open ticket:\n%s", got)
+	}
+	shut := a.ID(f.typ("Ticket"), a.String("t2"))
+	f.put("Ticket", shut, map[string]model.Value{"status": f.enum("TicketStatus", "closed")})
+	if got := close(shut); !strings.Contains(got, "wrongState") {
+		t.Errorf("a closed ticket:\n%s", got)
 	}
 }

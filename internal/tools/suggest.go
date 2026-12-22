@@ -6,10 +6,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/module"
-	"github.com/tycheg/reasonr-compiler/internal/sema"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
+	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
 // The parameters whose values look personal (plan 0054, K4): reasonr

@@ -1,10 +1,10 @@
 package parser
 
 import (
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
 )
 
 func (p *parser) parseFile() *ast.File {
@@ -42,6 +42,13 @@ func (p *parser) parseDecl() ast.Decl {
 		return p.parseScreen(doc, anns)
 	case token.TEST:
 		return p.parseTest(doc, anns)
+	}
+	if p.atWord("tour") && p.peek(1).Kind == token.IDENT && isUpper(p.peek(1).Text) {
+		return p.parseTour(doc, anns)
+	}
+	if (p.atWord("pattern") || p.atWord("template")) && p.peek(1).Kind == token.IDENT && isUpper(p.peek(1).Text) {
+		anns.done()
+		return p.parsePattern(doc)
 	}
 	if p.atWord("demo") && p.peek(1).Kind == token.STRING {
 		return p.parseDemo(doc, anns)
@@ -486,6 +493,9 @@ func (p *parser) parseField(doc *ast.CommentGroup, anns *annotations) *ast.Field
 	m.Personal = p.sensitiveOf(anns)
 	m.File = p.fileOf(anns)
 	m.Sharded = p.shardedOf(anns)
+	if h := anns.take("hint"); h != nil {
+		m.Hint = p.annString(h)
+	}
 	if w := anns.take("was"); w != nil {
 		m.WasPos = w.Name.Pos()
 		m.Was = p.annIdent(w, 0)

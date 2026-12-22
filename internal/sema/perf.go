@@ -1,9 +1,9 @@
 package sema
 
 import (
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
 // Performance tests (*.perf.rr, RFC §27.6): when is a user path of

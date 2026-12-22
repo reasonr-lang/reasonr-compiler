@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/std"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/std"
 )
 
 // The standard catalogs (std/ui.rr, std/roles.rr) are built into the

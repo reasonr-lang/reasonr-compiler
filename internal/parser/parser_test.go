@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/golden"
-	"github.com/tycheg/reasonr-compiler/internal/rfcblocks"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/wanttest"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/golden"
+	"github.com/reasonr-lang/reasonr-compiler/internal/rfcblocks"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/wanttest"
 )
 
 func parsePath(t *testing.T, path string) (*source.FileSet, *source.File, *ast.File, []*diag.Diagnostic) {

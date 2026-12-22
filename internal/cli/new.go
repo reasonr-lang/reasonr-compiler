@@ -7,8 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/tycheg/reasonr-compiler/internal/scaffold"
-	"github.com/tycheg/reasonr-compiler/internal/uigen"
+	"github.com/reasonr-lang/reasonr-compiler/internal/scaffold"
+	"github.com/reasonr-lang/reasonr-compiler/internal/uigen"
 )
 
 // newCmd is reasonr new [--split] [--ci github|gitlab] [--name n] [--title t] [--module m] [--remote url] [--no-git] dir:

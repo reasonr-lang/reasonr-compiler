@@ -13,8 +13,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ir"
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ir"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // Graph is the model's nodes with hashes and test reachability.

@@ -3,9 +3,9 @@ package format
 import (
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
 )
 
 func (p *printer) decl(d ast.Decl) doc {
@@ -54,6 +54,10 @@ func (p *printer) decl(d ast.Decl) doc {
 		return p.app(d)
 	case *ast.ScreenDecl:
 		return p.screen(d)
+	case *ast.PatternDecl:
+		return p.pattern(d)
+	case *ast.TourDecl:
+		return p.tour(d)
 	case *ast.DefaultDecl:
 		return p.defaultDecl(d)
 	case *ast.PrimitiveDecl:
@@ -177,6 +181,9 @@ func (p *printer) member(m ast.Member) doc {
 		if m.Default != nil {
 			d = cat(d, text(" = "), p.expr(m.Default))
 		}
+		if m.Hint != nil {
+			d = cat(text("@hint("), p.lit(m.Hint), text(")"), hardline, d) // above the field (plan 0059)
+		}
 		return d
 	case *ast.IndexDecl:
 		d := cat(text("index "), p.ident(m.Name),
@@ -270,7 +277,7 @@ func (p *printer) member(m ast.Member) doc {
 	case *ast.MachineDecl:
 		// "##" at the end of a one-line machine stays on its line: the map does too.
 		inline := p.line(m.Machine) == p.line(m.Rparen) && p.docAfter(m.Rparen)
-		d := cat(text("machine("), p.ident(m.Field), text(", "), p.machineMap(m.Map, inline))
+		d := cat(text("machine("), p.ident(m.Field), text(", "), p.machineMap(m.Map, inline, p.line(m.Machine)))
 		if m.Start != nil {
 			d = cat(d, text(", start: "), p.expr(m.Start))
 		}
@@ -504,6 +511,24 @@ func (p *printer) section(word string, pos source.Pos, steps []ast.TestStep) doc
 func (p *printer) testStep(s ast.TestStep) doc {
 	switch s := s.(type) {
 	case *ast.TestCall:
+		if p.docInside(s.Pos(), s.End()) {
+			// A "##" on a line inside the step, neither its first nor its
+			// last: joined or broken anew, the step would move it to one
+			// of them and take it for its text. It stays as written.
+			for i := p.firstFrom(s.Pos()); i < len(p.comments) && p.comments[i].Pos < s.End(); i++ {
+				p.use(i)
+			}
+			return p.verbatim(s.Pos(), s.End())
+		}
+		if s.Doc != nil && len(s.Doc.List) == 1 && p.line(s.Doc.List[0].Pos) != p.line(s.Pos()) {
+			// The "##" text at the end of the step's last line is the
+			// step's: it stays at its end, wherever the step breaks.
+			if i := p.firstFrom(s.Doc.List[0].Pos); i < len(p.comments) && !p.used[i] {
+				p.use(i)
+				c := p.comments[i]
+				return cat(p.testCall(s), suffix{text: commentText(c), col: p.col(c.Pos)})
+			}
+		}
 		return p.testCall(s)
 	case *ast.TimeOffset:
 		return p.timeOffset(s)
@@ -513,6 +538,18 @@ func (p *printer) testStep(s ast.TestStep) doc {
 		return p.section("meanwhile", s.Meanwhile, s.Steps)
 	}
 	panic("format: unexpected test step")
+}
+
+// docInside reports whether a "##" stands at the end of a line between the
+// first line of [from, to) and its last.
+func (p *printer) docInside(from, to source.Pos) bool {
+	first, last := p.line(from), p.line(to)
+	for i := p.firstFrom(from); i < len(p.comments) && p.comments[i].Pos < to; i++ {
+		if l := p.line(p.comments[i].Pos); p.comments[i].Doc && l != first && l != last {
+			return true
+		}
+	}
+	return false
 }
 
 // timeOffset prints a clock shift with a sign: clock(+20s), clock(-30d) (RFC §27.5).
@@ -580,23 +617,50 @@ func (p *printer) machineValue(x ast.Expr) doc {
 	return listOf(p, true, false, "[", b.Lbrack, b.Elems, b.Rbrack, "]", p.expr)
 }
 
-func (p *printer) machineMap(m *ast.MapLit, inline bool) doc {
+func (p *printer) machineMap(m *ast.MapLit, inline bool, line int) doc {
 	if m == nil || len(m.Entries) == 0 {
 		return text("[:]")
 	}
 	if inline {
+		// The line stays one, however wide: its "##" documents it.
 		var parts concat
 		for i, e := range m.Entries {
 			if i > 0 {
 				parts = append(parts, text(", "))
 			}
-			parts = append(parts, p.expr(e.Key), text(": "), p.machineValue(e.Value))
+			v := p.machineValue(e.Value)
+			if b, ok := e.Value.(*ast.BracketExpr); ok && !p.hasComments(b.Lbrack, b.Rbrack) {
+				flat := concat{text("[")}
+				for j, x := range b.Elems {
+					if j > 0 {
+						flat = append(flat, text(", "))
+					}
+					flat = append(flat, p.expr(x))
+				}
+				v = append(flat, text("]"))
+			}
+			parts = append(parts, p.expr(e.Key), text(": "), v)
 		}
-		return cat(text("["), parts, text("]"))
+		return flatLine(cat(text("["), parts, text("]")))
 	}
-	var lines concat
+	// One state a line, the comments among them where they stand; a "##"
+	// after a bracket on a line of its own would document the machine's
+	// line if it went there.
+	var first doc
+	if i := p.firstFrom(m.Lbrack + 1); i >= len(p.comments) || !p.comments[i].Doc || p.line(m.Lbrack) == line {
+		first = p.trailing(m.Lbrack + 1)
+	}
+	// The machine's "##" before its map, at the end of its line
+	// (`machine(A,  ##` then the map): after the bracket it stays there.
+	if i := p.firstFrom(p.src.LineStart(line)); first == nil && i < len(p.comments) && !p.used[i] && p.comments[i].Doc &&
+		p.comments[i].Pos < m.Lbrack && p.line(p.comments[i].Pos) == line && p.line(m.Lbrack) != line {
+		p.use(i)
+		first = suffix{text: commentText(p.comments[i]), col: p.col(p.comments[i].Pos)}
+	}
+	l := &lines{p: p, list: true}
 	for _, e := range m.Entries {
-		lines = append(lines, hardline, p.expr(e.Key), text(": "), p.machineValue(e.Value), text(","))
+		l.add(e.Pos(), e.End(), func() doc { return cat(p.expr(e.Key), text(": "), p.machineValue(e.Value), text(",")) })
 	}
-	return cat(text("["), indent(lines), hardline, text("]"))
+	l.comments(m.Rbrack)
+	return cat(text("["), first, l.listDoc(), hardline, text("]"))
 }

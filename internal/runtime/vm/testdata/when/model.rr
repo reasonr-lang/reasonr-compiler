@@ -1,0 +1,25 @@
+# A ticket's state guards: a record that does not exist is in no state.
+role admin
+
+enum TicketStatus
+  open
+  closed
+
+aggregate Ticket
+  id string
+  status TicketStatus
+
+  machine(status, [open: [closed]])
+
+  command(admin) Open()
+    opened()
+
+  @when(open)
+  command(admin) Close()
+    closed()
+
+  event opened()
+    status = open
+
+  event closed()
+    status = closed

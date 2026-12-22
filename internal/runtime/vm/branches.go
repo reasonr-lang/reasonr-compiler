@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
 )
 
 // Branches counts the arms of a program's branches (reasonrd test
@@ -142,3 +142,15 @@ func (b *Branches) Reset() {
 
 // Total is the number of arms counted.
 func (b *Branches) Total() int { return 2 * len(b.list) }
+
+// TotalOf is the number of arms counted in the functions keep keeps (by
+// name, Order.Place): a product's own, without a module's it requires.
+func (b *Branches) TotalOf(keep func(fn string) bool) int {
+	n := 0
+	for _, br := range b.list {
+		if keep(br.f.Name) {
+			n += 2
+		}
+	}
+	return n
+}

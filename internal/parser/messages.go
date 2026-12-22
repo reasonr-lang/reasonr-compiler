@@ -1,7 +1,7 @@
 package parser
 
 import (
-	"github.com/tycheg/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
 )
 
 // What was expected, for E0012 messages.
@@ -52,6 +52,7 @@ var (
 	whatRequest    = "a request implementation header"
 	whatApp        = "an app header"
 	whatScreen     = "a screen header"
+	whatPattern    = "a pattern header"
 	whatTexts      = "a texts header"
 	whatMigration  = "a migration header"
 	whatScope      = "a scope header"

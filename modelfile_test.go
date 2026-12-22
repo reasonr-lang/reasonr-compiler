@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	reasonr "github.com/tycheg/reasonr-compiler"
+	reasonr "github.com/reasonr-lang/reasonr-compiler"
 )
 
 // TestModelFile: a model read from its model file answers like the model
@@ -96,5 +96,42 @@ func TestModelFileInParts(t *testing.T) {
 		if !strings.Contains(out.String(), " functions, IR sha256 ") {
 			t.Errorf("the build's summary: %q", out.String())
 		}
+	}
+}
+
+// TestUsageScreens: the apps' screens and places are usage units the app
+// API marks by name (plan 0057, T3); a node that is no place marks nothing.
+func TestUsageScreens(t *testing.T) {
+	m, err := reasonr.Build(filepath.Join("examples", "bank", "src"), reasonr.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ui := m.UI()
+	app := ui.Apps[0]
+	if len(app.Screens) == 0 || len(app.Places) == 0 {
+		t.Fatalf("the example's app %s has no screens or places", app.Name)
+	}
+	u := m.EnableUsage()
+	p := app.Places[0]
+	m.UsedScreen(app.Name, app.Screens[0])
+	m.UsedPlace(app.Name, p.Screen, p.Node)
+	m.UsedPlace(app.Name, p.Screen, -1)
+	bits := u.Take()
+	used := map[string]bool{}
+	kinds := map[string]int{}
+	for i, x := range u.Units() {
+		if x.Kind == "screen" || x.Kind == "place" {
+			kinds[x.Kind]++
+			if bits[i/8]&(1<<(i%8)) != 0 {
+				used[x.Kind+" "+x.Name] = true
+			}
+		}
+	}
+	want := map[string]bool{"screen " + app.Name + "." + app.Screens[0]: true, "place " + p.Name: true}
+	if len(used) != 2 || !used["screen "+app.Name+"."+app.Screens[0]] || !used["place "+p.Name] {
+		t.Errorf("used %v, want %v", used, want)
+	}
+	if kinds["screen"] < len(app.Screens) || kinds["place"] < len(app.Places) {
+		t.Errorf("units %v: fewer than the app's screens and places", kinds)
 	}
 }

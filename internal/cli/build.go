@@ -15,13 +15,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/codegen"
-	"github.com/tycheg/reasonr-compiler/internal/ir"
-	"github.com/tycheg/reasonr-compiler/internal/lower"
-	"github.com/tycheg/reasonr-compiler/internal/pipeline"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
-	"github.com/tycheg/reasonr-compiler/internal/schemagen"
-	"github.com/tycheg/reasonr-compiler/internal/uigen"
+	"github.com/reasonr-lang/reasonr-compiler/internal/codegen"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ir"
+	"github.com/reasonr-lang/reasonr-compiler/internal/lower"
+	"github.com/reasonr-lang/reasonr-compiler/internal/pipeline"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/schemagen"
+	"github.com/reasonr-lang/reasonr-compiler/internal/uigen"
 )
 
 // buildCmd is reasonr build [--extension t] [--dump-ir] [--dump-schema] [--dump-bytecode] [-o file [--test]] [path].

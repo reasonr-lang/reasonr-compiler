@@ -6,12 +6,12 @@ import (
 	"io"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/format"
-	"github.com/tycheg/reasonr-compiler/internal/parser"
-	"github.com/tycheg/reasonr-compiler/internal/pipeline"
-	"github.com/tycheg/reasonr-compiler/internal/sema"
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/format"
+	"github.com/reasonr-lang/reasonr-compiler/internal/parser"
+	"github.com/reasonr-lang/reasonr-compiler/internal/pipeline"
+	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 // uiCmd is reasonr ui eject <App> [path]: the layout the automatic UI of

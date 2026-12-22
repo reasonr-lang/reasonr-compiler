@@ -3,10 +3,10 @@ package sema
 import (
 	"sort"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/token"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
 // Aggregate searches (plan 0047): [Type.event] and [Type.events] read the

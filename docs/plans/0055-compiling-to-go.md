@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 9 (the former item 26; the RFC's former stage 10). A model compiled to Go and linked into the engine, for the models whose commands are bound by the interpreter rather than the store. The criterion: units of work equal to the interpreter's on every test |
-| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed. G0 done 2026-12-20 (the interpreter's own time is 2 % of a command's CPU on a store, §7); the author's decision of 2026-12-20 (§6a): build it for the distribution. G1–G3 done 2026-12-20 (§8), nothing released; left of G3: the pilot's staging under load |
+| **Status** | Approved by the author on 2026-12-19, the decisions of §6 as proposed. G0 done 2026-12-20 (the interpreter's own time is 2 % of a command's CPU on a store, §7); the author's decision of 2026-12-20 (§6a): build it for the distribution. G1–G3 released in 0.7.11 (2026-12-21); the pilot's staging under load is plan 0057's (T6) |
 | **Repositories** | `reasonr-compiler` (the Go backend, the differential runner), `reasonr-engine` (loading a compiled program as a plugin), `reasonr-build` (linking it), the other engine kind (its processor runs the same interface), the pilot |
 
 ---

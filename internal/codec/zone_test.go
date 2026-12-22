@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // stringReader gives one string value.

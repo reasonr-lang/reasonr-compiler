@@ -6,12 +6,12 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/sema"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/token"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
 // Queries checks queries and picks indexes for searches (plan, §12.2). The
@@ -480,24 +480,35 @@ func matchIndex(pass *Pass, d *types.Decl, s *ast.SearchExpr, conds []cond) *typ
 	bestScore := -1
 	for _, ix := range d.Indexes {
 		keys := keysOf(ix.Node)
-		j, covered := 0, 0
+		j, covered, need := 0, 0, 0
 		for j < len(keys) && (eq[keys[j].path] || opt[keys[j].path] && rng != keys[j].path) {
 			if eq[keys[j].path] {
 				covered++
+				need = j + 1
 			}
 			j++
 		}
 		if covered != len(eq) {
 			continue // not all equalities are in the prefix
 		}
-		pos := j
-		if rng != "" && (pos >= len(keys) || keys[pos].path != rng) {
+		// The optional keys after the equalities are in the prefix when
+		// given; when not, the range or the sorting may begin at one of
+		// them: index byTeamName(team, name) serves .where(team == t?)
+		// .sort(team, name) either way.
+		pos := -1
+		for p := j; p >= need && pos < 0; p-- {
+			if rng != "" && (p >= len(keys) || keys[p].path != rng) {
+				continue
+			}
+			if len(sortKeys) > 0 && !sortMatches(keys[min(p, len(keys)):], sortKeys) {
+				continue
+			}
+			pos = p
+		}
+		if pos < 0 {
 			continue
 		}
-		if len(sortKeys) > 0 && !sortMatches(keys[min(pos, len(keys)):], sortKeys) {
-			continue
-		}
-		score := 2*covered + (j - covered)
+		score := 2*covered + (pos - covered)
 		if rng != "" {
 			score += 2
 		}

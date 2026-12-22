@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
 )
 
 // expandMachines lowers the state machines of the program's aggregates,
@@ -25,7 +25,11 @@ import (
 //     its returns: it checks the transition from _fLast to f (wrongTransition),
 //     cancels the timers of the state left, runs the on leave actions,
 //     schedules the timers of the state entered and runs the on enter actions;
-//   - @when(…) becomes a check at the start of the command (wrongState);
+//   - @when(…) becomes a check at the start of the command (wrongState); a
+//     record that does not exist is in no state: notFound (the author,
+//     2026-12-23), not its first state, so a guarded command never makes
+//     a record (a command the type's own commands only call is the
+//     caller's to check);
 //   - a timeout with go: is a private command raising the event fTimedOut,
 //     one with every: a private command that runs its action and schedules
 //     itself again.
@@ -278,7 +282,7 @@ func (p *Program) expandEntity(e *ast.EntityDecl, enums map[string]*ast.EnumDecl
 		var guard []ast.Stmt
 		if c.When != nil {
 			whenN++
-			guard = gen.guardStmts(c, whenN)
+			guard = gen.guardStmts(c, whenN, e.Owner == nil && !nested[c.Name.Name])
 		}
 		if nested[c.Name.Name] {
 			// Only the type's own commands call it: the caller's end checks
@@ -560,6 +564,9 @@ func (g *genText) text(machines []*machine, fields map[string]*ast.FieldDecl) (s
 	if guarded && !declared["wrongState"] {
 		g.line("  error wrongState(machine string, current string)")
 	}
+	if guarded && g.e.Owner == nil && !declared["notFound"] {
+		g.line("  error notFound")
+	}
 	if !declared["wrongTransition"] {
 		g.line("  error wrongTransition(machine string, from string, next string)")
 	}
@@ -713,7 +720,9 @@ func (g *genText) action(mc *machine, t *ast.TimeoutDecl, i int) string {
 
 // guardStmts are the statements of a @when guard at the start of a command:
 // if !_whenK(…) → _wrongK(); return.
-func (g *genText) guardStmts(c *ast.CommandDecl, k int) []ast.Stmt {
+// guardStmts is the check of c's @when at its start; exists: a record
+// that does not exist is notFound.
+func (g *genText) guardStmts(c *ast.CommandDecl, k int, exists bool) []ast.Stmt {
 	type cond struct {
 		mc     *machine
 		states []string
@@ -793,11 +802,18 @@ func (g *genText) guardStmts(c *ast.CommandDecl, k int) []ast.Stmt {
 		args = append(args, fmt.Sprintf("v%d: %s", i, cd.mc.field))
 		tests = append(tests, fmt.Sprintf("v%d in [%s]", i, cd.mc.qs(cd.states)))
 	}
+	if exists {
+		params = append([]string{"known bool"}, params...)
+		tests = append([]string{"known"}, tests...)
+	}
 	rule := fmt.Sprintf("_when%d", k)
 	wrong := fmt.Sprintf("_wrong%d", k)
 	var w strings.Builder
 	fmt.Fprintf(&w, "  rule %s(%s) bool\n    return %s\n", rule, strings.Join(params, ", "), strings.Join(tests, " && "))
 	fmt.Fprintf(&w, "  command %s()\n", wrong)
+	if exists {
+		fmt.Fprintf(&w, "    if ![id]\n      notFound()\n      return\n")
+	}
 	for i, cd := range conds {
 		fmt.Fprintf(&w, "    if %s !in [%s]\n      wrongState(machine: %q, current: string(%s))\n", cd.mc.field, cd.mc.qs(cd.states), cd.mc.field, cd.mc.field)
 		_ = i
@@ -812,9 +828,17 @@ func (g *genText) guardStmts(c *ast.CommandDecl, k int) []ast.Stmt {
 		}
 		return &ast.CallExpr{Fun: &ast.Ident{NamePos: at, Name: name}, Args: l}
 	}
+	when := call(rule, args)
+	if exists {
+		// known: [id] != none, a value: the branch on it is the generated
+		// rule's, the language's to test, not the model's (vm.Branches).
+		known := &ast.IsNoneExpr{X: &ast.BracketExpr{Lbrack: at, Rbrack: at, Elems: []ast.Expr{&ast.Ident{NamePos: at, Name: "id"}}}, Is: at, Not: true, EndPos: at}
+		when.Args.Args = append([]*ast.Arg{{Name: &ast.Ident{NamePos: at, Name: "known"}, Colon: at, Value: known}}, when.Args.Args...)
+	}
+	check := &ast.UnaryExpr{OpPos: at, Op: token.NOT, X: when}
 	return []ast.Stmt{&ast.IfStmt{
 		If:   at,
-		Cond: &ast.UnaryExpr{OpPos: at, Op: token.NOT, X: call(rule, args)},
+		Cond: check,
 		Body: &ast.Block{Start: at, EndPos: at, List: []ast.Stmt{
 			&ast.ExprStmt{X: call(wrong, nil)},
 			&ast.ReturnStmt{Return: at},

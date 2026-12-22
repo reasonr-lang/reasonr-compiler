@@ -20,7 +20,7 @@ package module
 import (
 	"bytes"
 	"fmt"
-	"github.com/tycheg/reasonr-compiler/internal/apicontract"
+	"github.com/reasonr-lang/reasonr-compiler/internal/apicontract"
 	"io/fs"
 	"os"
 	"path"
@@ -31,12 +31,12 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/parser"
-	"github.com/tycheg/reasonr-compiler/internal/project"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/std"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/parser"
+	"github.com/reasonr-lang/reasonr-compiler/internal/project"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/std"
 )
 
 // ExtensionsDir is the extensions directory inside a module.
@@ -173,12 +173,29 @@ func LoadDeps(fset *source.FileSet, fsys fs.FS, dir string, deps []Dep, cache *C
 	if m.API, err = apicontract.Load(fsys); err != nil {
 		return nil, nil, err
 	}
+	// A bounded context is one module's (RFC §23): the project does not
+	// add to a module's model, nor does a module to another's.
+	owner := map[string]string{}
+	for _, f := range m.Base {
+		if f.Context != "" {
+			owner[f.Context] = ""
+		}
+	}
 	for _, dep := range deps {
 		files, err := m.loadParts(os.DirFS(dep.Src), dep.Src, ".", &bag)
 		if err != nil {
 			return nil, nil, fmt.Errorf("module %s: %w", dep.Path, err)
 		}
 		for _, f := range files {
+			if f.Context != "" {
+				if o, ok := owner[f.Context]; ok && o != dep.Path {
+					if o == "" {
+						return nil, nil, fmt.Errorf("contexts/%s is module %s's bounded context: a project does not add to a module's model — translate it in a context of its own with an ACL, and add rules and reactions with an extension (RFC §23)", f.Context, dep.Path)
+					}
+					return nil, nil, fmt.Errorf("bounded context %s is in two modules, %s and %s: a context's name is one in a project (RFC §23)", f.Context, o, dep.Path)
+				}
+				owner[f.Context] = dep.Path
+			}
 			if !f.Test {
 				f.Dep = dep.Path
 				m.Base = append(m.Base, f)

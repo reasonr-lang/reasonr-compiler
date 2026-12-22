@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // TypeScript prints the interfaces of primitive implementations for the web
@@ -109,7 +109,7 @@ func tsHeader(name, body string) string {
 	}
 	var imports []string
 	if len(used) > 0 {
-		imports = append(imports, "import type { "+strings.Join(used, ", ")+" } from \"@tycheg/reasonr-runtime\";")
+		imports = append(imports, "import type { "+strings.Join(used, ", ")+" } from \"@reasonr/runtime\";")
 	}
 	seen := map[string]bool{}
 	var ctxs []string

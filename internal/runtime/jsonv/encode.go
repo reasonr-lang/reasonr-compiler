@@ -35,9 +35,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/record"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/record"
 )
 
 // maxDepth is the deepest value nesting.

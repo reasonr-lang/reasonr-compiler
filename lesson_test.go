@@ -1,14 +1,16 @@
 package reasonr_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	reasonr "github.com/tycheg/reasonr-compiler"
+	reasonr "github.com/reasonr-lang/reasonr-compiler"
 )
 
 // stepper records the place of each step a test runs (reasonr.StepOf).
@@ -198,5 +200,42 @@ test "A driver takes the ride offered"
 	}
 	if again := m.Questions(); len(again) != len(qs) || again[0].Text != qs[0].Text || again[0].Answer != qs[0].Answer {
 		t.Error("the same model gives other questions")
+	}
+}
+
+// TestWords: a test's steps in words are what reasonr scenarios says of
+// them, by line (plan 0057, T4).
+func TestWords(t *testing.T) {
+	dir := filepath.Join("examples", "taxi", "src")
+	var out, errOut bytes.Buffer
+	if code := reasonr.Command([]string{"scenarios", "--format", "json", dir}, &out, &errOut); code != 0 {
+		t.Fatalf("scenarios: %d %s", code, errOut.String())
+	}
+	var scs []struct {
+		Name  string
+		Steps []struct {
+			Said, Text string
+			Line       int
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &scs); err != nil || len(scs) == 0 {
+		t.Fatalf("scenarios: %v %s", err, out.String())
+	}
+	m, err := reasonr.Build(dir, reasonr.Options{Test: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sc := scs[0]
+	words := m.Words(sc.Name)
+	if len(words) == 0 {
+		t.Fatalf("no words for %q", sc.Name)
+	}
+	for _, st := range sc.Steps {
+		if got := words[st.Line]; !strings.HasSuffix(got, st.Text) || !strings.HasPrefix(got, "Given") && !strings.HasPrefix(got, "When") && !strings.HasPrefix(got, "Then") && !strings.HasPrefix(got, "And") {
+			t.Errorf("line %d: %q, the scenario says %q %q", st.Line, got, st.Said, st.Text)
+		}
+	}
+	if m.Words("no such test") != nil {
+		t.Error("words for a test that is not there")
 	}
 }

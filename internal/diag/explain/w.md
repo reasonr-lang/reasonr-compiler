@@ -808,3 +808,77 @@ aggregate Ride
   @recent
   index byCity(city)
 ```
+
+## W1305
+
+A pattern or a page template the model declares and no screen uses: a leftover of a screen rewritten, or one written before its screens. Use it, or remove it.
+
+```rr
+role admin
+
+aggregate Rider
+  id uuid
+  name string
+
+  index byName(name)
+
+  @mcp("Riders by name")
+  query(admin) Find(text string, pageReq PageRequest) page<RiderRow>
+    return [Rider]
+      .where(name == text)
+      .page(pageReq)
+      .select(RiderRow(riderId: id, name: name))
+
+value RiderRow
+  riderId Rider.Id
+  name string
+
+pattern Riders(rows query)
+  Table(rows)
+    Columns
+      name
+
+@title("Office") @language(en)
+app(admin) Office
+  Menu
+    RiderList
+
+screen RiderList
+  Table(Rider.Find)
+    Columns
+      name
+```
+
+```rr
+role admin
+
+aggregate Rider
+  id uuid
+  name string
+
+  index byName(name)
+
+  @mcp("Riders by name")
+  query(admin) Find(text string, pageReq PageRequest) page<RiderRow>
+    return [Rider]
+      .where(name == text)
+      .page(pageReq)
+      .select(RiderRow(riderId: id, name: name))
+
+value RiderRow
+  riderId Rider.Id
+  name string
+
+pattern Riders(rows query)
+  Table(rows)
+    Columns
+      name
+
+@title("Office") @language(en)
+app(admin) Office
+  Menu
+    RiderList
+
+screen RiderList
+  Riders(Rider.Find)
+```

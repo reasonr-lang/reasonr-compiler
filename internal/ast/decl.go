@@ -1,6 +1,6 @@
 package ast
 
-import "github.com/tycheg/reasonr-compiler/internal/source"
+import "github.com/reasonr-lang/reasonr-compiler/internal/source"
 
 // RoleDecl — role admin.
 type RoleDecl struct {

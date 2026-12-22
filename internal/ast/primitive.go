@@ -1,6 +1,6 @@
 package ast
 
-import "github.com/tycheg/reasonr-compiler/internal/source"
+import "github.com/reasonr-lang/reasonr-compiler/internal/source"
 
 // PrimitiveDecl declares a UI primitive (RFC §22.7): what it binds to, its
 // parameters, parts and events.

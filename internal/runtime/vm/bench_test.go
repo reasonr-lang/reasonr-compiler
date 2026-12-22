@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // Benchmarks and the allocation check (plan, stage 7): typical commands and

@@ -7,14 +7,15 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
 )
 
 // Usage records which parts of the program ran (plan 0051, G6): a bit per
 // unit — a command, a query, a reaction, a rule, an event's apply, an
 // event emitted, an error raised, each arm of a branch — set the first time
-// it runs: after that one load and one branch, no lock, no allocation. The
+// it runs, and each enumeration value a unit writes (plan 0057, T3): after
+// that one load and one branch, no lock, no allocation. The
 // engine flushes the bits and reports the units that never ran in an
 // environment's window: what production does not use.
 type Usage struct {
@@ -23,11 +24,16 @@ type Usage struct {
 	funcs []int32         // a function's unit by its number; -1 — none
 	// events and errors: their unit by type, then method; -1 — none.
 	methods [][]int32
+	// values: an enumeration value's unit by its type, then its ordinal.
+	values  [][]int32
 	arms    *Branches
 	armUnit []int32 // a branch's first arm's unit by its number; its other arm is next
 	// armAt is, by function number, the unit of the first arm of the
 	// branch at each address; -1 — no branch there.
 	armAt [][]int32
+	// named are the units the engine marks by name (plan 0057, T3): the
+	// screens opened and the places used through the app API.
+	named map[string]int32
 }
 
 // UsageUnit is a unit of the program by a name that outlives a release:
@@ -36,18 +42,19 @@ type Usage struct {
 // starts its arms afresh.
 type UsageUnit struct {
 	Name string `json:"name"`
-	Kind string `json:"kind"` // command, query, on, acl, rule, apply, event, error, arm
+	Kind string `json:"kind"` // command, query, on, acl, rule, apply, event, error, arm, value, screen, place
 	File string `json:"file,omitempty"`
 	Line int    `json:"line,omitempty"`
 }
 
 // EnableUsage starts recording the usage bits and returns them; a second
-// call returns the same.
-func (m *Machine) EnableUsage() *Usage {
+// call returns the same. The extra units are marked by name (Used): the
+// screens and places of the model's apps.
+func (m *Machine) EnableUsage(extra ...UsageUnit) *Usage {
 	if u := m.usage.Load(); u != nil {
 		return u
 	}
-	u := &Usage{funcs: make([]int32, len(m.prog.Funcs))}
+	u := &Usage{funcs: make([]int32, len(m.prog.Funcs)), named: map[string]int32{}}
 	add := func(name, kind, file string, line int) int32 {
 		u.names = append(u.names, UsageUnit{Name: name, Kind: kind, File: file, Line: line})
 		return int32(len(u.names) - 1)
@@ -87,6 +94,19 @@ func (m *Machine) EnableUsage() *Usage {
 			u.methods[t.Ref] = row
 		}
 	}
+	// The enumerations' values, written in an entity's state or an event.
+	u.values = make([][]int32, len(m.schema.Types)+1)
+	for ti := range m.schema.Types {
+		t := &m.schema.Types[ti]
+		if t.Kind != model.TypeEnum || t.Module != "" || strings.HasPrefix(t.Name, "_") || int(t.Ref) >= len(u.values) {
+			continue
+		}
+		row := make([]int32, len(t.Enum))
+		for j, v := range t.Enum {
+			row[j] = add(t.Name+"."+v, "value", "", 0)
+		}
+		u.values[t.Ref] = row
+	}
 	// The arms of the branches, by the counts' table of the coverage.
 	b := m.newBranches()
 	u.arms = b
@@ -113,6 +133,11 @@ func (m *Machine) EnableUsage() *Usage {
 			}
 		}
 		u.armAt[i] = row
+	}
+	for _, x := range extra {
+		if _, dup := u.named[x.Name]; !dup {
+			u.named[x.Name] = add(x.Name, x.Kind, x.File, x.Line)
+		}
 	}
 	u.bits = make([]atomic.Uint32, len(u.names))
 	if !m.usage.CompareAndSwap(nil, u) {
@@ -152,6 +177,26 @@ func (u *Usage) ranMethod(t model.TypeRef, mr model.MethodRef) {
 	}
 }
 
+// Used marks a unit given by name to EnableUsage: a screen opened, a place
+// used; another name is ignored.
+func (u *Usage) Used(name string) {
+	if i, ok := u.named[name]; ok {
+		u.set(i)
+	}
+}
+
+// wrote marks the enumeration values among a record's fields: a unit wrote
+// them into an entity's state or an event.
+func (u *Usage) wrote(a *model.Arena, rec model.Value) {
+	for _, v := range a.Elems(rec) {
+		if v.Kind == model.KindEnum && int(v.Type) < len(u.values) {
+			if row := u.values[v.Type]; v.Lo < uint64(len(row)) {
+				u.set(row[v.Lo])
+			}
+		}
+	}
+}
+
 // ranArm marks the arm a branch took: at is the function's armAt row.
 func (u *Usage) ranArm(at []int32, pc int, jumped bool) {
 	if pc >= len(at) || at[pc] < 0 {
@@ -181,3 +226,6 @@ func (u *Usage) Take() []byte {
 	}
 	return out
 }
+
+// Usage returns the usage bits being recorded; nil — not recorded.
+func (m *Machine) Usage() *Usage { return m.usage.Load() }

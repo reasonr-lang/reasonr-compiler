@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
 )
 
 // entityTemplate is an entity of about 50 lines; N is replaced with a number.

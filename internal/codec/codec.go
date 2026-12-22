@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/dec"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/record"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/record"
 )
 
 // Writer receives a value in walk order. A record, a page and a page
@@ -840,74 +840,6 @@ func (d *decoder) pageRequest(depth int) (model.Value, error) {
 		d.a.Push(vals[2])
 	}
 	return d.a.End(model.KindPageRequest, 0, m), nil
-}
-
-// TypeDesc describes a type of the model for schema formats (Protobuf,
-// Avro): its name, kind and fields with their numbers.
-type TypeDesc struct {
-	Name   string
-	Kind   string // record, enum
-	Fields []FieldDesc
-	Values []string // enum values in number order from 1
-}
-
-// FieldDesc is a field of a described type.
-type FieldDesc struct {
-	Name     string
-	Num      int
-	Type     string // the type as the language writes it: int, text, list<Ordering.Stop>
-	Optional bool
-}
-
-// Describe describes the record and enum types refs (all of them when refs
-// is empty).
-func Describe(s *model.Schema, refs []model.TypeRef) []TypeDesc {
-	var out []TypeDesc
-	add := func(ti *model.TypeInfo) {
-		switch {
-		case len(ti.Enum) > 0:
-			out = append(out, TypeDesc{Name: ti.Name, Kind: "enum", Values: append([]string(nil), ti.Enum...)})
-		case len(ti.Fields) > 0:
-			d := TypeDesc{Name: ti.Name, Kind: "record"}
-			for i, f := range ti.Fields {
-				d.Fields = append(d.Fields, FieldDesc{Name: f.Name, Num: i + 1, Type: typeName(s, &f.Type), Optional: f.Type.Optional})
-			}
-			out = append(out, d)
-		}
-	}
-	if len(refs) == 0 {
-		for i := range s.Types {
-			add(&s.Types[i])
-		}
-		return out
-	}
-	for _, r := range refs {
-		if ti := s.Type(r); ti != nil {
-			add(ti)
-		}
-	}
-	return out
-}
-
-func typeName(s *model.Schema, t *model.Type) string {
-	switch t.Kind {
-	case model.KindList, model.KindSet:
-		if t.Elem != nil {
-			return t.Kind.String() + "<" + typeName(s, t.Elem) + ">"
-		}
-	case model.KindMap:
-		if t.Key != nil && t.Elem != nil {
-			return "map<" + typeName(s, t.Key) + ", " + typeName(s, t.Elem) + ">"
-		}
-	case model.KindRecord, model.KindEnum, model.KindID:
-		if ti := s.Type(t.Ref); ti != nil {
-			if t.Kind == model.KindID {
-				return ti.Name + ".Id"
-			}
-			return ti.Name
-		}
-	}
-	return t.Kind.String()
 }
 
 // pageTotals is the type of a page's totals (plan 0026): a count by the

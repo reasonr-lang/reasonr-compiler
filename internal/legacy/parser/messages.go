@@ -1,7 +1,7 @@
 package parser
 
 import (
-	"github.com/tycheg/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
 )
 
 // What was expected, for E0012 messages.

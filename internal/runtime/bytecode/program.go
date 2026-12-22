@@ -18,8 +18,8 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/record"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/record"
 )
 
 // FormatVersion is the serialization format version.

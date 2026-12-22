@@ -11,9 +11,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	reasonr "github.com/tycheg/reasonr-compiler"
-	"github.com/tycheg/reasonr-compiler/internal/agentdocs"
-	"github.com/tycheg/reasonr-compiler/internal/rfcblocks"
+	reasonr "github.com/reasonr-lang/reasonr-compiler"
+	"github.com/reasonr-lang/reasonr-compiler/internal/agentdocs"
+	"github.com/reasonr-lang/reasonr-compiler/internal/rfcblocks"
 )
 
 // The commands that need the public package (reasonr build -o) are tested

@@ -298,7 +298,18 @@ func walkChildren(v Visitor, node Node) {
 		if n.Title != nil && n.Title.Pos() > n.Screen {
 			walkLit(v, n.Title)
 		}
+		if n.Template != nil {
+			Walk(v, n.Template)
+		}
 		walkNodes(v, n.Nodes)
+	case *PatternDecl:
+		walkDoc(v, n.Doc)
+		walkIdent(v, n.Name)
+		walkParams(v, n.Params)
+		walkNodes(v, n.Nodes)
+	case *SlotNode:
+		walkIdent(v, n.Name)
+		walkNodes(v, n.Children)
 	case *DefaultDecl:
 		walkDoc(v, n.Doc)
 		walkType(v, n.Type)
@@ -517,7 +528,38 @@ func walkChildren(v Visitor, node Node) {
 		for _, id := range n.Names {
 			walkIdent(v, id)
 		}
+	case *TourDecl:
+		walkDoc(v, n.Doc)
+		if n.Title != nil {
+			walkLit(v, n.Title)
+		}
+		if n.Demo != nil {
+			walkLit(v, n.Demo)
+		}
+		// In the source's order: tour Name(roles) in App.
+		walkIdent(v, n.Name)
+		if n.Access != nil {
+			for _, id := range n.Access.Names {
+				walkIdent(v, id)
+			}
+		}
+		walkIdent(v, n.App)
+		walkIdent(v, n.Feature)
+		for _, s := range n.Steps {
+			Walk(v, s)
+		}
+	case *TourStep:
+		walkIdent(v, n.Screen)
+		walkExpr(v, n.At)
+		for _, l := range []*BasicLit{n.Label, n.Text, n.Then} {
+			if l != nil {
+				walkLit(v, l)
+			}
+		}
 	case *PrimNode:
+		if n.Hint != nil {
+			walkLit(v, n.Hint)
+		}
 		walkIdent(v, n.Name)
 		var parts []Node
 		if n.Binding != nil {
@@ -532,6 +574,9 @@ func walkChildren(v Visitor, node Node) {
 		walkIdent(v, n.Method)
 		walkArgs(v, n.Args)
 	case *FieldNode:
+		if n.Hint != nil {
+			walkLit(v, n.Hint)
+		}
 		walkIdent(v, n.Name)
 		walkIdent(v, n.Prim)
 		walkArgs(v, n.PrimArgs)

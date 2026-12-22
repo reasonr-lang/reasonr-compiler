@@ -10,17 +10,17 @@ import (
 	"io"
 	time "time"
 
-	"github.com/tycheg/reasonr-compiler/internal/dap"
-	model "github.com/tycheg/reasonr-compiler/internal/model"
-	agg "github.com/tycheg/reasonr-compiler/internal/runtime/agg"
-	bytecode "github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
-	dec "github.com/tycheg/reasonr-compiler/internal/runtime/dec"
-	jsonv "github.com/tycheg/reasonr-compiler/internal/runtime/jsonv"
-	record "github.com/tycheg/reasonr-compiler/internal/runtime/record"
-	vm "github.com/tycheg/reasonr-compiler/internal/runtime/vm"
+	"github.com/reasonr-lang/reasonr-compiler/internal/dap"
+	model "github.com/reasonr-lang/reasonr-compiler/internal/model"
+	agg "github.com/reasonr-lang/reasonr-compiler/internal/runtime/agg"
+	bytecode "github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
+	dec "github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec"
+	jsonv "github.com/reasonr-lang/reasonr-compiler/internal/runtime/jsonv"
+	record "github.com/reasonr-lang/reasonr-compiler/internal/runtime/record"
+	vm "github.com/reasonr-lang/reasonr-compiler/internal/runtime/vm"
 )
 
-// From github.com/tycheg/reasonr-compiler/reasonr.
+// From github.com/reasonr-lang/reasonr-compiler/reasonr.
 
 // API is the external API contract of a model (RFC §31.3.1): published
 // methods, deprecations and snapshots of supported versions. Outside test
@@ -282,6 +282,12 @@ type UIPrimValue = model.UIPrimValue
 
 // UIScreen is a screen.
 type UIScreen = model.UIScreen
+
+// UITour is a tour of an app (plan 0059); UITourStep is one of its steps.
+type (
+	UITour     = model.UITour
+	UITourStep = model.UITourStep
+)
 
 // UnitOfWork is the effects of a unit of work (RFC §30.3).
 type UnitOfWork = model.UnitOfWork
@@ -558,7 +564,7 @@ func Timestamp(t time.Time) Value { return model.Timestamp(t) }
 // UUID returns a uuid value.
 func UUID(u [16]byte) Value { return model.UUID(u) }
 
-// From github.com/tycheg/reasonr-compiler/internal/runtime/dec.
+// From github.com/reasonr-lang/reasonr-compiler/internal/runtime/dec.
 
 // Dec is a decimal number. The zero value is 0.
 type Dec = dec.Dec
@@ -566,7 +572,7 @@ type Dec = dec.Dec
 // DecFromInt returns an integer number; it never overflows.
 func DecFromInt(x int64) Dec { return dec.FromInt(x) }
 
-// From github.com/tycheg/reasonr-compiler/internal/runtime/vm.
+// From github.com/reasonr-lang/reasonr-compiler/internal/runtime/vm.
 
 // Driver is the engine a test runs on (RFC §27.3): memory calls the engine
 // directly, http goes through the API. Step values lie in its arena and are
@@ -684,13 +690,13 @@ var ErrNotFound = vm.ErrNotFound
 
 var ErrOverflow = vm.ErrOverflow
 
-// From github.com/tycheg/reasonr-compiler/internal/runtime/bytecode.
+// From github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode.
 
 // IDField is the id "field" of an entity or projection record in search
 // paths, upsert and matches.
 const IDField = bytecode.IDField
 
-// From github.com/tycheg/reasonr-compiler/internal/runtime/jsonv.
+// From github.com/reasonr-lang/reasonr-compiler/internal/runtime/jsonv.
 
 // JSONCodec encodes and decodes the values of a schema. It is safe for
 // concurrent use.
@@ -708,7 +714,7 @@ func AppendJSONString(dst []byte, s string) []byte { return jsonv.AppendString(d
 // NewJSONCodec returns a codec of schema s.
 func NewJSONCodec(s *Schema) *JSONCodec { return jsonv.New(s) }
 
-// From github.com/tycheg/reasonr-compiler/internal/runtime/record.
+// From github.com/reasonr-lang/reasonr-compiler/internal/runtime/record.
 
 // RecordCodec encodes and decodes values per a schema. It is safe for concurrent
 // use: between calls it keeps only the cache of default records.

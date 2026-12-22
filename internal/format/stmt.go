@@ -1,8 +1,8 @@
 package format
 
 import (
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 // stmts prints an indented body under a heading.

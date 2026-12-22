@@ -307,3 +307,24 @@ File
                 Node: Path Toolbar
                 N: BasicLit INT 2
               Value: BasicLit STRING "Tools"
+    - AppDecl
+        Doc: "The riders' app"
+        Access: AccessList
+          Names:
+            - Rider
+        Name: Rider
+        Title: BasicLit STRING "Riders"
+        Items:
+          - PrimNode
+              Name: Home
+    - TourDecl
+        Access: AccessList
+          Names:
+            - admin
+        Name: FirstLook
+        App: Desk
+        First: true
+        Steps:
+          - TourStep
+              Screen: Board
+              Text: BasicLit STRING "The board shows every ride"

@@ -3,8 +3,8 @@ package ast
 import (
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
 )
 
 // BasicLit is a literal: a number, a duration, a string without

@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	legacy "github.com/tycheg/reasonr-compiler/internal/legacy/parser"
-	"github.com/tycheg/reasonr-compiler/internal/parser"
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	legacy "github.com/reasonr-lang/reasonr-compiler/internal/legacy/parser"
+	"github.com/reasonr-lang/reasonr-compiler/internal/parser"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 // Migrate rewrites a file from the syntax of v0.2 to the current one (plan

@@ -12,7 +12,7 @@ on:
 
 jobs:
   model:
-    uses: tycheg/reasonr-deploy/.github/workflows/model.yml@[[.Version]]
+    uses: reasonr-lang/reasonr-deploy/.github/workflows/model.yml@[[.Version]]
     with:
       deploy-ref: [[.Version]]
       go: "[[.Go]]"

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // TestBranches: the arms the commands took are marked; the others are
@@ -14,6 +14,9 @@ func TestBranches(t *testing.T) {
 	cov := f.m.CoverBranches()
 	if cov.Total() == 0 {
 		t.Fatal("no branches counted")
+	}
+	if all, none := cov.TotalOf(func(string) bool { return true }), cov.TotalOf(func(string) bool { return false }); all != cov.Total() || none != 0 {
+		t.Fatalf("TotalOf: %d of %d, %d", all, cov.Total(), none)
 	}
 	admin := role("admin")
 	if _, err := f.exec("Order", f.id("Order", 1), "Place", admin, model.Int(10), model.Bool(false)); err != nil {

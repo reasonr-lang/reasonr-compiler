@@ -1,3 +1,3 @@
-module github.com/tycheg/reasonr-compiler
+module github.com/reasonr-lang/reasonr-compiler
 
 go 1.27.4

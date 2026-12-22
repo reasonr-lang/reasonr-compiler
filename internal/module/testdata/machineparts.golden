@@ -7,6 +7,7 @@
     Command Open
     Event opened
     Error wrongState
+    Error notFound
     Error wrongTransition
     Field _statusLast
     Field _statusT0

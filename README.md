@@ -1,10 +1,12 @@
 # ReasonR compiler
 
+[![CI](https://github.com/reasonr-lang/reasonr-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/reasonr-lang/reasonr-compiler/actions/workflows/ci.yml) [![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Freasonr-lang%2Freasonr-site%2Fstatus%2Freasonr-compiler%2Fcoverage.json)](https://reasonr.dev/status/) [![tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Freasonr-lang%2Freasonr-site%2Fstatus%2Freasonr-compiler%2Ftests.json)](https://reasonr.dev/status/) [![release](https://img.shields.io/github/v/tag/reasonr-lang/reasonr-compiler?filter=v*&label=release)](https://github.com/reasonr-lang/reasonr-compiler/tags) [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE) [![Go reference](https://pkg.go.dev/badge/github.com/reasonr-lang/reasonr-compiler.svg)](https://pkg.go.dev/github.com/reasonr-lang/reasonr-compiler)
+
 ReasonR is a language for business logic in the spirit of DDD, CQRS and Event Sourcing: product engineers write the model together with AI agents, and the engine takes care of storage, the API and the UI.
 
 This repository is the language: the specification, the `reasonr` compiler and its tools, the language server and the VS Code extension, the bytecode interpreter, the standard UI catalog declarations and the example models.
 
-- The language specification — [RFC-0001](https://github.com/tycheg/reasonr-docs/blob/main/06-specification/rfc/README.md).
+- The language specification — [RFC-0001](https://reasonr.dev/docs/specification/rfc/).
 - The roadmap — [docs/roadmap.md](docs/roadmap.md); active plans — [docs/plans](docs/plans).
 - Example models — [examples/](examples/): taxi (with the `acme` extension) and a bank transfer.
 - Rules for AI agents working on a model, the JSON formats of diagnostics and test reports — [AGENTS.md](AGENTS.md).
@@ -13,20 +15,20 @@ The other parts of ReasonR:
 
 | Repository | What it is |
 |---|---|
-| [reasonr-engine](https://github.com/tycheg/reasonr-engine) | The engine core and the contract of plugins: ports, kernel, built-in adapters, test drivers, the server, the builder `reasonr-build` |
-| [reasonr-stateless](https://github.com/tycheg/reasonr-stateless) | The stateless engine kind (the default): transactions in the database |
-| [reasonr-postgres](https://github.com/tycheg/reasonr-postgres), [reasonr-mongodb](https://github.com/tycheg/reasonr-mongodb), [reasonr-kafka](https://github.com/tycheg/reasonr-kafka), [reasonr-vault](https://github.com/tycheg/reasonr-vault) | Store, bus and KMS adapters |
-| [reasonr-web](https://github.com/tycheg/reasonr-web) | The React runtime, the standard UI catalog, the `reasonr-ui` build tool and the web test driver |
-| [reasonr-dist](https://github.com/tycheg/reasonr-dist) | The standard `reasonrd`: the engine with the official plugins |
-| [reasonr-auth](https://github.com/tycheg/reasonr-auth) | The authentication module: the `Auth` model; Keycloak tokens go through the engine's `jwt` settings |
+| [reasonr-engine](https://github.com/reasonr-lang/reasonr-engine) | The engine core and the contract of plugins: ports, kernel, built-in adapters, test drivers, the server, the builder `reasonr-build` |
+| [reasonr-stateless](https://github.com/reasonr-lang/reasonr-stateless) | The stateless engine kind (the default): transactions in the database |
+| [reasonr-postgres](https://github.com/reasonr-lang/reasonr-postgres), [reasonr-mongodb](https://github.com/reasonr-lang/reasonr-mongodb), [reasonr-kafka](https://github.com/reasonr-lang/reasonr-kafka), [reasonr-vault](https://github.com/reasonr-lang/reasonr-vault) | Store, bus and KMS adapters |
+| [reasonr-web](https://github.com/reasonr-lang/reasonr-web) | The React runtime, the standard UI catalog, the `reasonr-ui` build tool and the web test driver |
+| [reasonr-dist](https://github.com/reasonr-lang/reasonr-dist) | The standard `reasonrd`: the engine with the official plugins |
+| [reasonr-auth](https://github.com/reasonr-lang/reasonr-auth) | The authentication module: the `Auth` model; Keycloak tokens go through the engine's `jwt` settings |
 
 ## Install
 
 Go 1.27.4+.
 
 ```bash
-go install github.com/tycheg/reasonr-compiler/cmd/reasonr@latest
-go install github.com/tycheg/reasonr-dist/cmd/reasonrd@latest   # the engine: tests, local runs
+go install github.com/reasonr-lang/reasonr-compiler/cmd/reasonr@latest
+go install github.com/reasonr-lang/reasonr-dist/cmd/reasonrd@latest   # the engine: tests, local runs
 ```
 
 ## Tools

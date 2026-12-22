@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 5: the former items 7, 9 and 32–34. It takes over the open stages of [plan 0015](0015-scale-10m.md) (S3 incremental checking, S4 the engine at scale) and of [plan 0017](https://github.com/tycheg/reasonr-engine/blob/main/docs/plans/0017-load-tests.md) (L3–L4 the load tests' kinds and measures); their done stages stay theirs |
-| **Status** | Approved by the author on 2026-12-19: D1–D3 as proposed, D4 the other way (the current machine, 100 million events, with compression); implemented 2026-12-20 but incremental checking (P3), unreleased |
+| **Status** | Approved by the author on 2026-12-19: D1–D3 as proposed, D4 the other way (the current machine, 100 million events, with compression). Released in 0.7.11 (2026-12-21) but incremental checking by context (P3), the distributed measurements and the CI's own speed, which moved to the roadmap's §3 |
 | **Repositories** | `reasonr-compiler` (incremental checking, the built program's format, the LSP's budgets), `reasonr-engine` (starting from a program, the scale measurement, tenants' memory, the load tests), `reasonr-stateless`, the adapters (their benchmarks; `reasonr-clickhouse` its columns' compression), `reasonr-deploy` (the CI example), the pilot |
 
 ---

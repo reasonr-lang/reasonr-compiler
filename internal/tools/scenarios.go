@@ -9,13 +9,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	uimodel "github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/module"
-	"github.com/tycheg/reasonr-compiler/internal/sema"
-	"github.com/tycheg/reasonr-compiler/internal/token"
-	"github.com/tycheg/reasonr-compiler/internal/types"
-	"github.com/tycheg/reasonr-compiler/internal/uiview"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	uimodel "github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
+	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/uiview"
 )
 
 // Tests as readable scenarios (plan 0051, G7): each test said in words

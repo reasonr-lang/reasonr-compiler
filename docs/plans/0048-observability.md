@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | [Roadmap](../roadmap.md), §2 item 1. An environment says how it is doing and why, before its users do: a system goes into operation only when it is watched |
-| **Status** | Approved by the author on 2026-12-19: D2, D7, D8 and D9 as the author set them, the others as proposed. The memory of the in-memory engine kind (§2) added on the author's request the same day, its decisions D10–D13 taken as proposed. Built 2026-12-19–20 on the branches `observability` (§12); C1 and C4 not watched yet |
+| **Status** | Approved by the author on 2026-12-19: D2, D7, D8 and D9 as the author set them, the others as proposed. The memory of the in-memory engine kind (§2) added on the author's request the same day, its decisions D10–D13 taken as proposed. Built 2026-12-19–20 (§12), released in 0.7.11 (2026-12-21) |
 | **Repositories** | `reasonr-engine` (metrics, logs, traces, the run-time switches, the SLO definitions, the dashboards' source), `reasonr-compiler` (SLOs from the model, `reasonr check` of them, the values a log may carry), the other engine kind's private repository (its own metrics through the same names), `reasonr-postgres`, `reasonr-mongodb`, `reasonr-clickhouse`, `reasonr-kafka`, `reasonr-vault` (their spans and store metrics; the switches' table), `reasonr-web`, `reasonr-mobile` (the screens' counts, `traceparent` from the apps), `reasonr-deploy` (the monitoring stack in the three ways), the pilot, `reasonr-docs` |
 
 ---

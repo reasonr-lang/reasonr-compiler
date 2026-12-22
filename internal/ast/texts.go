@@ -3,7 +3,7 @@ package ast
 import (
 	"strconv"
 
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 // TextsDecl is the UI texts in a language (RFC §22.11): texts en and lines

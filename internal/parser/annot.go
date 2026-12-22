@@ -1,10 +1,10 @@
 package parser
 
 import (
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/token"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
 )
 
 // parseAnnotations reads the annotations in front of a declaration, a member
@@ -67,12 +67,17 @@ type annotations struct {
 // doc is the documentation of the annotated declaration: doc, read at
 // the first annotation, or "##" at the end of the line where the
 // declaration itself starts — the formatter puts the annotations on lines
-// of their own.
+// of their own — or at the end of the annotations' last line, which an
+// annotation written on several lines ends: `@title(\n  "…",\n)  ## …`
+// (the formatter joins it onto one).
 func (a *annotations) doc(doc *ast.CommentGroup) *ast.CommentGroup {
 	if doc != nil || !a.start.IsValid() {
 		return doc
 	}
-	return a.p.lineDocs[a.p.file.Line(a.p.tok.Pos)]
+	if d := a.p.lineDocs[a.p.file.Line(a.p.tok.Pos)]; d != nil {
+		return d
+	}
+	return a.p.lineDocs[a.p.file.Line(a.p.prevEnd)]
 }
 
 // pos is the start of the annotations, or NoPos.

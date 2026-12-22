@@ -128,6 +128,15 @@ aggregate Deal
       .limit(20)
       .select(DealRow(title: title))
 
+  ## An optional equality on the order's first key: the index serves it
+  ## given (its prefix) or not (its order)
+  query(clerk) ByStage(ofStage Status?, pageReq PageRequest) page<DealRow>
+    return [Deal]
+      .where(stage == ofStage?)
+      .sort(stage, desc(amount))
+      .page(pageReq)
+      .select(DealRow(title: title))
+
   ## An order no index serves is still a scan
   query(clerk) ByOwner(ofStage Status?, pageReq PageRequest) page<DealRow>
     return [Deal]

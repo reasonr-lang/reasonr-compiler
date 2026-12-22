@@ -5,7 +5,7 @@
 # into .deps/. MODEL_DIR=<a checkout> takes another one.
 [[- else]] ../model. MODEL_DIR=<a checkout> takes another one.
 [[- end]]
-# The web and mobile packages (@tycheg/reasonr-*) come from npm.
+# The web and mobile packages (@reasonr/*) come from npm.
 VERSION ?= [[.Version]]
 [[- if .Split]]
 MODEL_REPO ?= [[.Remote]]/[[.Name]]-model.git
@@ -36,8 +36,8 @@ deps:
 	@:
 [[end]]
 tools:
-	go install github.com/tycheg/reasonr-compiler/cmd/reasonr@$(VERSION)
-	go install github.com/tycheg/reasonr-dist/cmd/reasonrd@$(VERSION)
+	go install github.com/reasonr-lang/reasonr-compiler/cmd/reasonr@$(VERSION)
+	go install github.com/reasonr-lang/reasonr-dist/cmd/reasonrd@$(VERSION)
 
 install:
 	cd web && if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi

@@ -2,13 +2,16 @@ package lsp
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/check"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/source"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/check"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/tools"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/uigen"
 )
 
 var (
@@ -31,6 +34,16 @@ func (s *server) hover(params json.RawMessage) (any, *rpcError) {
 		return nil, nil
 	}
 	src := ref.file.Src
+	// The name of a test: its scenario in words (plan 0057, T4).
+	if text, at := scenarioAt(ref, filePos(src, p.Position), true); text != "" {
+		rng := lspRange(src, at)
+		return hover{Contents: markupContent{Kind: "markdown", Value: text}, Range: &rng}, nil
+	}
+	// The name of a pattern or a template where it is used: its lines (plan 0060).
+	if text, at := patternAt(ref, filePos(src, p.Position)); text != "" {
+		rng := lspRange(src, at)
+		return hover{Contents: markupContent{Kind: "markdown", Value: text}, Range: &rng}, nil
+	}
 	r := newResolver(ref.model)
 	id, t := r.at(ref.file.AST, filePos(src, p.Position))
 	if t == nil {
@@ -66,8 +79,10 @@ func (s *server) describe(r *resolver, t *target) string {
 				code = r.m.Source(rangeOf(p))
 			}
 		}
-		if t.method != nil {
+		if t.method != nil && t.decl != nil {
 			note = tr(lblParamOf, "`"+t.decl.Name+"."+t.method.Name+"`")
+		} else if t.method != nil {
+			note = tr(lblParamOf, "`"+t.method.Name+"`")
 		} else if t.decl != nil {
 			note = tr(lblParamOf, "`"+t.decl.Name+"`")
 		}
@@ -257,4 +272,89 @@ func docOf(n ast.Node) *ast.CommentGroup {
 		return n.Doc
 	}
 	return nil
+}
+
+// scenarioAt is the scenario in Markdown of the test at pos, as reasonr
+// scenarios says it (plan 0057, T4), and the range of the test's name; onName:
+// only when pos is on that name. "" — no test there.
+func scenarioAt(ref *fileRef, pos source.Pos, onName bool) (string, source.Range) {
+	if ref.model == nil || ref.model.Info == nil {
+		return "", source.Range{}
+	}
+	var t *ast.TestDecl
+	for _, d := range ref.file.AST.Decls {
+		if td, ok := d.(*ast.TestDecl); ok && td.Name != nil && td.Pos() <= pos && pos <= td.End() {
+			t = td
+		}
+	}
+	if t == nil || onName && (pos < t.Name.Pos() || pos > t.Name.End()) {
+		return "", source.Range{}
+	}
+	name, err := strconv.Unquote(t.Name.Value)
+	if err != nil {
+		name = strings.Trim(t.Name.Value, `"`)
+	}
+	line := ref.file.Src.Line(t.Pos())
+	scs, _ := tools.Scenarios(ref.model.Program, ref.model.Info, uigen.Generate(ref.model.Info), "")
+	for _, sc := range scs {
+		if sc.Name == name && sc.Line == line {
+			var b strings.Builder
+			if err := tools.WriteScenarios(&b, []tools.Scenario{sc}, "md"); err != nil {
+				return "", source.Range{}
+			}
+			return b.String(), source.Range{Start: t.Name.Pos(), End: t.Name.End()}
+		}
+	}
+	return "", source.Range{}
+}
+
+// patternAt is the declaration in Markdown of the pattern or template whose
+// use's name is at pos, and that name's range; "" — none there.
+func patternAt(ref *fileRef, pos source.Pos) (string, source.Range) {
+	if ref.model == nil || ref.model.Program == nil {
+		return "", source.Range{}
+	}
+	var name *ast.Ident
+	ast.Inspect(ref.file.AST, func(n ast.Node) bool {
+		if n == nil || name != nil {
+			return false
+		}
+		if pos < n.Pos() || pos > n.End() {
+			_, file := n.(*ast.File)
+			return file
+		}
+		switch n := n.(type) {
+		case *ast.PrimNode:
+			if n.Name.Pos() <= pos && pos <= n.Name.End() {
+				name = n.Name
+			}
+		case *ast.ScreenDecl:
+			if t := n.Template; t != nil && t.Name.Pos() <= pos && pos <= t.Name.End() {
+				name = t.Name
+			}
+		}
+		return true
+	})
+	if name == nil {
+		return "", source.Range{}
+	}
+	var decl *ast.PatternDecl
+	for _, pd := range ref.model.Program.Patterns {
+		if pd.Name.Name == name.Name {
+			decl = pd
+		}
+	}
+	for _, d := range ref.model.Program.Std {
+		if pd, ok := d.(*ast.PatternDecl); ok && decl == nil && pd.Name.Name == name.Name {
+			decl = pd
+		}
+	}
+	if decl == nil {
+		return "", source.Range{}
+	}
+	text := "```reasonr\n" + ref.model.Source(source.Range{Start: decl.Keyword, End: decl.EndPos}) + "\n```"
+	if doc := decl.Doc.Text(); doc != "" {
+		text += "\n\n---\n\n" + doc
+	}
+	return text, source.Range{Start: name.Pos(), End: name.End()}
 }

@@ -136,36 +136,36 @@ func Download(dir string, f *File, log io.Writer) ([]Dep, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, r := range f.Requires {
-		if f.Replace[r.Path] != "" {
-			continue
+	env := envModules()
+	// The modules the modules require too, each fetched as it is reached.
+	reqs, err := Requirements(dir, f, func(r Require) (string, error) {
+		if d := locate(dir, f, env, r); d != "" {
+			return d, nil
 		}
 		target := filepath.Join(cache, CachePath(r.Path, r.Version))
-		if _, err := os.Stat(target); err == nil {
-			continue
-		}
 		if err := fetch(r, target, log); err != nil {
-			return nil, err
+			return "", err
 		}
+		return target, nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	lock, err := ReadLock(dir)
 	if err != nil {
 		return nil, err
 	}
 	// New modules go to the lock before Deps checks the sums.
-	var fresh []Dep
-	for _, r := range f.Requires {
-		if f.Replace[r.Path] == "" && lock[r.Path+" "+r.Version] == "" {
-			fresh = append(fresh, Dep{Path: r.Path, Version: r.Version, Dir: filepath.Join(cache, CachePath(r.Path, r.Version))})
+	var all []Dep
+	fresh := false
+	for _, r := range reqs {
+		if f.Replace[r.Path] != "" || env[r.Path] != "" {
+			continue
 		}
+		all = append(all, Dep{Path: r.Path, Version: r.Version, Dir: filepath.Join(cache, CachePath(r.Path, r.Version))})
+		fresh = fresh || lock[r.Path+" "+r.Version] == ""
 	}
-	if len(fresh) > 0 {
-		var all []Dep
-		for _, r := range f.Requires {
-			if f.Replace[r.Path] == "" {
-				all = append(all, Dep{Path: r.Path, Version: r.Version, Dir: filepath.Join(cache, CachePath(r.Path, r.Version))})
-			}
-		}
+	if fresh {
 		if err := WriteLock(dir, all); err != nil {
 			return nil, err
 		}

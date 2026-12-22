@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ir"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ir"
 )
 
 // Constant folding (plan, §13.5): integers without overflow (int is 32

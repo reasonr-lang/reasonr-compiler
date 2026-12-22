@@ -3,9 +3,9 @@ package sema
 import (
 	"strconv"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
 // App platforms (RFC §22.2).
@@ -129,6 +129,7 @@ func (c *checker) checkUI() {
 	}
 	c.uiPlaces(u)
 	c.checkTexts(u)
+	c.checkTours(u)
 }
 
 // appNodes are the layout lines of the app root.

@@ -25,6 +25,38 @@ type UI struct {
 	// full key (Booking.Ride.noRates): the text when no texts block gives
 	// one in the user's or the app's language.
 	Titles map[string]string `json:"titles,omitempty"`
+	// Tours are the apps' tours (compiler plan 0059).
+	Tours []UITour `json:"tours,omitempty"`
+}
+
+// UITour is a tour of an app (compiler plan 0059): steps the runtime's
+// player shows over the app's screens.
+type UITour struct {
+	Name  string   `json:"name"`
+	Title string   `json:"title,omitempty"`
+	App   string   `json:"app"`
+	Roles []string `json:"roles,omitempty"` // the roles and actor types it is for; none — everyone of the app
+	// First: the tour starts on a person's first visit of the app; Feature:
+	// when the flag turns on for them; neither — only from the help menu.
+	First   bool   `json:"first,omitempty"`
+	Feature string `json:"feature,omitempty"`
+	// Demo is the demo scenario a training tenant for its do steps starts
+	// from; "" — the context's default.
+	Demo  string       `json:"demo,omitempty"`
+	Steps []UITourStep `json:"steps"`
+}
+
+// UITourStep is a step: the screen it shows, the node it points at (its
+// number on the screen, its place or field), its text; a do step waits
+// for the person to call the place's command, then shows Then.
+type UITourStep struct {
+	Screen string `json:"screen"`
+	Node   int    `json:"node,omitempty"`  // 0 — the screen as a whole
+	Place  string `json:"place,omitempty"` // the place's name: the runtime's label place:<name>
+	Field  string `json:"field,omitempty"` // a field node's name
+	Text   string `json:"text"`
+	Do     bool   `json:"do,omitempty"`
+	Then   string `json:"then,omitempty"`
 }
 
 // UIType is an enum (Values) or a value object (Fields).
@@ -112,6 +144,9 @@ type UINode struct {
 	// or Customer.OrderTaxi.requestedClass (RFC §22.11).
 	Text  string `json:"text,omitempty"`
 	Label string `json:"label,omitempty"` // the layout string in the base language
+	// Hint is what the help mode tells of the node (@hint, compiler plan
+	// 0059): its line's, else its field's declaration's.
+	Hint string `json:"hint,omitempty"`
 	// Auto: the automatic UI built the node (an omitted part or field).
 	Auto bool `json:"auto,omitempty"`
 	// Rows: the lines repeat in every row of the node's query result: for a

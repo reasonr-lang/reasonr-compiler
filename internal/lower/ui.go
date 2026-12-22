@@ -1,8 +1,8 @@
 package lower
 
 import (
-	"github.com/tycheg/reasonr-compiler/internal/ir"
-	"github.com/tycheg/reasonr-compiler/internal/sema"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ir"
+	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
 )
 
 // uiFuncs lowers layout expressions (RFC §22):

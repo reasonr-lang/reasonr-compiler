@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/tycheg/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
 )
 
 func TestParse(t *testing.T) {

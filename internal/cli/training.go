@@ -7,8 +7,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/schemagen"
-	"github.com/tycheg/reasonr-compiler/internal/training"
+	"github.com/reasonr-lang/reasonr-compiler/internal/schemagen"
+	"github.com/reasonr-lang/reasonr-compiler/internal/training"
 )
 
 // trainingCmd is reasonr training questions [--context C,…] [--format

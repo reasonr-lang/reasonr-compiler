@@ -3,7 +3,7 @@ package bytecode
 import (
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 )
 
 // Intrinsics are the built-in functions of the standard library (RFC §8.3)

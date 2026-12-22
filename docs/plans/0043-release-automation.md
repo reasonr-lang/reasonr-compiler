@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | The author's request of 2026-12-12: a separate plan to automate releasing ReasonR; the decisions of §7 taken by the author on 2026-12-13 |
-| **Status** | Accepted 2026-12-13, in progress |
+| **Status** | Accepted 2026-12-13. Done: A0–A3 built 2026-12-13 (0.7.5 released by `run`), A4 since 0.7.6 (2026-12-14, the release from the workflow; signatures and provenance from 0.7.7); since 0.7.9 the candidates are checked by the public repositories' CI before the approval |
 | **Repositories** | a new private `reasonr-release` (the manifest and the tool), every framework repository (their release workflows) |
 
 ---

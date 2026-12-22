@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/tycheg/reasonr-compiler/internal/tools"
+	"github.com/reasonr-lang/reasonr-compiler/internal/tools"
 )
 
 // explainCmd is reasonr explain [--extension t] Type[.method] [path].

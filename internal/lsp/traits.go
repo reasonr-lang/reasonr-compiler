@@ -1,7 +1,7 @@
 package lsp
 
 import (
-	"github.com/tycheg/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
 )
 
 // Traits (plan 0030) are not types: a type's copy of a trait's members is

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/tycheg/reasonr-compiler/internal/rfcblocks"
+	"github.com/reasonr-lang/reasonr-compiler/internal/rfcblocks"
 )
 
 // syncBuffer is the server log for checking panics.

@@ -97,3 +97,107 @@ func TestDownload(t *testing.T) {
 		_ = filepath.Walk(filepath.Join(tmp, "cache"), func(p string, _ os.FileInfo, _ error) error { return os.Chmod(p, 0o755) })
 	})
 }
+
+// TestRequirements: a module's own requires come with it (reasonr-training
+// requires reasonr-auth); a module required twice is taken at the higher
+// version, the project's replace stands for it, and Download fetches and
+// locks the module a module requires.
+func TestRequirements(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	tmp := t.TempDir()
+	write := func(p, s string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	repo := func(name string, tags map[string]string) {
+		t.Helper()
+		dir := filepath.Join(tmp, "git", "example.test", "acme", name)
+		git := func(args ...string) {
+			t.Helper()
+			cmd := exec.Command("git", args...)
+			cmd.Dir = dir
+			cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("git %v: %v\n%s", args, err, out)
+			}
+		}
+		write(filepath.Join(dir, "README"), name)
+		git("init", "-q")
+		for _, tag := range []string{"v0.1.0", "v0.2.0"} {
+			yaml, ok := tags[tag]
+			if !ok {
+				continue
+			}
+			write(filepath.Join(dir, FileName), yaml)
+			write(filepath.Join(dir, "src", "x.rr"), "role "+name+strings.ReplaceAll(tag, ".", "_")[1:]+"\n")
+			git("add", ".")
+			git("commit", "-q", "-m", tag)
+			git("tag", tag)
+		}
+	}
+	repo("auth", map[string]string{
+		"v0.1.0": "module: example.test/acme/auth\nsrc: src\n",
+		"v0.2.0": "module: example.test/acme/auth\nsrc: src\n",
+	})
+	repo("training", map[string]string{
+		"v0.1.0": "module: example.test/acme/training\nsrc: src\nrequires:\n  example.test/acme/auth: v0.2.0\n",
+	})
+	t.Setenv("REASONR_GIT_BASE", "file://"+filepath.Join(tmp, "git")+"/")
+	t.Setenv("REASONR_MODCACHE", filepath.Join(tmp, "cache"))
+	t.Setenv("REASONR_MODULES", "")
+	t.Cleanup(func() {
+		_ = filepath.Walk(filepath.Join(tmp, "cache"), func(p string, _ os.FileInfo, _ error) error { return os.Chmod(p, 0o755) })
+	})
+
+	proj := filepath.Join(tmp, "proj")
+	write(filepath.Join(proj, FileName), "src: src\nrequires:\n  example.test/acme/auth: v0.1.0\n  example.test/acme/training: v0.1.0\n")
+	f, err := Read(proj)
+	if err != nil {
+		t.Fatal(err)
+	}
+	deps, err := Download(proj, f, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, d := range deps {
+		got = append(got, d.Path+"@"+d.Version)
+	}
+	if strings.Join(got, " ") != "example.test/acme/auth@v0.2.0 example.test/acme/training@v0.1.0" {
+		t.Fatalf("the requirements: %v", got)
+	}
+	lock, _ := os.ReadFile(filepath.Join(proj, LockName))
+	if !strings.Contains(string(lock), "example.test/acme/auth v0.2.0 h1:") {
+		t.Errorf("reasonr.lock:\n%s", lock)
+	}
+	if _, err := Deps(proj, f); err != nil {
+		t.Errorf("after download: %v", err)
+	}
+	// The project's replace stands for the module a module requires.
+	local := filepath.Join(tmp, "auth-local")
+	write(filepath.Join(local, FileName), "module: example.test/acme/auth\nsrc: src\n")
+	write(filepath.Join(proj, FileName), "src: src\nrequires:\n  example.test/acme/auth: v0.1.0\n  example.test/acme/training: v0.1.0\nreplace:\n  example.test/acme/auth: "+local+"\n")
+	f, _ = Read(proj)
+	deps, err = Deps(proj, f)
+	if err != nil || len(deps) != 2 || deps[0].Dir != local || !deps[0].Replaced {
+		t.Errorf("replaced: %+v %v", deps, err)
+	}
+}
+
+func TestNewer(t *testing.T) {
+	for _, c := range [][2]string{{"v0.8.0", "v0.7.11"}, {"v0.7.11", "v0.7.9"}, {"v0.8.0", "v0.8.0-rc.2"}, {"v0.8.0-rc.10", "v0.8.0-rc.9"}, {"v1.0.0", "v0.99.0"}} {
+		if !Newer(c[0], c[1]) || Newer(c[1], c[0]) {
+			t.Errorf("%s above %s", c[0], c[1])
+		}
+	}
+	if Newer("v0.8.0", "v0.8.0") {
+		t.Error("a version above itself")
+	}
+}

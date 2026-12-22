@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	reasonr "github.com/tycheg/reasonr-compiler"
+	reasonr "github.com/reasonr-lang/reasonr-compiler"
 )
 
 // TestMemberOrigin: the schema says where a member comes from — the copies

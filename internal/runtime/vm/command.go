@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/runtime/bytecode"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/runtime/bytecode"
 )
 
 // entity is an entity in a unit of work: it is loaded once (RFC §24.3). The
@@ -177,6 +177,12 @@ func (r *run) work(out *model.Outcome) {
 	for _, e := range r.ents {
 		if len(e.events) == 0 || e.parent != nil {
 			continue // an inner entity is in the state and events of its aggregate
+		}
+		if r.use != nil {
+			r.use.wrote(r.a, e.state)
+			for _, ev := range e.events {
+				r.use.wrote(r.a, ev.Args.Value())
+			}
 		}
 		added := r.added(out, e)
 		w.Entities = append(w.Entities, model.EntityChange{

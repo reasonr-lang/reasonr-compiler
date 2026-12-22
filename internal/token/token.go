@@ -4,7 +4,7 @@ package token
 import (
 	"strconv"
 
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 // Kind is a token kind.

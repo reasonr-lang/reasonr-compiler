@@ -11,11 +11,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/constant"
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/module"
-	"github.com/tycheg/reasonr-compiler/internal/sema"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/constant"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
+	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
 // maxAutoDepth is the depth of nested fields the automatic UI builds: a
@@ -89,6 +90,7 @@ func Generate(info *sema.Info) *model.UI {
 		}
 		out.Apps = append(out.Apps, ua)
 	}
+	out.Tours = tours(u, placeIDs)
 	if len(u.Titles) > 0 {
 		out.Titles = u.Titles
 	}
@@ -151,6 +153,7 @@ func (b *builder) node(n *sema.Node) model.UINode {
 		out.FieldType = n.FieldType.String()
 		out.Input = n.Role == sema.RoleInput
 	}
+	out.Hint = b.hint(n)
 	if n.Method != nil {
 		out.Bind = b.bind(n.Owner, n.Method, n.Args)
 		if n.Target != nil {
@@ -510,3 +513,68 @@ var (
 		sema.PartInputs: "inputs", sema.PartScreens: "screens",
 	}
 )
+
+// hint is a node's @hint (compiler plan 0059): its line's, else, for a
+// field, the field's declaration's — of the row or data type its label
+// names (OrderRow.placedAt), else of the type its primitive is bound to.
+func (b *builder) hint(n *sema.Node) string {
+	switch x := n.AST.(type) {
+	case *ast.PrimNode:
+		if x.Hint != nil {
+			return strings.Trim(x.Hint.Value, `"`)
+		}
+	case *ast.FieldNode:
+		if x.Hint != nil {
+			return strings.Trim(x.Hint.Value, `"`)
+		}
+	}
+	if n.Kind != sema.NodeField || n.Field == "" {
+		return ""
+	}
+	var owners []string
+	if t, _, ok := strings.Cut(n.TextKey, "."+n.Field); ok && t != "" {
+		owners = append(owners, t)
+	}
+	for p := n.Parent; p != nil; p = p.Parent {
+		if p.Owner != nil {
+			owners = append(owners, p.Owner.Name)
+			break
+		}
+	}
+	for _, name := range owners {
+		for _, d := range b.info.DeclList {
+			if d.Name != name && !strings.HasSuffix(d.Name, "."+name) {
+				continue
+			}
+			for _, f := range d.Fields {
+				if fd, ok := f.Node.(*ast.FieldDecl); ok && f.Name == n.Field && fd.Hint != nil {
+					return strings.Trim(fd.Hint.Value, `"`)
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// tours are the model's tours with their steps' nodes numbered as the
+// screens number them.
+func tours(u *sema.UI, placeIDs map[*sema.Place]int) []model.UITour {
+	var out []model.UITour
+	for _, t := range u.Tours {
+		ut := model.UITour{Name: t.Name, Title: t.Title, App: t.App.Name, Roles: t.Roles, First: t.First, Feature: t.Feature, Demo: t.Demo, Steps: []model.UITourStep{}}
+		for _, s := range t.Steps {
+			st := model.UITourStep{Screen: s.Screen.Name, Text: s.Text, Do: s.Do, Then: s.Then}
+			if s.At != nil {
+				st.Field = s.At.Field
+				for _, pl := range t.App.Places {
+					if pl.Node == s.At {
+						st.Place, st.Node = pl.Name, placeIDs[pl]
+					}
+				}
+			}
+			ut.Steps = append(ut.Steps, st)
+		}
+		out = append(out, ut)
+	}
+	return out
+}

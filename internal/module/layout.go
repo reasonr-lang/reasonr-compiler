@@ -8,9 +8,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 // Project part directories (RFC §23).
@@ -225,7 +225,8 @@ func checkApp(dir string, files []*File, bag *diag.Bag) {
 }
 
 // checkPlace checks that a file's declarations stand in their project part:
-// an app in apps/, primitives and defaults in primitives/ (shared) or a
+// an app in apps/, primitives, defaults, patterns and templates in
+// primitives/ (shared) or a
 // bounded context (its own), traits in traits/ or a bounded context,
 // everything else in bounded contexts; texts anywhere, i18n/ only texts.
 func checkPlace(f *File, bag *diag.Bag) {
@@ -236,7 +237,7 @@ func checkPlace(f *File, bag *diag.Bag) {
 			continue
 		case *ast.AppDecl:
 			want, where = AppsDir, AppsDir+"/"
-		case *ast.PrimitiveDecl, *ast.DefaultDecl:
+		case *ast.PrimitiveDecl, *ast.DefaultDecl, *ast.PatternDecl:
 			// A bounded context's own primitives sit in it (its primitives/
 			// folder by convention): its screens only see them.
 			if f.part() == ContextsDir {
@@ -248,6 +249,12 @@ func checkPlace(f *File, bag *diag.Bag) {
 				continue
 			}
 			want, where = TraitsDir, TraitsDir+"/ or "+ContextsDir+"/"
+		case *ast.TourDecl:
+			// Beside its app, or beside the screens it shows (plan 0059).
+			if f.part() == ContextsDir {
+				continue
+			}
+			want, where = AppsDir, AppsDir+"/ or "+ContextsDir+"/"
 		default:
 			want, where = ContextsDir, ContextsDir+"/"
 		}

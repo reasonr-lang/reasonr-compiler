@@ -34,3 +34,15 @@ test "Another booking"
 
 course "Misplaced" (dispatcher)  # want "E0807"
   "Assigning a car"
+
+@lesson("Booking in two languages")
+test "A dispatcher books again, translated"
+  given
+    ## Book the ride.
+    ## [de] Buche die Fahrt.
+    [r1].Book(name: "Ann").as(dispatcher)
+  when
+    ## Book another one.
+    [r1].Book(name: "Ben").as(dispatcher)  # want "W1602"
+  then
+    Ride.Card(rideId: r1).as(dispatcher).matches(rider: "Ben")

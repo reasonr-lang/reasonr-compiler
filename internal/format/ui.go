@@ -3,8 +3,8 @@ package format
 import (
 	"strings"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 // UI: apps, screens, layout, primitives, default, texts.
@@ -37,18 +37,32 @@ func (p *printer) app(d *ast.AppDecl) doc {
 	if d.IsAuto() {
 		anns = append(anns, text("@auto"))
 	}
-	head := cat(annLine(anns), text("app"), p.access(d.Access), text(" "), p.ident(d.Name))
+	head := cat(p.annLine(anns, d.AnnPos, d.App), text("app"), p.access(d.Access), text(" "), p.ident(d.Name))
 	if len(items) == 0 {
 		return head
 	}
 	return cat(head, p.trailing(d.Name.End()), body(p, items, p.appItem))
 }
 
-// annLine is annotations on one line above a declaration.
-func annLine(anns []doc) doc {
+// annLine is annotations on one line above a declaration (its keyword at
+// kw), with the comment at the end of their line (annTrailing).
+func (p *printer) annLine(anns []doc, annPos, kw source.Pos) doc {
 	if len(anns) == 0 {
 		return nil
 	}
+	if annPos.IsValid() && p.line(annPos) < p.line(kw) {
+		// A comment inside annotations written over several lines: joined,
+		// they would carry it into the declaration's lines, a "##" to
+		// another node. They stay as written.
+		end := p.src.LineStart(p.line(kw)) - 1
+		if i := p.firstFrom(annPos); i < len(p.comments) && p.comments[i].Pos < end && p.line(p.comments[i].Pos) < p.line(end) {
+			for ; i < len(p.comments) && p.comments[i].Pos < end; i++ {
+				p.use(i)
+			}
+			return cat(p.verbatim(annPos, end), hardline)
+		}
+	}
+	trail := p.annTrailing(annPos, kw)
 	var d concat
 	for i, a := range anns {
 		if i > 0 {
@@ -56,7 +70,35 @@ func annLine(anns []doc) doc {
 		}
 		d = append(d, a)
 	}
-	return cat(d, hardline)
+	return cat(d, trail, hardline)
+}
+
+// annTrailing is the comment at the end of the line right above the
+// declaration's keyword at kw when its annotations end there: a "##" there
+// documents the declaration, and moved into its lines it would document
+// another.
+func (p *printer) annTrailing(annPos, kw source.Pos) doc {
+	if !annPos.IsValid() {
+		return nil
+	}
+	// The last annotation's line: the comment ending it, not one on a
+	// line of its own.
+	src := p.src.Source()
+	for l := p.line(kw) - 1; l >= p.line(annPos); l-- {
+		start := p.src.LineStart(l)
+		i := p.firstFrom(start)
+		if i >= len(p.comments) || p.line(p.comments[i].Pos) != l {
+			if strings.TrimSpace(string(src[p.src.Offset(start):p.src.Offset(p.src.LineStart(l+1))])) != "" {
+				return nil // an annotation's line without a comment
+			}
+			continue // a blank line
+		}
+		if strings.TrimSpace(string(src[p.src.Offset(start):p.src.Offset(p.comments[i].Pos)])) == "" {
+			return nil // a comment on a line of its own
+		}
+		return p.trailing(start)
+	}
+	return nil
 }
 
 func (p *printer) appItem(it ast.AppItem) doc {
@@ -82,10 +124,37 @@ func (p *printer) screen(d *ast.ScreenDecl) doc {
 	if d.Title != nil {
 		anns = append(anns, cat(text("@title("), p.lit(d.Title), text(")")))
 	}
-	head := cat(annLine(anns), text("screen "), p.ident(d.Name))
+	head := cat(p.annLine(anns, d.AnnPos, d.Screen), text("screen "), p.ident(d.Name))
 	end := d.Name.End()
 	if d.Params != nil {
 		head = cat(head, p.params(d.Params))
+		end = d.Params.End()
+	}
+	if t := d.Template; t != nil {
+		// screen Rides = ListPage(Ride.Board, card: RidePage) (plan 0060)
+		var first doc
+		if t.Binding != nil {
+			first = p.binding(t.Binding)
+		}
+		head = cat(head, text(" = "), p.ident(t.Name), p.props(first, t.Args, t.Label, t.Cond, t.Children))
+		end = headerEnd(t.Name, t.Rparen)
+	}
+	return cat(head, p.trailing(end), p.nodes(d.Nodes))
+}
+
+// pattern prints a pattern or a page template (plan 0060): its parameters
+// with their kinds, then its lines.
+func (p *printer) pattern(d *ast.PatternDecl) doc {
+	kw := "pattern "
+	if d.Template {
+		kw = "template "
+	}
+	head := cat(text(kw), p.ident(d.Name))
+	end := d.Name.End()
+	if d.Params != nil {
+		head = cat(head, list(p, "(", d.Params.Lparen, d.Params.List, d.Params.Rparen, ")", func(prm *ast.Param) doc {
+			return cat(p.ident(prm.Name), text(" "), p.typ(prm.Type))
+		}))
 		end = d.Params.End()
 	}
 	return cat(head, p.trailing(end), p.nodes(d.Nodes))
@@ -173,7 +242,7 @@ func (p *printer) node(n ast.UINode) doc {
 		if n.Binding != nil {
 			first = p.binding(n.Binding)
 		}
-		d := cat(p.ident(n.Name), p.props(first, n.Args, n.Label, n.Cond, n.Children))
+		d := cat(hintLine(p, n.Hint), p.ident(n.Name), p.props(first, n.Args, n.Label, n.Cond, n.Children))
 		return cat(d, p.trailing(headerEnd(n.Name, n.Rparen)), p.nodes(n.Children))
 	case *ast.FieldNode:
 		var first doc
@@ -183,8 +252,10 @@ func (p *printer) node(n ast.UINode) doc {
 				first = cat(first, p.args(n.PrimArgs))
 			}
 		}
-		d := cat(p.ident(n.Name), p.props(first, nil, n.Label, n.Cond, n.Children))
+		d := cat(hintLine(p, n.Hint), p.ident(n.Name), p.props(first, nil, n.Label, n.Cond, n.Children))
 		return cat(d, p.trailing(headerEnd(n.Name, n.Rparen)), p.nodes(n.Children))
+	case *ast.SlotNode:
+		return cat(text("slot "), p.ident(n.Name), p.trailing(n.Name.End()), p.nodes(n.Children))
 	}
 	panic("format: unexpected layout line")
 }
@@ -212,12 +283,18 @@ func (p *printer) primitive(d *ast.PrimitiveDecl) doc {
 	head := cat(text("primitive "), p.ident(d.Name))
 	end := d.Name.End()
 	if l := d.TypeParams; l != nil {
-		head = cat(head, list(p, "<", l.Lt, l.List, l.Gt, ">", func(tp *ast.TypeParam) doc {
-			if tp.Constraint == nil {
-				return p.ident(tp.Name)
+		// "<" is no bracket the lines join in: the parameters stay on one line.
+		ps := concat{text("<")}
+		for i, tp := range l.List {
+			if i > 0 {
+				ps = append(ps, text(", "))
 			}
-			return cat(p.ident(tp.Name), text(" "), p.ident(tp.Constraint))
-		}))
+			ps = append(ps, p.ident(tp.Name))
+			if tp.Constraint != nil {
+				ps = append(ps, text(" "), p.ident(tp.Constraint))
+			}
+		}
+		head = cat(head, append(ps, text(">")))
 		end = l.End()
 	}
 	if l := d.Params; l != nil {
@@ -292,4 +369,67 @@ func (p *printer) texts(d *ast.TextsDecl) doc {
 	return cat(text("texts "), p.ident(d.Lang), p.trailing(d.Lang.End()), body(p, d.Entries, func(e *ast.TextEntry) doc {
 		return cat(text(e.Key.String()+" "), p.expr(e.Value))
 	}))
+}
+
+// hintLine is a layout line's @hint("…") on the line above it (plan 0059).
+func hintLine(p *printer, h *ast.BasicLit) doc {
+	if h == nil {
+		return nil
+	}
+	return cat(text("@hint("), p.lit(h), text(")"), hardline)
+}
+
+// tour prints a tour (plan 0059): its title, its trigger and its steps.
+func (p *printer) tour(d *ast.TourDecl) doc {
+	var anns []doc
+	if d.Title != nil {
+		anns = append(anns, cat(text("@title("), p.lit(d.Title), text(")")))
+	}
+	if d.Demo != nil {
+		anns = append(anns, cat(text("@demo("), p.lit(d.Demo), text(")")))
+	}
+	head := cat(p.annLine(anns, d.AnnPos, d.Tour), text("tour "), p.ident(d.Name))
+	end := d.Name.End()
+	if d.Access != nil {
+		head = cat(head, listNoComma(p, "(", d.Access.Lparen, d.Access.Names, d.Access.Rparen, ")", p.ident))
+		end = d.Access.End()
+	}
+	if d.App != nil {
+		head = cat(head, text(" in "), p.ident(d.App))
+		end = d.App.End()
+	}
+	// The header's comment before its lines take the comments up to theirs.
+	tr := p.trailing(end)
+	l := &lines{p: p}
+	if d.WhenPos.IsValid() {
+		whenEnd := d.WhenPos + source.Pos(len("when first visit"))
+		var w doc = text("when first visit")
+		if d.Feature != nil {
+			whenEnd, w = d.Feature.End(), cat(text("when feature "), p.ident(d.Feature))
+		}
+		l.add(d.WhenPos, whenEnd, func() doc { return w })
+	}
+	for _, s := range d.Steps {
+		l.add(s.Pos(), s.End(), func() doc {
+			line := cat(text("step "), p.ident(s.Screen))
+			if s.At != nil {
+				line = cat(line, text(" at "), p.expr(s.At))
+			}
+			if s.Label != nil {
+				line = cat(line, text(" label: "), p.lit(s.Label))
+			}
+			if s.Do() {
+				line = cat(line, text(" do"))
+			}
+			if s.Text != nil {
+				line = cat(line, text(" "), p.lit(s.Text), p.trailing(s.Text.End()))
+			}
+			if s.Then != nil {
+				line = cat(line, indent(hardline, text("then "), p.lit(s.Then)))
+			}
+			return line
+		})
+	}
+	l.comments(d.EndPos)
+	return cat(head, tr, l.listDoc())
 }

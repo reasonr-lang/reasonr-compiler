@@ -886,6 +886,14 @@
           "kind": "primitive",
           "primitive": "Form",
           "key": "Driver.Register",
+          "params": [
+            {
+              "name": "steps",
+              "value": {
+                "value": false
+              }
+            }
+          ],
           "bind": {
             "type": "Dispatch.Driver",
             "method": "Register",
@@ -1716,6 +1724,14 @@
           "kind": "primitive",
           "primitive": "Form",
           "key": "Customer.OrderTaxi",
+          "params": [
+            {
+              "name": "steps",
+              "value": {
+                "value": false
+              }
+            }
+          ],
           "bind": {
             "type": "Ordering.Customer",
             "method": "OrderTaxi",
@@ -2038,6 +2054,14 @@
           "kind": "primitive",
           "primitive": "Form",
           "key": "Customer.OrderTaxi",
+          "params": [
+            {
+              "name": "steps",
+              "value": {
+                "value": false
+              }
+            }
+          ],
           "bind": {
             "type": "Ordering.Customer",
             "method": "OrderTaxi",
@@ -2776,6 +2800,14 @@
           "kind": "primitive",
           "primitive": "Form",
           "key": "Customer.Join",
+          "params": [
+            {
+              "name": "steps",
+              "value": {
+                "value": false
+              }
+            }
+          ],
           "bind": {
             "type": "Ordering.Customer",
             "method": "Join",
@@ -3240,6 +3272,49 @@
     {
       "name": "Section",
       "std": true
+    },
+    {
+      "name": "TourProgress",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "params": [
+        {
+          "name": "progress",
+          "kind": "search",
+          "type": "V"
+        },
+        {
+          "name": "done",
+          "kind": "field",
+          "record": "V",
+          "fieldType": "set\u003cstring\u003e"
+        },
+        {
+          "name": "skipped",
+          "kind": "field",
+          "record": "V",
+          "fieldType": "set\u003cstring\u003e"
+        },
+        {
+          "name": "finish",
+          "kind": "command",
+          "provided": [
+            {
+              "name": "tour",
+              "type": "string"
+            },
+            {
+              "name": "skipped",
+              "type": "bool"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "With",
@@ -3966,6 +4041,14 @@
       "name": "Form",
       "std": true,
       "binds": "command",
+      "params": [
+        {
+          "name": "steps",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        }
+      ],
       "children": {
         "binds": "inputs"
       },

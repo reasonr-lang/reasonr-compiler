@@ -1,6 +1,6 @@
 # The recipes
 
-The usual tasks of a model, each with the construct that does it, the smallest model that builds, and its limits. Every sample here is checked by the compiler's tests. The guide's appendix A has the same tasks for people (https://github.com/tycheg/reasonr-docs/blob/main/08-guide/appendix/a-i-want-to.md).
+The usual tasks of a model, each with the construct that does it, the smallest model that builds, and its limits. Every sample here is checked by the compiler's tests. The guide's appendix A has the same tasks for people (https://reasonr.dev/docs/guide/appendix/a-i-want-to/).
 
 ## Change a field
 
@@ -364,7 +364,7 @@ aggregate Appointment
     status = cancelled
 ```
 
-Limits: a move the map does not list is `wrongTransition`; a guarded command in another state is `wrongState`.
+Limits: a move the map does not list is `wrongTransition`; a guarded command in another state is `wrongState`, on a record that does not exist `notFound`.
 
 ## Ask another system and wait for its answer
 

@@ -1,9 +1,9 @@
 package sema
 
 import (
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/constant"
-	"github.com/tycheg/reasonr-compiler/internal/types"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/constant"
+	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 	"strings"
 )
 
@@ -27,6 +27,8 @@ type UI struct {
 	Titles map[string]string
 	// Nodes are the resolved layout lines.
 	Nodes map[ast.UINode]*Node
+	// Tours are the apps' tours (compiler plan 0059).
+	Tours []*Tour
 
 	apps    map[string]*App
 	screens map[string]*Screen

@@ -2,17 +2,17 @@ package module
 
 import (
 	"fmt"
-	"github.com/tycheg/reasonr-compiler/internal/apicontract"
+	"github.com/reasonr-lang/reasonr-compiler/internal/apicontract"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 
-	"github.com/tycheg/reasonr-compiler/internal/ast"
-	"github.com/tycheg/reasonr-compiler/internal/diag"
-	"github.com/tycheg/reasonr-compiler/internal/model"
-	"github.com/tycheg/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
+	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 )
 
 // Program is an effective model: the base one or the base with an
@@ -42,6 +42,11 @@ type Program struct {
 	// Machines are the state machines of the types that have them (plan
 	// 0031): their fields and allowed transitions, for transition coverage.
 	Machines map[ast.Decl][]model.MachineInfo
+	// Patterns are the model's patterns and page templates (compiler plan
+	// 0060), expanded and taken out of Decls; Expanded gives a screen's or
+	// an app's declaration as written by its expanded copy in Decls.
+	Patterns []*ast.PatternDecl
+	Expanded map[ast.Decl]ast.Decl
 	// Annotations are the declared annotations (plan 0026), and MarkNames
 	// the full name each used declared annotation resolved to.
 	Annotations []*ast.AnnotationDecl
@@ -263,6 +268,7 @@ func (m *Module) program(name string, production bool, real []string) (*Program,
 	p.mergeFakes(fakes, real)
 	p.mergeParts()
 	if ext == nil {
+		p.expandPatterns(&bag)
 		p.expandTraits(&bag)
 		p.checkMarks(&bag)
 		p.expandSorts(&bag)
@@ -287,6 +293,7 @@ func (m *Module) program(name string, production bool, real []string) (*Program,
 	}
 	mg.finish()
 	bag.Append(mg.bag.List()...)
+	p.expandPatterns(&bag)
 	p.expandTraits(&bag)
 	p.checkMarks(&bag)
 	p.expandSorts(&bag)
@@ -582,6 +589,15 @@ func addToPart(nodes []ast.UINode, part string, add []ast.UINode) ([]ast.UINode,
 				cp.Children = kids
 				set(i, &cp)
 				found += k
+			}
+		case *ast.SlotNode:
+			// A slot a screen fills for its template (plan 0060): the
+			// extension adds to its lines.
+			if n.Name.Name == part {
+				cp := *n
+				cp.Children = append(append([]ast.UINode(nil), n.Children...), add...)
+				set(i, &cp)
+				found++
 			}
 		}
 	}

@@ -6,6 +6,7 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { ExecuteCommandRequest, LanguageClient } from "vscode-languageclient/node";
 import { failures } from "./failures";
+import { reasonrd } from "./paths";
 
 interface TestItem {
   name: string;
@@ -107,8 +108,7 @@ async function run(ctrl: vscode.TestController, req: vscode.TestRunRequest, toke
     byModule.set(dir, [...(byModule.get(dir) ?? []), it]);
   };
   (req.include ?? [...collect(ctrl.items)]).forEach(add);
-  const config = vscode.workspace.getConfiguration("reasonr");
-  const command = config.get<string>("test.command") || "reasonrd";
+  const command = reasonrd();
   for (const [dir, items] of byModule) {
     if (token.isCancellationRequested) {
       break;

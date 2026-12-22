@@ -5,6 +5,6 @@ module.exports = {
   setupFiles: ["<rootDir>/jest.setup.js"],
   testMatch: ["<rootDir>/catalog/**/*.test.tsx"],
   transformIgnorePatterns: [
-    "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@tycheg/.*))",
+    "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@reasonr/.*))",
   ],
 };
