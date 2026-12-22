@@ -45,7 +45,16 @@ The rows layer and the conformance kit are the engine's code exercised only else
 
 Each stage measured as the CI measures; a stage that falls short says where, and the next takes it.
 
-## 4. Risks
+## 4. The other repositories
+
+Measured here the same day, without the services their CI starts (so a floor): the stateless kind 47.2 % (159 statements: +52), delivery 65.4 % (2,072: +301), authentication's Go 9.7 % (596: +418, its CLI's realm and its checks against Keycloak), Vault's adapter 73.5 % without Vault (its CI runs one). The compiler is at 80.3 %, the stores at 81–88 % with their services (plan 0061, C2). The web reports its tests' number only (Vitest's coverage tool is not installed: `@vitest/coverage-v8` goes in with E1), the phone's Jest coverage comes with its CI. Each gets a stage of its own after E1 when its CI's first number on `main` says where it stands:
+
+| Stage | What | Gain |
+|---|---|---|
+| **R1. The stateless kind, delivery, authentication** | The kind's configuration paths; delivery's render and secrets commands against each environment of its testdata; authentication's realm command and its checks on a fake Keycloak | +52, +301, +418 |
+| **R2. The web and the phone** | Vitest's coverage on, the runtime's and the catalog's untested props; Jest's numbers read | to 80 % each |
+
+## 5. Risks
 
 | Risk | What then |
 |---|---|
