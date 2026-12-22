@@ -18,21 +18,21 @@ The language, the engine and the tools: the documentation at https://reasonr.dev
 
 ## Installation
 
-1. Install the compiler and put it on `PATH` — a release's archive, or:
+Install the extension **ReasonR** (publisher `reasonr`) from the Visual Studio Marketplace, or from Open VSX in VSCodium and the other editors on it. Its version is the framework's.
 
-   ```
-   go install github.com/reasonr-lang/reasonr-compiler/cmd/reasonr@latest
-   ```
+When `reasonr` and `reasonrd` are not on `PATH`, the extension offers to download them, the versions of its own, from the releases of reasonr-compiler and reasonr-dist (linux amd64 and arm64, macOS arm64), checks each archive against its release's `SHA256SUMS`, keeps them in its storage and puts them first on the `PATH` of the editor's terminals. Or install them yourself:
 
-   or set its path in the `reasonr.server.path` setting.
-
-2. Install the extension **ReasonR** (publisher `reasonr`) from the Visual Studio Marketplace, or from Open VSX in VSCodium and the other editors on it. Its version is the framework's: install the one of your `reasonr`.
+```
+go install github.com/reasonr-lang/reasonr-compiler/cmd/reasonr@latest
+go install github.com/reasonr-lang/reasonr-dist/cmd/reasonrd@latest
+```
 
 ## Settings
 
 | Setting | Default | Description |
 |---|---|---|
 | `reasonr.server.path` | `reasonr` | The compiler path; the server starts with the command `reasonr lsp` |
+| `reasonr.test.command` | `reasonrd` | The engine that runs the test explorer's tests and the debugger |
 
 ## Development
 

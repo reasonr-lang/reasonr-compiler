@@ -219,7 +219,7 @@
     "watch": "tsc -watch -p ./",
     "package": "vsce package",
     "vscode:prepublish": "npm run compile",
-    "test": "tsc -p ./ && node test/grammar.test.js && node test/highlight.test.js && node test/tests.test.js"
+    "test": "tsc -p ./ && node test/grammar.test.js && node test/highlight.test.js && node test/tests.test.js && node test/toolset.test.js"
   },
   "dependencies": {
     "vscode-languageclient": "^12.0.0",
