@@ -78,7 +78,7 @@ The versions released before stay where they are: the Go module proxy keeps `git
 
 ## 5. Progress
 
-- **O1.** Done by the author (2026-12-21): `reasonr.dev` at Cloudflare, Email Routing (MX, SPF, DKIM). The DMARC record and the domain's verification on GitHub are left.
+- **O1.** Done by the author (2026-12-21): `reasonr.dev` at Cloudflare, Email Routing (MX, SPF, DKIM); the DMARC record (p=reject) and the domain's verification on GitHub done 2026-12-22.
 - **O2.** Done 2026-12-22: the organization, the release's App moved to it and renamed `reasonr-release`; the 25 repositories of the manifest and `reasonr-factory` transferred (the old addresses redirect); the runners registered (plan 0061). The organization's secrets are left.
 - **O3.** Partly: `reasonr-release move-owner` (1,384 files in 25 repositories, `--dry` lists them) and `reasonr fix --move-owner` built; the rewrite is applied to the branches `v0.8` last, before the release.
 - **O4.** Prepared: the extension's publisher `reasonr`, its version the release's (a pin of `release.yaml`), the workflow `vscode.yml` on a release's tag (the Marketplace by trusted publishing, Open VSX by `OVSX_TOKEN`), the `.vsix` files out of the repository, its README's installation from the registries. It needs the Marketplace's publisher and its policy, the Open VSX namespace and the organization's `OVSX_TOKEN`; the Marketplace's trusted publishing is to be confirmed at the first publish.
