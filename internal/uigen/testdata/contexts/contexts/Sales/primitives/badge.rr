@@ -1,3 +1,9 @@
 ## An order's badge
 primitive Badge
   binds(Card)
+
+## Orders on a board: a card a row, its lines the row's fields
+primitive Board
+  binds(list<Card>)
+  children(Card)
+  part CardActions(Card)

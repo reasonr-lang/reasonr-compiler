@@ -329,8 +329,11 @@ func rowOf(bind string) string {
 // part is children or a part: labeled elements; for a row part of a bound
 // page or list, an element renders a row.
 func (g *tsGen) part(p model.UIPrimitive, pt model.UIPart) string {
-	if pt.Binds == "type" && g.vars[pt.Type] && (strings.Contains(p.BindType, "page<"+pt.Type+">") || strings.Contains(p.BindType, "list<"+pt.Type+">")) {
-		return "RowItem<" + pt.Type + ">[]"
+	// The row type: a type variable (Table<Row>) or a context's own row
+	// type (a board's children(TaskRow) of list<TaskRow>); the runtime
+	// renders either per row (rowPart).
+	if pt.Binds == "type" && (strings.Contains(p.BindType, "page<"+pt.Type+">") || strings.Contains(p.BindType, "list<"+pt.Type+">")) {
+		return "RowItem<" + g.ts(pt.Type) + ">[]"
 	}
 	return "Item[]"
 }

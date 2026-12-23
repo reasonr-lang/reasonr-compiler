@@ -859,5 +859,6 @@ export interface PrimitiveProps {
   ListInput: ListInputProps<any>;
   "Billing.Badge": Billing.BadgeProps;
   "Sales.Badge": Sales.BadgeProps;
+  "Sales.Board": Sales.BoardProps;
   Tile: TileProps<any>;
 }
