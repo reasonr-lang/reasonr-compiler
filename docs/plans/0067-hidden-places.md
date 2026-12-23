@@ -144,4 +144,6 @@ They are a second way. The same action must be on a screen, where the graph reac
 - `expectReachable` runs in `reasonr-ui test` itself, before a test's cleanup and after it; it checks the labels of `testRR` too.
 - On a phone: the host labels a holder `holds:<hash>` and the bridge says what it holds; a control that calls a command carries its values in its testID (`call:…|{…}`).
 - `@background` on a primitive's command parameter keeps it from being a place (the tours' progress).
+- A section's tabs are one strip: a member's tab is covered once a walk came to the member (by a tab, the menu or a row that opens the section), not once for each member it may be pressed from.
+- A step that expects an error the UI keeps a person from making (a record that is not there, a key its screen would not build) passes when no walk reaches its place; a place no walk reaches fails any other step.
 - Not done: a context menu, a long press and a swipe have no holder of their own (§6.5 asks the same actions to be pressable anyway); virtualized lists are not checked by `expectReachable`.
