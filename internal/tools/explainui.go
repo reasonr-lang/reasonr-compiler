@@ -108,7 +108,8 @@ func (e *explainer) app(a *sema.App) {
 	if len(a.Places) > 0 {
 		e.line(0, "%s:", e.t(lblAppPlaces))
 		for _, p := range a.Places {
-			e.line(1, "%s — %s %s.%s", p.Name, p.Node.Method.Kind, p.Node.Owner.Name, p.Node.Method.Name)
+			owner, m := p.Method()
+			e.line(1, "%s — %s %s.%s", p.Name, m.Kind, owner.Name, m.Name)
 		}
 	}
 	if missing := e.notInUI(a); len(missing) > 0 {
@@ -124,7 +125,8 @@ func (e *explainer) app(a *sema.App) {
 func (e *explainer) notInUI(a *sema.App) []string {
 	used := map[*types.Method]bool{}
 	for _, p := range a.Places {
-		used[p.Node.Method] = true
+		_, m := p.Method()
+		used[m] = true
 	}
 	for _, m := range e.info.UI.Methods() {
 		used[m] = true
@@ -338,6 +340,8 @@ func (e *explainer) primitive(p *sema.Primitive) {
 		binds = "command"
 	case sema.BindScreen:
 		binds = "screen"
+	case sema.BindSection:
+		binds = "section"
 	case sema.BindField:
 		binds = "field " + p.BindType.String()
 	case sema.BindInput:

@@ -1,0 +1,21 @@
+value BaseRow
+  baseId Base.Id
+  title string
+
+aggregate Base
+  id uuid
+  title string
+
+  query(admin) All() list<BaseRow>
+    return [Base]
+      .limit(20)
+      .select(BaseRow(baseId: id, title: title))
+
+@title("Bases")
+screen Bases
+  List(Base.All, onOpen: BaseView)
+  List(Agent.All, onOpen: AgentPage)
+
+@title("Base view")
+screen BaseView(baseId Base.Id)
+  Embed(BasePage)

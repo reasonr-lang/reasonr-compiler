@@ -429,11 +429,15 @@ func (l *layout) on(x *uiCtx, n *ast.OnNode, parent *Node) *Node {
 	}
 	s := l.ui.find(n.Screen, n.Screen.Name)
 	if s == nil {
+		if sec := l.ui.section(n.Screen, n.Screen.Name); sec != nil {
+			ref := l.sectionRef(x.with(data), &ast.PrimNode{Name: n.Screen, Args: n.Args}, parent, sec)
+			node.To, node.ToArgs, node.Section, node.Members = ref.To, ref.ToArgs, ref.Section, ref.Members
+			return node
+		}
 		l.c.bag.Add(diag.E0703, rangeOf(n.Screen), diag.Message{Format: textUINoScreen, Args: []any{n.Screen.Name}})
 		return nil
 	}
-	node.To = s
-	node.ToArgs = l.screenArgs(x.with(data), s, n.Args, n.Screen)
+	node.To, node.ToArgs = l.goTo(x.with(data), s, n.Args, n.Screen)
 	return node
 }
 

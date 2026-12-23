@@ -57,3 +57,28 @@ func TestContexts(t *testing.T) {
 		t.Errorf("%d files, expected index.ts, Sales.ts, Billing.ts", len(files))
 	}
 }
+
+// TestSections: screens across contexts (compiler plan 0066): a shared
+// section two contexts' screens join, a context's section another context
+// adds a tab to through its ACL, an imported screen embedded and opened.
+func TestSections(t *testing.T) {
+	m, err := pipeline.Load(source.NewFileSet(), filepath.Join("testdata", "sections"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.HasErrors() {
+		t.Fatal(m.Diagnostics)
+	}
+	data, err := json.MarshalIndent(uigen.Generate(m.Info), "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden.Check(t, filepath.Join("testdata", "sections.ui.json"), append(data, '\n'))
+	// The app's graph (plan 0067): the menu, the rows opened, the section's
+	// tabs between its members, the embedded screen.
+	graph, err := json.MarshalIndent(uigen.Generate(m.Info).Graph("Console"), "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden.Check(t, filepath.Join("testdata", "sections.graph.json"), append(graph, '\n'))
+}

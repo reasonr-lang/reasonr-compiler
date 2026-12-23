@@ -254,7 +254,7 @@ func (c *checker) collectGlobals(decls []ast.Decl) {
 	var inner []*types.Decl          // inner entities of aggregates
 	migrations := map[string]*ast.Ident{}
 	tests := map[string]*ast.BasicLit{}
-	for _, d := range decls {
+	for _, d := range withImports(decls) {
 		switch d := d.(type) {
 		case *ast.MigrationDecl:
 			if prev := migrations[d.Name.Name]; prev != nil {
@@ -374,6 +374,8 @@ func declKind(d ast.Decl) (types.DeclKind, *ast.Ident, bool) {
 		return types.ScreenDecl, d.Name, true
 	case *ast.PrimitiveDecl:
 		return types.PrimitiveDecl, d.Name, true
+	case *ast.SectionDecl:
+		return types.SectionDecl, d.Name, true
 	}
 	return 0, nil, false
 }
@@ -390,6 +392,7 @@ var (
 		types.AppDecl:        "App name",
 		types.ScreenDecl:     "Screen name",
 		types.PrimitiveDecl:  "Primitive name",
+		types.SectionDecl:    "Section name",
 	}
 	kindRole      = "Role name"
 	kindFeature   = "Flag name"
@@ -418,4 +421,26 @@ func (c *checker) lowerName(id *ast.Ident, kind string) {
 	if id.Name != "" && types.IsUpper(id.Name) {
 		c.bag.Add(diag.E0106, rangeOf(id), kind, id.Name, textLower)
 	}
+}
+
+// withImports are the declarations and the screens and sections ACLs import
+// (compiler plan 0066): an imported one is a declaration of the ACL's own
+// context, by its local name.
+func withImports(decls []ast.Decl) []ast.Decl {
+	out := decls
+	for _, d := range decls {
+		a, ok := d.(*ast.ACLDecl)
+		if !ok {
+			continue
+		}
+		for _, m := range a.Members {
+			switch m := m.(type) {
+			case *ast.ScreenDecl:
+				out = append(out[:len(out):len(out)], m)
+			case *ast.SectionDecl:
+				out = append(out[:len(out):len(out)], m)
+			}
+		}
+	}
+	return out
 }

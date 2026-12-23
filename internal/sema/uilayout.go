@@ -212,6 +212,9 @@ func (l *layout) prim(x *uiCtx, n *ast.PrimNode, parent *Node) *Node {
 	if s := l.ui.find(n.Name, name); s != nil {
 		return l.screenRef(x, n, parent, s)
 	}
+	if sec := l.ui.section(n.Name, name); sec != nil {
+		return l.sectionRef(x, n, parent, sec)
+	}
 	d := l.c.bag.Add(diag.E0704, rangeOf(n.Name), diag.Message{Format: textUIUnknown, Args: []any{name}})
 	var cands []string
 	for _, p := range l.ui.Visible(n.Name) {
@@ -257,7 +260,7 @@ func (l *layout) screenRef(x *uiCtx, n *ast.PrimNode, parent *Node, s *Screen) *
 	case len(n.Children) > 0:
 		l.c.bag.Add(diag.E0704, rangeOf(n.Name), diag.Message{Format: textUIScreenKids, Args: []any{s.Name}})
 	}
-	node.ToArgs = l.screenArgs(x, s, n.Args, n.Name)
+	node.To, node.ToArgs = l.goTo(x, s, n.Args, n.Name)
 	l.cond(x, node, n.Cond)
 	if n.Label != nil {
 		node.Label = n.Label.Value
@@ -406,11 +409,16 @@ func (l *layout) bindScreen(x *uiCtx, node *Node, b *ast.Binding) {
 	}
 	s := l.ui.find(b.Type, b.Type.Name)
 	if s == nil {
+		if sec := l.ui.section(b.Type, b.Type.Name); sec != nil && node.Prim.Name != "Embed" {
+			// A link to a section opens its first member (plan 0066).
+			ref := l.sectionRef(x, &ast.PrimNode{Name: b.Type, Args: b.Args}, node.Parent, sec)
+			node.To, node.ToArgs, node.Section, node.Members = ref.To, ref.ToArgs, ref.Section, ref.Members
+			return
+		}
 		l.c.bag.Add(diag.E0703, rangeOf(b.Type), diag.Message{Format: textUINoScreen, Args: []any{b.Type.Name}})
 		return
 	}
-	node.To = s
-	node.ToArgs = l.screenArgs(x, s, b.Args, b.Type)
+	node.To, node.ToArgs = l.goTo(x, s, b.Args, b.Type)
 }
 
 // bindQuery binds a primitive to a query; false means the primitive's type

@@ -54,6 +54,8 @@ func (p *printer) decl(d ast.Decl) doc {
 		return p.app(d)
 	case *ast.ScreenDecl:
 		return p.screen(d)
+	case *ast.SectionDecl:
+		return p.sectionDecl(d)
 	case *ast.PatternDecl:
 		return p.pattern(d)
 	case *ast.TourDecl:
@@ -290,6 +292,10 @@ func (p *printer) member(m ast.Member) doc {
 			d = cat(d, text(", "), p.ident(a.Name), text(": "), p.expr(a.Value))
 		}
 		return cat(d, text(")"))
+	case *ast.ScreenDecl:
+		return p.screen(m) // an ACL's imported screen (plan 0066)
+	case *ast.SectionDecl:
+		return p.sectionDecl(m)
 	case *ast.ActorAsDecl:
 		head := cat(text("actor "), p.ident(m.To), text(" = "))
 		for i, id := range m.From {

@@ -3304,6 +3304,20 @@
       "binds": "screen"
     },
     {
+      "name": "Embed",
+      "std": true,
+      "binds": "screen"
+    },
+    {
+      "name": "SectionTabs",
+      "std": true,
+      "binds": "section"
+    },
+    {
+      "name": "More",
+      "std": true
+    },
+    {
       "name": "Toolbar",
       "std": true
     },

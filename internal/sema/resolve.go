@@ -23,6 +23,7 @@ var (
 		types.AppDecl:       "an app",
 		types.ScreenDecl:    "a screen",
 		types.PrimitiveDecl: "a UI primitive",
+		types.SectionDecl:   "a section",
 	}
 )
 

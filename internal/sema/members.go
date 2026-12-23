@@ -147,6 +147,10 @@ func (c *checker) collectMembers(d *types.Decl) {
 		if n.Params != nil {
 			d.Params = c.params(n.Params)
 		}
+	case *ast.SectionDecl:
+		if n.Params != nil {
+			d.Params = c.params(n.Params)
+		}
 	}
 }
 

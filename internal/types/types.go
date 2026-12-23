@@ -198,11 +198,12 @@ const (
 	AppDecl
 	ScreenDecl
 	PrimitiveDecl
+	SectionDecl // a section of screens (compiler plan 0066)
 )
 
 var declKindNames = [...]string{
 	EntityDecl: "entity", ActorDecl: "actor", ProjectionDecl: "projection", ValueDecl: "value",
-	EnumDecl: "enum", ExternalDecl: "external", AppDecl: "app", ScreenDecl: "screen", PrimitiveDecl: "primitive",
+	EnumDecl: "enum", ExternalDecl: "external", AppDecl: "app", ScreenDecl: "screen", PrimitiveDecl: "primitive", SectionDecl: "section",
 }
 
 func (k DeclKind) String() string { return declKindNames[k] }

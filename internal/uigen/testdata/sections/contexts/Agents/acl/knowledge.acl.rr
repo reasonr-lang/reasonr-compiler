@@ -1,0 +1,3 @@
+acl Knowledge
+  ## A knowledge base's page
+  screen BasePage(baseId Base.Id) = Knowledge.BasePage(baseId: Knowledge.KnowledgeBase.Id(baseId))

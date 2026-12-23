@@ -139,9 +139,20 @@ func (p *parser) parseScreen(doc *ast.CommentGroup, anns *annotations) *ast.Scre
 		d.Params = p.parseParams()
 	}
 	d.Title = p.titleOf(anns)
+	d.Icon, d.Exported = p.iconOf(anns), p.exportedOf(anns)
 	anns.done()
 	if p.at(token.STRING) {
 		p.oldSyntax("a title after the screen", `@title("…") above it`)
+	}
+	if p.at(token.IN) {
+		// screen NotificationSettings in Settings(order: 60): a member of a
+		// section (compiler plan 0066).
+		d.InPos = p.tok.Pos
+		p.next()
+		d.In = p.parseIdent()
+		if p.at(token.LPAREN) {
+			d.InArgs = p.parseArgs()
+		}
 	}
 	if p.at(token.ASSIGN) {
 		// screen Rides = ListPage(Ride.Board, card: RidePage): a page
@@ -174,6 +185,104 @@ func (p *parser) parseScreen(doc *ast.CommentGroup, anns *annotations) *ast.Scre
 		p.layout = false
 		p.expectDedent()
 	}
+	d.EndPos = p.prevEnd
+	return d
+}
+
+// iconOf takes @icon(name): a screen's or a section's icon.
+func (p *parser) iconOf(anns *annotations) *ast.Ident {
+	if a := anns.take("icon"); a != nil {
+		return p.annIdent(a, 0)
+	}
+	return nil
+}
+
+// exportedOf takes @exported: other contexts may import the declaration.
+func (p *parser) exportedOf(anns *annotations) source.Pos {
+	if a := anns.take("exported"); a != nil {
+		return a.Pos()
+	}
+	return source.NoPos
+}
+
+// parseImport reads "= Context.Screen(args)" of an ACL's screen or section;
+// the current token is "=".
+func (p *parser) parseImport() *ast.Import {
+	im := &ast.Import{Assign: p.tok.Pos}
+	p.next()
+	im.Path = append(im.Path, p.parseIdent())
+	for p.at(token.DOT) {
+		p.next()
+		im.Path = append(im.Path, p.parseIdent())
+	}
+	if p.at(token.LPAREN) {
+		im.Args = p.parseArgs()
+	}
+	return im
+}
+
+// parseScreenImport reads an ACL's screen: screen Name[(params)] =
+// Context.Screen[(args)] (compiler plan 0066).
+func (p *parser) parseScreenImport(doc *ast.CommentGroup) *ast.ScreenDecl {
+	d := &ast.ScreenDecl{Doc: doc, Screen: p.tok.Pos}
+	p.next()
+	d.Name = p.parseIdent()
+	if p.at(token.LPAREN) {
+		d.Params = p.parseParams()
+	}
+	if p.at(token.ASSIGN) {
+		d.Import = p.parseImport()
+	} else {
+		p.errorExpected(`"= Context.Screen": the screen an ACL imports`)
+	}
+	p.expectNewline()
+	d.EndPos = p.prevEnd
+	return d
+}
+
+// parseSection reads [@title("…")] [@icon(i)] [@exported] section
+// Name[(params)] [reads Type.Query(args)] [= Primitive(args)], or in an
+// ACL section Name[(params)] = Context.Section(args) (compiler plan 0066).
+func (p *parser) parseSection(doc *ast.CommentGroup, anns *annotations, acl bool) *ast.SectionDecl {
+	d := &ast.SectionDecl{AnnPos: anns.pos(), Doc: doc, Section: p.tok.Pos}
+	p.next()
+	d.Name = p.parseIdent()
+	if t := p.memberTitle(anns); t != nil {
+		d.Title = t
+	}
+	d.Icon, d.Exported = p.iconOf(anns), p.exportedOf(anns)
+	anns.done()
+	if p.at(token.LPAREN) {
+		d.Params = p.parseParams()
+	}
+	if acl {
+		if p.at(token.ASSIGN) {
+			d.Import = p.parseImport()
+		} else {
+			p.errorExpected(`"= Context.Section": the section an ACL imports`)
+		}
+		p.expectNewline()
+		d.EndPos = p.prevEnd
+		return d
+	}
+	if p.atWord("reads") {
+		d.ReadsPos = p.tok.Pos
+		p.next()
+		x := p.parseExpr()
+		d.Reads = p.bindingOf(x)
+	}
+	if p.at(token.ASSIGN) {
+		p.next()
+		f := &ast.PrimNode{Name: p.parseIdent()}
+		np := p.parseNodeProps()
+		if np.first != nil {
+			p.error(source.Range{Start: np.first.Pos(), End: np.first.End()}, diag.E0012, "a parameter of the frame: name: value", "an expression")
+		}
+		f.Args, f.Rparen = np.args, np.rparen
+		f.EndPos = p.prevEnd
+		d.Frame = f
+	}
+	p.expectNewline()
 	d.EndPos = p.prevEnd
 	return d
 }
@@ -462,7 +571,15 @@ func (p *parser) parsePrimParams() *ast.PrimParamList {
 	l := &ast.PrimParamList{Lparen: p.tok.Pos}
 	p.next()
 	for !p.at(token.RPAREN) && !p.atLineEnd() {
-		pp := &ast.PrimParam{Name: p.parseIdent()}
+		var background source.Pos
+		if p.at(token.AT) {
+			anns := p.parseAnnotations()
+			if a := anns.take("background"); a != nil {
+				background = a.Pos()
+			}
+			anns.done()
+		}
+		pp := &ast.PrimParam{Name: p.parseIdent(), Background: background}
 		if p.at(token.LPAREN) {
 			pp.Query = p.parseParams()
 		}
@@ -517,7 +634,7 @@ func (p *parser) parsePrimItem() ast.PrimItem {
 		}
 		p.next()
 		switch {
-		case p.at(token.COMMAND), p.at(token.SCREEN):
+		case p.at(token.COMMAND), p.at(token.SCREEN), p.atWord(ast.BindSection) && p.peek(1).Kind == token.RPAREN:
 			it.KindPos, it.Kind = p.tok.Pos, p.tok.Text
 			p.next()
 		case (p.atWord(ast.BindField) || p.atWord(ast.BindInput)) && startsType(p.peek(1).Kind):

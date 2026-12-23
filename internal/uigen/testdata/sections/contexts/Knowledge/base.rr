@@ -1,0 +1,18 @@
+value BaseCard
+  title string
+
+aggregate KnowledgeBase
+  id uuid
+  title string
+
+  query(admin) Card(baseId KnowledgeBase.Id) BaseCard
+    let b = [baseId]
+    return BaseCard(title: b?.title ?? "")
+
+@title("Base") @exported
+screen BasePage(baseId KnowledgeBase.Id)
+  Card(KnowledgeBase.Card)
+
+@title("Knowledge") @icon(book)
+screen KnowledgeSettings in Settings(order: 20)
+  Toolbar

@@ -301,7 +301,26 @@ func walkChildren(v Visitor, node Node) {
 		if n.Template != nil {
 			Walk(v, n.Template)
 		}
+		walkImport(v, n.Import)
+		if n.In != nil {
+			walkIdent(v, n.In)
+			walkArgs(v, n.InArgs)
+		}
 		walkNodes(v, n.Nodes)
+	case *SectionDecl:
+		walkDoc(v, n.Doc)
+		if n.Title != nil && n.Title.Pos() < n.Section {
+			Walk(v, n.Title)
+		}
+		walkIdent(v, n.Name)
+		walkParams(v, n.Params)
+		if n.Reads != nil {
+			Walk(v, n.Reads)
+		}
+		if n.Frame != nil {
+			Walk(v, n.Frame)
+		}
+		walkImport(v, n.Import)
 	case *PatternDecl:
 		walkDoc(v, n.Doc)
 		walkIdent(v, n.Name)
@@ -817,4 +836,16 @@ func walkLit(v Visitor, x *BasicLit) {
 	if x != nil {
 		Walk(v, x)
 	}
+}
+
+// walkImport walks an ACL's import of a screen or a section: the path and
+// the arguments.
+func walkImport(v Visitor, i *Import) {
+	if i == nil {
+		return
+	}
+	for _, id := range i.Path {
+		walkIdent(v, id)
+	}
+	walkArgs(v, i.Args)
 }

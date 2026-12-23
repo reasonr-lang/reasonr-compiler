@@ -24,6 +24,7 @@ const (
 	BindScreen                  // a screen
 	BindField                   // a data field of type BindType: display
 	BindInput                   // a parameter of type BindType: input
+	BindSection                 // a section: its members go into it (compiler plan 0066)
 )
 
 // PartBinds is what lowercase names mean in a part.
@@ -114,6 +115,8 @@ type PrimParam struct {
 	FieldType types.Type   // ParamField: the field type or nil
 	Optional  bool         // has a default value or = auto
 	Auto      bool
+	// Background: a command the primitive calls on its own, no place (plan 0067).
+	Background bool
 	// Default is the default value of a ParamValue if it is a constant.
 	Default constant.Value
 }
@@ -162,6 +165,7 @@ var (
 	textUIParamType  = "parameter %q: type %s does not fit — a simple type, a query (list<T>, page<T>, a value), field<T>, screen or command"
 	textUICmdDefault = "a command parameter is optional only with = none"
 	textUIAutoField  = "= auto is only allowed for field<…> parameters"
+	textUIBackground = "@background is for a command parameter: the primitive calls it on its own"
 	textUIDefault    = "the default of parameter %q must be a constant of its type"
 	textUIDupName    = "%q is repeated in primitive %s"
 	textUIUnion      = "type alternatives (|) are only allowed in binds and query parameters"
@@ -316,6 +320,8 @@ func (c *checker) primBinds(p *Primitive, it *ast.BindsItem, vars map[string]*ty
 		p.Binds = BindCommand
 	case ast.BindScreen:
 		p.Binds = BindScreen
+	case ast.BindSection:
+		p.Binds = BindSection
 	case ast.BindField, ast.BindInput:
 		p.Binds = BindField
 		if it.Kind == ast.BindInput {
@@ -398,10 +404,14 @@ func (c *checker) primParam(p *Primitive, pp *ast.PrimParam, vars map[string]*ty
 	if pp.IsAuto() {
 		c.bag.Add(diag.E0701, rangeOf(pp), textUIAutoField)
 	}
+	if pp.Background.IsValid() && !pp.IsCommand() {
+		c.bag.Add(diag.E0701, rangeOf(pp.Name), textUIBackground)
+	}
 	if pp.IsCommand() {
 		// move(to K) command: the primitive calls the command for a row of
 		// its data with the values it passes; the layout names the command.
 		prm.Kind = ParamCommand
+		prm.Background = pp.Background.IsValid()
 		if pp.Query != nil {
 			for _, q := range pp.Query.List {
 				c.lowerName(q.Name, kindParam)

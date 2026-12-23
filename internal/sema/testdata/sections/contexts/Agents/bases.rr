@@ -1,0 +1,27 @@
+value BaseRow
+  baseId Base.Id
+  title string
+
+aggregate Base
+  id uuid
+  title string
+
+  query(admin) All() list<BaseRow>
+    return [Base]
+      .limit(20)
+      .select(BaseRow(baseId: id, title: title))
+
+@title("Bases")
+screen Bases
+  List(Base.All, onOpen: BasePage)
+  List(Agent.All, onOpen: AgentPage)
+
+@title("Loop")
+screen Loop
+  Embed(Loop)  # want "E0721"
+
+## An agent's page, from a base: a link to a section opens its first member
+@title("Base agents")
+screen BaseAgents(agentId Agent.Id)  # want "W1302"
+  Toolbar
+    Link(AgentPage, label: "The agent")

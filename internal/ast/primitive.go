@@ -44,6 +44,10 @@ type PrimParam struct {
 	Command source.Pos // the command result of a command parameter
 	Default Expr       // or nil
 	AutoPos source.Pos // = auto
+	// Background is @background of a command parameter (compiler plan
+	// 0067): the primitive calls it on its own (a beacon, a tour's
+	// progress), not on a person's press, so it is no place to test.
+	Background source.Pos
 }
 
 // IsAuto reports whether the compiler chooses the parameter value.
@@ -62,6 +66,7 @@ type PrimItem interface {
 const (
 	BindCommand = "command"
 	BindScreen  = "screen"
+	BindSection = "section" // a section's frame (compiler plan 0066)
 	BindField   = "field"
 	BindInput   = "input"
 )

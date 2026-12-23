@@ -497,7 +497,7 @@ func (e *explainer) places(md *types.Method) {
 	if u := e.info.UI; u != nil {
 		for _, a := range u.Apps {
 			for _, p := range a.Places {
-				if p.Node.Method == md {
+				if _, m := p.Method(); m == md {
 					out = append(out, p.Name)
 				}
 			}

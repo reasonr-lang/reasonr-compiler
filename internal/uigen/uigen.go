@@ -53,7 +53,10 @@ func Generate(info *sema.Info) *model.UI {
 	placeIDs := map[*sema.Place]int{} // node numbers of places on screens
 	for _, s := range u.Screens {
 		b := &builder{info: info, u: u, apps: s.Apps, ids: map[*sema.Node]int{}}
-		us := model.UIScreen{Name: s.Name, Title: s.Title, Nodes: b.nodes(s.Nodes)}
+		us := model.UIScreen{Name: s.Name, Title: s.Title, Icon: s.Icon, Nodes: b.nodes(s.Nodes)}
+		if s.Section != nil {
+			us.Section, us.Order = s.Section.Real().Name, s.Order
+		}
 		for _, p := range s.Params {
 			us.Params = append(us.Params, model.UIParam{Name: p.Name, Type: p.Type.String()})
 		}
@@ -85,8 +88,12 @@ func Generate(info *sema.Info) *model.UI {
 			if pl.Screen != nil {
 				id, screen = placeIDs[pl], pl.Screen.Name
 			}
-			ua.Places = append(ua.Places, model.UIPlace{Name: pl.Name, Screen: screen, Node: id,
-				Type: pl.Node.Owner.Name, Method: pl.Node.Method.Name, Command: pl.Node.Method.Kind == types.Command})
+			owner, m := pl.Method()
+			up := model.UIPlace{Name: pl.Name, Screen: screen, Node: id, Type: owner.Name, Method: m.Name, Command: m.Kind == types.Command}
+			if pl.Param != nil {
+				up.Param = pl.Param.Param.Name
+			}
+			ua.Places = append(ua.Places, up)
 		}
 		out.Apps = append(out.Apps, ua)
 	}
@@ -166,6 +173,14 @@ func (b *builder) node(n *sema.Node) model.UINode {
 	}
 	if n.Event != nil {
 		out.Event = n.Event.Name
+	}
+	if n.Section != nil {
+		out.Frame = n.Frame
+		sec := &model.UISection{Name: n.Section.Name, Title: n.Section.Title, Icon: n.Section.Icon, Members: []model.UIMember{}}
+		for _, m := range n.Members {
+			sec.Members = append(sec.Members, model.UIMember{Screen: m.Screen.Name, Title: m.Screen.Title, Icon: m.Screen.Icon, Args: b.args(m.Args)})
+		}
+		out.Section = sec
 	}
 	out.Back = n.Back
 	out.If = b.expr(n.Cond)
@@ -507,7 +522,7 @@ func part(pt *sema.Part) model.UIPart {
 var (
 	bindNames = map[sema.BindKind]string{
 		sema.BindNone: "", sema.BindQuery: "query", sema.BindCommand: "command",
-		sema.BindScreen: "screen", sema.BindField: "field", sema.BindInput: "input",
+		sema.BindScreen: "screen", sema.BindField: "field", sema.BindInput: "input", sema.BindSection: "section",
 	}
 	paramKinds = map[sema.ParamKind]string{
 		sema.ParamValue: "value", sema.ParamQuery: "query", sema.ParamSearch: "search",
@@ -572,7 +587,7 @@ func tours(u *sema.UI, placeIDs map[*sema.Place]int) []model.UITour {
 			if s.At != nil {
 				st.Field = s.At.Field
 				for _, pl := range t.App.Places {
-					if pl.Node == s.At {
+					if pl.Node == s.At && pl.Param == nil {
 						st.Place, st.Node = pl.Name, placeIDs[pl]
 					}
 				}

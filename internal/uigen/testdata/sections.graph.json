@@ -1,0 +1,115 @@
+[
+  {
+    "kind": "menu",
+    "node": 2,
+    "to": "Agents.Profile",
+    "label": "link:Agents.Profile",
+    "name": "Console → Profile (menu, Settings)"
+  },
+  {
+    "kind": "menu",
+    "node": 3,
+    "to": "Agents.Bases",
+    "label": "link:Agents.Bases",
+    "name": "Console → Bases (menu, Bases)"
+  },
+  {
+    "kind": "section",
+    "from": "Agents.Profile",
+    "node": 1,
+    "to": "Knowledge.KnowledgeSettings",
+    "label": "link:Knowledge.KnowledgeSettings",
+    "name": "Console.Profile → KnowledgeSettings (section, Settings)"
+  },
+  {
+    "kind": "section",
+    "from": "Knowledge.KnowledgeSettings",
+    "node": 1,
+    "to": "Agents.Profile",
+    "label": "link:Agents.Profile",
+    "name": "Console.KnowledgeSettings → Profile (section, Settings)"
+  },
+  {
+    "kind": "open",
+    "from": "Agents.Bases",
+    "node": 1,
+    "to": "Agents.BaseView",
+    "args": [
+      {
+        "name": "baseId",
+        "type": "Agents.Base.Id",
+        "from": "event",
+        "node": 1,
+        "field": "baseId"
+      }
+    ],
+    "row": 1,
+    "label": "item:Console.Bases:Base.All",
+    "name": "Console.Bases → BaseView (open, Base.All)"
+  },
+  {
+    "kind": "open",
+    "from": "Agents.Bases",
+    "node": 5,
+    "to": "Agents.AgentOverview",
+    "args": [
+      {
+        "name": "agentId",
+        "type": "Agents.Agent.Id",
+        "from": "event",
+        "node": 5,
+        "field": "agentId"
+      }
+    ],
+    "row": 5,
+    "label": "item:Console.Bases:Agent.All",
+    "name": "Console.Bases → AgentOverview (open, Agent.All)"
+  },
+  {
+    "kind": "embed",
+    "from": "Agents.BaseView",
+    "node": 1,
+    "to": "Knowledge.BasePage",
+    "args": [
+      {
+        "name": "baseId",
+        "type": "Knowledge.KnowledgeBase.Id",
+        "from": "param",
+        "field": "baseId"
+      }
+    ],
+    "name": "Console.BaseView → BasePage (embed, BasePage)"
+  },
+  {
+    "kind": "section",
+    "from": "Agents.AgentOverview",
+    "node": 1,
+    "to": "Evals.AgentEvals",
+    "args": [
+      {
+        "name": "agentId",
+        "type": "Evals.Agent.Id",
+        "from": "param",
+        "field": "agentId"
+      }
+    ],
+    "label": "link:Evals.AgentEvals",
+    "name": "Console.AgentOverview → AgentEvals (section, Agents.AgentPage)"
+  },
+  {
+    "kind": "section",
+    "from": "Evals.AgentEvals",
+    "node": 1,
+    "to": "Agents.AgentOverview",
+    "args": [
+      {
+        "name": "agentId",
+        "type": "Agents.Agent.Id",
+        "from": "param",
+        "field": "agentId"
+      }
+    ],
+    "label": "link:Agents.AgentOverview",
+    "name": "Console.AgentEvals → AgentOverview (section, Agents.AgentPage)"
+  }
+]

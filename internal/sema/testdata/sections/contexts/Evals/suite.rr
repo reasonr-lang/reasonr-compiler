@@ -1,0 +1,23 @@
+value SuiteRow
+  suiteId Suite.Id
+  name string
+
+aggregate Agent
+  id uuid
+
+aggregate Suite
+  id uuid
+  agent Agent.Id?
+  name string
+
+  index byAgent(agent)
+
+  query(admin) ForAgent(agentId Agent.Id) list<SuiteRow>
+    return [Suite]
+      .where(agent == agentId)
+      .limit(20)
+      .select(SuiteRow(suiteId: id, name: name))
+
+@title("Evaluations") @icon(flask)
+screen AgentEvals(agentId Agent.Id) in AgentPage(order: 40)
+  List(Suite.ForAgent)

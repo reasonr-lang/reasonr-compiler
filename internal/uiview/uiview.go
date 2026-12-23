@@ -321,7 +321,18 @@ func (b *Builder) node(t *texts, s *model.UIScreen, n model.UINode, used map[str
 		owner = s.Name
 	}
 	out := Node{UINode: n}
-	if n.Bind != nil {
+	if sec := n.Section; sec != nil {
+		// A section's title and its members' in the language (plan 0066).
+		c := *sec
+		c.Title = t.title(sec.Name, sec.Title)
+		c.Members = make([]model.UIMember, len(sec.Members))
+		for i, m := range sec.Members {
+			m.Title = t.title(m.Screen, m.Title)
+			c.Members[i] = m
+		}
+		out.UINode.Section = &c
+	}
+	if n.Bind != nil && !n.Frame {
 		out.Place = b.App.Name + ":" + n.Key
 		if s != nil {
 			out.Place = b.App.Name + "." + s.Name + ":" + n.Key
@@ -332,6 +343,8 @@ func (b *Builder) node(t *texts, s *model.UIScreen, n model.UINode, used map[str
 				}
 			}
 		}
+	}
+	if n.Bind != nil {
 		markTypes(n.Bind.Result, used)
 		for _, a := range n.Bind.Args {
 			markTypes(a.Type, used)

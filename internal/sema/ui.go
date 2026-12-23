@@ -29,12 +29,17 @@ type UI struct {
 	Nodes map[ast.UINode]*Node
 	// Tours are the apps' tours (compiler plan 0059).
 	Tours []*Tour
+	// Sections are the sections of screens, an ACL's imported ones too
+	// (compiler plan 0066).
+	Sections []*Section
 
 	apps    map[string]*App
 	screens map[string]*Screen
 	// find looks up a screen by name from the place it is written (namespaces, scope.go).
-	find  func(at ast.Node, name string) *Screen
-	prims map[string]*Primitive
+	find func(at ast.Node, name string) *Screen
+	// section looks up a section by name from the place it is written (plan 0066).
+	section func(at ast.Node, name string) *Section
+	prims   map[string]*Primitive
 	// prim looks up a primitive by name from the place it is written: the
 	// bounded context's own, then a shared or the catalog's one.
 	prim  func(at ast.Node, name string) *Primitive
@@ -94,6 +99,9 @@ type App struct {
 	// AutoSource is the layout the automatic UI built (app … auto): reasonr
 	// ui eject prints it.
 	AutoSource []byte
+	// imported are the screens the app reaches through an ACL's import,
+	// by the import that led to them first (compiler plan 0066).
+	imported map[*Screen]ast.Node
 }
 
 // Screen is a screen: parameters, a title, a layout.
@@ -108,6 +116,66 @@ type Screen struct {
 	Apps []*App
 	// Me is the type of me on the screen: the actor of all its apps, or nil.
 	Me *types.Decl
+	// Import is an ACL's imported screen: another context's screen under
+	// a local name, its parameters translated (compiler plan 0066); such a
+	// screen has no layout and belongs to no app: a node that names it
+	// goes to the screen it imports.
+	Import *Import
+	// Section is the section the screen is a member of (screen X in
+	// Settings(order: 60)), its order there; nil — none.
+	Section *Section
+	Order   int
+	Icon    string
+	// Exported: other contexts may import the screen (@exported).
+	Exported bool
+}
+
+// Import is the screen or the section an ACL imports, with the
+// translation of its parameters: by the target's parameter, the local
+// parameter whose value it takes or a constant (compiler plan 0066).
+type Import struct {
+	Screen  *Screen
+	Section *Section
+	Args    map[string]*ImportArg
+}
+
+// ImportArg is a translated parameter: the value of a local parameter as
+// is (an identifier or an enum translated 1:1), or a constant.
+type ImportArg struct {
+	Local string
+	Const *Expr
+}
+
+// Section is a section of screens (compiler plan 0066): a frame primitive
+// its members are put into, its title (read from Reads, when the section
+// has a record) and its members by order. An ACL's imported section has
+// Import and no members of its own: the members it gets go to the section
+// it imports.
+type Section struct {
+	Name   string
+	Decl   *types.Decl
+	Node   *ast.SectionDecl
+	Params []*types.Var
+	Title  string
+	Icon   string
+	// Frame is the primitive the members go into, its parameters' values.
+	Frame       *Primitive
+	FrameParams map[string]*PrimValue
+	// Reads is the query the title reads, bound to the section's parameters.
+	ReadsOwner  *types.Decl
+	ReadsMethod *types.Method
+	ReadsArgs   []*Arg
+	Exported    bool
+	Import      *Import
+	Members     []*Screen
+}
+
+// Real is the section a member goes to: the imported one for an ACL's.
+func (s *Section) Real() *Section {
+	if s.Import != nil && s.Import.Section != nil {
+		return s.Import.Section
+	}
+	return s
 }
 
 // NodeKind is what a layout line turned out to be.
@@ -171,14 +239,30 @@ type Node struct {
 	Auto []string
 	// Key is the node key in texts without a screen: Order.Edit, Table#2, status.
 	Key string
+	// Section is the section of a frame node (Frame: the primitive its
+	// member's lines go into) or of a menu item that opens it (compiler
+	// plan 0066); Members are the links to its members, their parameters
+	// from the scope.
+	Section *Section
+	Frame   bool
+	Members []*MemberLink
 
 	Children []*Node
 
 	s subst // the inferred type variables
 }
 
-// Bound reports whether the node is bound to a command or a query: such a node is a place.
-func (n *Node) Bound() bool { return n.Method != nil }
+// Bound reports whether the node is bound to a command or a query: such a
+// node is a place. A section's frame reads its title's query, but it is
+// not a place: it is on every member.
+func (n *Node) Bound() bool { return n.Method != nil && !n.Frame }
+
+// MemberLink is a link to a member of a section: its screen and its
+// parameters' values.
+type MemberLink struct {
+	Screen *Screen
+	Args   []*Arg
+}
 
 // SourceKind is where the value of an argument, a target or a screen parameter comes from.
 type SourceKind uint8
@@ -256,6 +340,18 @@ type Place struct {
 	App    *App
 	Screen *Screen // nil for the app root
 	Node   *Node
+	// Param is a command parameter the node's primitive calls (compiler
+	// plan 0067): the place is the control that calls it, Node.param.
+	Param *PrimValue
+}
+
+// Method is the place's type and method: the node's binding, or the
+// command its primitive calls.
+func (p *Place) Method() (*types.Decl, *types.Method) {
+	if p.Param != nil {
+		return p.Param.Owner, p.Param.Method
+	}
+	return p.Node.Owner, p.Node.Method
 }
 
 // Methods are the commands and queries the UI binds to: layout nodes, query

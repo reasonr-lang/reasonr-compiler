@@ -318,6 +318,12 @@ var (
 	E0720 = errorSpec("E0720",
 		"a tour",
 		"%s")
+	E0721 = errorSpec("E0721",
+		"a screen across contexts",
+		"%s")
+	E0722 = errorSpec("E0722",
+		"a section",
+		"%s")
 )
 
 // E08xx — tests.
