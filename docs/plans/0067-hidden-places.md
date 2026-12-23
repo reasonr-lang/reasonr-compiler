@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | A model test says what a person does: "the dispatcher opens a driver's details". In memory and through the API that is one call. In the interface a person has to get there: open the menu, go to a list, find the row, open it, perhaps press "⋯". Today the web driver opens the screen by its address and looks for the button on the page, so a button behind "⋯", in a collapsed group or on a wizard's next step is never found, and no menu item or link is ever pressed. A project's console could not fold its actions into "⋯" because of this. The author (2026-12-23): build a graph of how every action is reached, and let the driver walk it from the app to the action of each `when` |
-| **Status** | Draft. Accepted by the author: the graph, one UI run per test with places and transitions spread over the tests (§5). Open: §8 |
+| **Status** | Done (2026-12-23): every proposal accepted (§8), implemented as §9 says |
 | **Repositories** | `reasonr-compiler` (the graph in the app's description, the places of a primitive's commands, `More`), `reasonr-web` (the runtime's labels, std-ui, the driver `places`, the catalog test helpers), `reasonr-mobile` (std-mobile, the Appium page), `reasonr-docs` |
 
 ---
@@ -133,3 +133,15 @@ They are a second way. The same action must be on a screen, where the graph reac
 2. Should a fast local mode remain, opening screens by address (`--direct`), with the full walk always in `make check` and the release? It is quicker, but covers no transition.
 3. Should a primitive's own controls become places (§6.3)? Then a rating and a board's move are tested through the interface, and every such command needs a control a person can press.
 4. Should the rules of §6.5 fail a primitive's test (proposed), or only be reported?
+
+## 9. As built
+
+- §8 accepted as proposed: `More` is the model's choice, `--direct` is the fast mode, a primitive's controls are places, the rules fail a primitive's test.
+- `More` is a standard primitive, not a part: it goes in a `Toolbar`, an `Actions` or a `RowActions` alike.
+- The graph is `UI.Graph(app)` of the UI program, derived from the description the runtimes get: the menu, links, rows opened, a section's tabs, embedded screens. The catalog's own folding is not in it: the driver finds it on the page, `data-rr-holds`.
+- The driver finds the walks with the engine's screen data as the step's caller (a breadth-first search from the app's start, pruned to the screens that lead to the place, the rows of a list's first page), then presses them; it reveals a held label by pressing its holders, up to a depth of four. A command a primitive calls is pressed by its `call:` control whose `data-rr-values` match the step's; the values it does not pass are typed into `input:<the node's place>.<name>`.
+- A test runs once; the place and the walk are picked by the step's place in the sources (`StepOf`), and the engine's runner asks the driver for **reruns** after the suite (`kind.TestRuns.Reruns`): for each place and transition no step took, the first step that could have.
+- `expectReachable` runs in `reasonr-ui test` itself, before a test's cleanup and after it; it checks the labels of `testRR` too.
+- On a phone: the host labels a holder `holds:<hash>` and the bridge says what it holds; a control that calls a command carries its values in its testID (`call:…|{…}`).
+- `@background` on a primitive's command parameter keeps it from being a place (the tours' progress).
+- Not done: a context menu, a long press and a swipe have no holder of their own (§6.5 asks the same actions to be pressable anyway); virtualized lists are not checked by `expectReachable`.

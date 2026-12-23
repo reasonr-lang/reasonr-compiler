@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | A project's console has a settings page whose tabs belong to three bounded contexts (a person's notifications, their chat channels, their API keys), and record pages that other contexts add to (an agent's page with its evaluations, its conversations, its knowledge). A context's screen cannot name another context's screen (E0704), so each tab became a separate screen. The author (2026-12-23): the interface must be as the original product's; the screens need something like micro-frontends, wrapped in an ACL, because a foreign screen belongs to another model |
-| **Status** | Accepted by the author (2026-12-23): both mechanisms, `Embed` now, only marked screens are imported, shared sections in `src/sections/`, a section is a primitive its members are put into (§6) |
+| **Status** | Done (2026-12-23): the author's decisions (§6), implemented as §7 says |
 | **Repositories** | `reasonr-compiler` (the language, its checks, the schema, the screen descriptions, the UI types), `reasonr-engine` (screen data of embedded screens), `reasonr-web` and `reasonr-mobile` (the frame of a section, embedded screens, the drivers), `reasonr-docs` |
 
 ---
@@ -163,3 +163,12 @@ With the ACL alone, a settings page would be a screen in one context that import
 3. Only screens marked `@exported` may be imported (§3.1).
 4. A shared section lives in `src/sections/`.
 5. A section is a primitive its members are put into: the section names it (`section Settings = SideNav(...)`), and how it looks in a situation is the primitive's own (§3.2).
+
+## 7. As built
+
+- The language as §3 and §6 say: `screen Local(params) = Context.Screen(args)` and `section Local(params) = Context.Section(args)` in an ACL, `@exported`, `section Name(params) [reads T.Query] [= Primitive(args)]` in `src/sections/` or a context, `screen X(...) in Section(order: n)`, `@icon`, `binds(section)`; E0721 and E0722 with their explanations; the formatter.
+- The embedding primitive is **`EmbedScreen`**, not `Embed`: a project's app may be called Embed (AgenticOS has one), and a catalog name may not be redeclared.
+- The compiler puts a member's lines into its section's frame: the member's first node is the frame primitive, its binding the query the title reads, with the links to every member (`UINode.Section`, `frame`), not a place and keyed `Frame`, so moving a screen into a section changes none of its place names.
+- The engine says which members the caller sees (a frame's state `members`, a section's menu item hidden when none), translates an id 1:1 when a member of another context passes its own id of the record to the frame's query, and frames a member whose title's record it cannot read.
+- The runtimes: the core draws the frame (`SectionFrame`: the title with the record's fields, the members the user sees) and `EmbedScreen` (its own description and data, read again with the screen around it); std-ui and std-mobile have `SectionTabs`; a screen framed by its section leaves its title to the frame.
+- Not done: an embedded screen's own live subscription (it reads again when the screen around it does); go to definition through an ACL goes to the imported screen itself.
