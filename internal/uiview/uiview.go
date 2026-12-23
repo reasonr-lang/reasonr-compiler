@@ -416,7 +416,8 @@ func (b *Builder) types(t *texts, used map[string]bool) map[string]Type {
 }
 
 // messages are the texts of the errors and notifications of the types whose
-// commands and queries the screen is bound to: the runtime shows them.
+// commands and queries the screen is bound to, or its primitives call (a
+// board's move, an answer's rating): the runtime shows them.
 func (b *Builder) messages(t *texts, nodes []model.UINode) map[string]Message {
 	owners := map[string]bool{}
 	var walk func([]model.UINode)
@@ -424,6 +425,13 @@ func (b *Builder) messages(t *texts, nodes []model.UINode) map[string]Message {
 		for _, n := range list {
 			if n.Bind != nil {
 				owners[n.Bind.Type] = true
+			}
+			for _, pv := range n.Params {
+				for _, bd := range []*model.UIBind{pv.Command, pv.Query} {
+					if bd != nil {
+						owners[bd.Type] = true
+					}
+				}
 			}
 			walk(n.Children)
 		}
