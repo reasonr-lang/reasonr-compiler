@@ -50,3 +50,11 @@ Each is a later step if a model needs it.
 | Compiler | `sema/testdata/streams.rr`, `streams_ui.rr` (each E1292 case, E1293, E0708, E0716); the formatter; the explanations' examples |
 | Engine | `internal/streams` (fan-out, a slow subscriber, the end); `appapi.TestStreams` (subscribe, post, the key spelled otherwise, role, a refused key, no key); `appapi.TestActAs` (the history names the impersonator); `porttest.RunAnalytics` (`committedBy` grouped and filtered) on memory, `memrows`, PostgreSQL, ClickHouse; `testdata/analytics` "Who made the events" |
 | Web | `StreamText`: streams then shows the field, stops its subscription, does not subscribe when the field is there |
+
+## 4. Found while a project used it
+
+| What | Fixed |
+|---|---|
+| A system with a fake had its streams skipped; a system named short was not found; the reads type was a type reference | `e0edd38`, engine `5a8bd4e` |
+| A stream's key could not come from the data of a primitive bound to one value (a conversation's card with its run): only a list's rows were in scope | `c6f36be` (`streams_ui.rr`: `Answer(Run.Latest, source: Llm.output)`) |
+| The children of a context's own row type (`children(TaskRow)` of `list<TaskRow>`) were typed `Item[]`, though the runtime renders them per row | `bedc33a` (uigen `contexts`: `Sales.Board`) |
