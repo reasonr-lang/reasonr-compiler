@@ -40,6 +40,13 @@ aggregate Run
       return
     return RunCard(runId: runId, answer: r.answer)
 
+  query(clerk) Latest() RunCard
+    let r = [Run].first
+    if r == none
+      notFound()
+      return
+    return RunCard(runId: r.id, answer: r.answer)
+
   query(clerk) All(pageReq PageRequest) page<RunRow>
     return [Run]
       .page(pageReq)
@@ -53,6 +60,14 @@ screen RunPage(runId Run.Id)
     answer(StreamText(source: Llm.other))  # want "E0708"
     answer(StreamText(source: Llm.complete))  # want "E0716"
 
+## A run's answer as it streams
+primitive Answer(source stream = none)
+  binds(RunCard)
+
+screen LatestRun
+  Answer(Run.Latest, source: Llm.output)
+  Answer(Run.Latest, source: Llm.other)  # want "E0708"
+
 screen Runs
   Table(Run.All, onOpen: RunPage)
     Columns
@@ -61,3 +76,4 @@ screen Runs
 app(clerk) Main
   Menu
     Runs
+    LatestRun

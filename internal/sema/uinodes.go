@@ -884,6 +884,10 @@ func (l *layout) streamValue(x *uiCtx, node *Node, pp *PrimParam, e ast.Expr) *P
 	if node.Method != nil && node.Method.Kind == types.Query {
 		if el := elemOf(node.Method.Result); el != nil {
 			y = y.with(fieldsScope(el, SrcRow, node))
+		} else if r, ok := node.Method.Result.(*types.Value); ok {
+			// A primitive bound to one value (a conversation's card): the
+			// key may be a field of its own data.
+			y = y.with(fieldsScope(r, SrcData, node))
 		}
 	}
 	v.Args = l.methodArgs(y, nil, m, nil, nil, e)
