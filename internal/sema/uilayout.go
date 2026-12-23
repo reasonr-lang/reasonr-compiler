@@ -655,7 +655,7 @@ func (l *layout) methodArgs(x *uiCtx, node *Node, m *types.Method, args *ast.Arg
 			continue // the engine passes it (plan 0026): not an input
 		}
 		if a := explicit[p.Name]; a != nil {
-			a.Input = m.Kind == types.Command && !a.Source.Fixed()
+			a.Input = m.Kind == types.Command && !a.Source.Fixed() && !l.keptID(a)
 			a.Param = p
 			out = append(out, a)
 			continue
@@ -681,10 +681,23 @@ func (l *layout) methodArgs(x *uiCtx, node *Node, m *types.Method, args *ast.Arg
 			arg.Source = SrcInput
 			arg.Default = !required(p)
 		}
-		arg.Input = arg.Source == SrcInput || m.Kind == types.Command && !arg.Source.Fixed()
+		arg.Input = arg.Source == SrcInput || m.Kind == types.Command && !arg.Source.Fixed() && !l.keptID(arg)
 		out = append(out, arg)
 	}
 	return out
+}
+
+// keptID reports whether an argument is an identifier the row, the data or
+// an event gives and the app offers no picker of: it is passed as it is,
+// not entered (a row's agent, a page's record). With a picker it is an
+// input that starts with it, as any value of the scope is.
+func (l *layout) keptID(a *Arg) bool {
+	switch a.Source {
+	case SrcRow, SrcData, SrcEvent:
+	default:
+		return false
+	}
+	return isID(types.Unwrap(a.Type)) && l.defaultFor(a.Type, RoleInput) == nil
 }
 
 // explicitArgs checks the arguments set in a binding. A bare name of a
