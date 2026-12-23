@@ -32,7 +32,7 @@ func mapCmd(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return 2
 	}
-	m, code := loadModel(path, "", false, stderr)
+	m, code := loadModelQuiet(path, "", false, stderr)
 	if m == nil {
 		return code
 	}
@@ -49,7 +49,7 @@ func mapCmd(args []string, stdout, stderr io.Writer) int {
 		h := tools.Find(m.Program, m.Info, *find, 20)
 		v, text = h, func(w io.Writer) error {
 			for _, x := range h {
-				fmt.Fprintf(w, "%s %s (%s) %s\n", x.Kind, x.Name, x.File, x.Doc)
+				fmt.Fprintf(w, "%s %s (%s:%d) %s\n", x.Kind, x.Name, x.File, x.Line, x.Doc)
 			}
 			return nil
 		}
@@ -103,6 +103,14 @@ var devTools = []map[string]any{
 		map[string]any{"context": map[string]any{"type": "string"}}, "context"),
 	tool("find", "Search the model by name and by meaning — names, titles, descriptions, comments: where is a booking made, who emits Ride.completed",
 		map[string]any{"text": map[string]any{"type": "string"}, "limit": map[string]any{"type": "integer"}}, "text"),
+	tool("refs", "Every use of a declaration by the compiler's name resolution, instead of searching the text: a type, a command, an event, a field, a parameter (Context.Type.member.param), an enum value; each use with the declaration it stands in and its part (model, ui, test, fake, demo)",
+		map[string]any{"name": map[string]any{"type": "string", "description": "a full name (Conversations.Share.Revoke), its end (Share.Revoke) or file.rr:line:col"}, "part": map[string]any{"type": "string", "description": "only these parts, comma-separated: model, ui, test, fake, demo"}}, "name"),
+	tool("show", "The text of a declaration with its comments, annotations and line numbers, instead of reading its file",
+		map[string]any{"name": map[string]any{"type": "string"}, "refs": map[string]any{"type": "boolean", "description": "list the uses after the text"}}, "name"),
+	tool("rename", "Rename a declaration with all its uses in the model, the screens, the tests and the fakes, and the {placeholders} of a parameter's titles; refused when the module would have more errors after it. Without write it lists the files it would change",
+		map[string]any{"name": map[string]any{"type": "string"}, "to": map[string]any{"type": "string"}, "write": map[string]any{"type": "boolean"}}, "name", "to"),
+	tool("explain", "What a type or a method does: its access, checks, actions in order, who calls it, its UI places",
+		map[string]any{"name": map[string]any{"type": "string", "description": "Context.Type or Context.Type.method"}}, "name"),
 	tool("callers", "The commands, reactions and rules that call a command (Context.Type.Command)",
 		map[string]any{"command": map[string]any{"type": "string"}}, "command"),
 	tool("tests_of", "The tests that name a type or a member (Context.Type or Context.Type.member)",
@@ -182,6 +190,36 @@ func serveMCP(path string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 // callDevTool runs a tool on the model as it is now.
 func callDevTool(path, name string, args map[string]any) (string, error) {
+	str0 := func(k string) string { s, _ := args[k].(string); return s }
+	switch name {
+	case "refs", "show", "rename":
+		var out, errs bytes.Buffer
+		var code int
+		switch name {
+		case "refs":
+			a := []string{str0("name"), path}
+			if p := str0("part"); p != "" {
+				a = append([]string{"--part", p}, a...)
+			}
+			code = refsCmd(a, &out, &errs)
+		case "show":
+			a := []string{str0("name"), path}
+			if r, _ := args["refs"].(bool); r {
+				a = append([]string{"--refs"}, a...)
+			}
+			code = showCmd(a, &out, &errs)
+		case "rename":
+			a := []string{str0("name"), str0("to"), path}
+			if w, _ := args["write"].(bool); w {
+				a = append([]string{"-w"}, a...)
+			}
+			code = renameCmd(a, &out, &errs)
+		}
+		if code != 0 {
+			return "", fmt.Errorf("%s", strings.TrimSpace(errs.String()))
+		}
+		return out.String(), nil
+	}
 	var log bytes.Buffer
 	m, _ := loadModel(path, "", false, &log)
 	if m == nil {
@@ -216,8 +254,14 @@ func callDevTool(path, name string, args map[string]any) (string, error) {
 			limit = int(n)
 		}
 		for _, h := range tools.Find(m.Program, m.Info, str("text"), limit) {
-			fmt.Fprintf(&b, "%s %s (%s) %s\n", h.Kind, h.Name, h.File, h.Doc)
+			fmt.Fprintf(&b, "%s %s (%s:%d) %s\n", h.Kind, h.Name, h.File, h.Line, h.Doc)
 		}
+	case "explain":
+		out, err := tools.Explain(m, str("name"))
+		if err != nil {
+			return "", err
+		}
+		b.WriteString(out)
 	case "callers":
 		for _, c := range tools.Callers(m.Info, str("command")) {
 			fmt.Fprintln(&b, c)

@@ -86,6 +86,16 @@ app(clerk) Office
 	if strings.Join(move.Provided, ",") != "to" {
 		t.Errorf("provided %v", move.Provided)
 	}
+	// The control that calls the command is a place of its own (plan 0067).
+	var place *model.UIPlace
+	for i := range u.Apps[0].Places {
+		if p := &u.Apps[0].Places[i]; p.Param == "move" {
+			place = p
+		}
+	}
+	if place == nil || place.Name != "Office.Cards:Card.Cards.move" || place.Type != "Desk.Card" || place.Method != "Move" || !place.Command || place.Node != board.ID {
+		t.Errorf("the place of the command parameter: %+v", place)
+	}
 	ts := uigen.TypeScript(u)
 	var all strings.Builder
 	for _, src := range ts {

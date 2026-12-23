@@ -45,6 +45,7 @@ func (c *checker) checkUI() {
 		return nil
 	}
 	u.ctxOf = c.ctxOf
+	u.section = func(at ast.Node, name string) *Section { return u.findSection(c, at, name) }
 	u.prim = func(at ast.Node, name string) *Primitive {
 		if ctx := c.ctxOf(at); ctx != "" {
 			if p := u.prims[qualify(ctx, name)]; p != nil {
@@ -68,12 +69,17 @@ func (c *checker) checkUI() {
 			u.Primitives = append(u.Primitives, p)
 			u.prims[p.Name] = p
 		case *ast.ScreenDecl:
-			s := &Screen{Name: d.Name, Decl: d, Node: n, Params: d.Params}
+			s := &Screen{Name: d.Name, Decl: d, Node: n, Params: d.Params, Exported: n.Exported.IsValid()}
 			if n.Title != nil {
 				s.Title = n.Title.Value
 			}
-			u.Screens = append(u.Screens, s)
+			if n.Icon != nil {
+				s.Icon = n.Icon.Name
+			}
 			u.screens[s.Name] = s
+			if n.Import == nil { // an ACL's import is a name, not a screen of its own (plan 0066)
+				u.Screens = append(u.Screens, s)
+			}
 		case *ast.AppDecl:
 			a := c.appHeader(d, n)
 			u.Apps = append(u.Apps, a)
@@ -103,6 +109,7 @@ func (c *checker) checkUI() {
 		}
 	}
 	c.autoApps(u)
+	c.uiSections(u)
 	c.uiReach(u)
 	for _, a := range u.Apps {
 		l := &layout{c: c, ui: u, apps: []*App{a}, me: a.Me}
@@ -115,7 +122,11 @@ func (c *checker) checkUI() {
 			params.add(p.Name, p.Type, SrcParam, nil, p.Node, p)
 		}
 		s.Nodes = l.nodes((&uiCtx{scopes: []*uiScope{params}}).only(textUIRoot), s.Node.Nodes, nil)
+		if s.Section != nil {
+			s.Nodes = l.frame(s, s.Nodes)
+		}
 	}
+	c.embedCycles(u)
 	for _, a := range u.Apps {
 		assignKeys(a.Nodes)
 		exprFuncs(a.Name, a.Nodes)
@@ -128,6 +139,7 @@ func (c *checker) checkUI() {
 		}
 	}
 	c.uiPlaces(u)
+	c.importedApps(u)
 	c.checkTexts(u)
 	c.checkTours(u)
 }
@@ -268,18 +280,39 @@ func samePattern(a, b types.Type) bool {
 // embeddings from the root (RFC §22.2).
 func (c *checker) uiReach(u *UI) {
 	for _, a := range u.Apps {
+		a.imported = map[*Screen]ast.Node{}
 		queue := u.refs(appNodes(a.Node), nil)
 		seen := map[*Screen]bool{}
 		for len(queue) > 0 {
-			s := queue[0]
+			r := queue[0]
 			queue = queue[1:]
-			if s == nil || seen[s] {
+			s := r.screen
+			if s == nil {
+				continue
+			}
+			if im := s.Import; im != nil {
+				// An ACL's import leads to the screen it imports (plan 0066).
+				if im.Screen == nil {
+					continue
+				}
+				if _, ok := a.imported[im.Screen]; !ok && !seen[im.Screen] {
+					a.imported[im.Screen] = r.at
+				}
+				s = im.Screen
+			}
+			if seen[s] {
 				continue
 			}
 			seen[s] = true
 			a.Screens = append(a.Screens, s)
 			s.Apps = append(s.Apps, a)
 			queue = append(queue, u.refs(s.Node.Nodes, nil)...)
+			if s.Section != nil {
+				// A member's frame links to the section's other members.
+				for _, m := range s.Section.Real().Members {
+					queue = append(queue, ref{screen: m, at: s.Node.In})
+				}
+			}
 		}
 	}
 	for _, s := range u.Screens {
@@ -287,10 +320,27 @@ func (c *checker) uiReach(u *UI) {
 	}
 }
 
+// ref is a screen a line refers to and the line.
+type ref struct {
+	screen *Screen
+	at     ast.Node
+}
+
 // refs are the screens lines refer to: embeddings, navigation items, Link,
-// on transitions.
-func (u *UI) refs(nodes []ast.UINode, parent *Primitive) []*Screen {
-	var out []*Screen
+// on transitions; a section's members (plan 0066).
+func (u *UI) refs(nodes []ast.UINode, parent *Primitive) []ref {
+	var out []ref
+	screen := func(at *ast.Ident) {
+		if s := u.find(at, at.Name); s != nil {
+			out = append(out, ref{s, at})
+			return
+		}
+		if sec := u.section(at, at.Name); sec != nil {
+			for _, m := range sec.Real().Members {
+				out = append(out, ref{m, at})
+			}
+		}
+	}
 	for _, n := range nodes {
 		switch n := n.(type) {
 		case *ast.PrimNode:
@@ -300,11 +350,11 @@ func (u *UI) refs(nodes []ast.UINode, parent *Primitive) []*Screen {
 				out = append(out, u.refs(n.Children, nil)...)
 			case u.prim(n.Name, name) != nil:
 				if b := n.Binding; b != nil && b.IsScreen() && b.Target == nil {
-					out = append(out, u.find(b.Type, b.Type.Name))
+					screen(b.Type)
 				}
 				out = append(out, u.refs(n.Children, u.prim(n.Name, name))...)
-			case u.find(n.Name, name) != nil:
-				out = append(out, u.find(n.Name, name))
+			default:
+				screen(n.Name)
 			}
 		case *ast.FieldNode:
 			var p *Primitive
@@ -314,7 +364,7 @@ func (u *UI) refs(nodes []ast.UINode, parent *Primitive) []*Screen {
 			out = append(out, u.refs(n.Children, p)...)
 		case *ast.OnNode:
 			if n.Screen != nil {
-				out = append(out, u.find(n.Screen, n.Screen.Name))
+				screen(n.Screen)
 			}
 		}
 	}
@@ -331,8 +381,16 @@ func assignKeys(nodes []*Node) {
 		for _, n := range list {
 			base := ""
 			switch {
+			case n.Frame:
+				// A section's frame is on every member: its key takes no
+				// number from the member's own lines (plan 0066).
+				n.Key = "Frame"
+				walk(n.Children)
+				continue
 			case n.Method != nil:
 				base = n.Owner.Short + "." + n.Method.Name
+			case n.Section != nil && n.Kind == NodeScreen:
+				base = n.Section.Decl.Short
 			case n.To != nil && n.Kind != NodeOn:
 				base = n.To.Decl.Short
 			case n.Kind == NodeField:
@@ -401,10 +459,23 @@ func (c *checker) appPlaces(a *App, s *Screen, nodes []*Node) {
 				c.bag.Add(diag.W1301, nodeRange(n.AST), n.Owner.Name+"."+n.Method.Name, a.Name)
 			}
 		}
-		for _, pv := range n.Params {
-			if pv.Param.Kind == ParamCommand && pv.Method != nil && !c.callable(a, pv.Owner, pv.Method) {
+		for _, pv := range orderedParams(n) {
+			if pv.Param.Kind != ParamCommand || pv.Method == nil {
+				continue
+			}
+			if !c.callable(a, pv.Owner, pv.Method) {
 				c.bag.Add(diag.W1301, rangeOf(pv.Expr), pv.Owner.Name+"."+pv.Method.Name, a.Name)
 			}
+			if pv.Param.Background {
+				continue
+			}
+			// The control that calls a primitive's command is a place
+			// of its own (plan 0067): Board:Deal.Board.move.
+			name := a.Name + ":" + n.Key + "." + pv.Param.Name
+			if s != nil {
+				name = a.Name + "." + screenInApp(a, s) + ":" + n.Key + "." + pv.Param.Name
+			}
+			a.Places = append(a.Places, &Place{Name: name, App: a, Screen: s, Node: n, Param: pv})
 		}
 		c.appPlaces(a, s, n.Children)
 	}
@@ -497,4 +568,18 @@ func screenInApp(a *App, s *Screen) string {
 		}
 	}
 	return s.Decl.Short
+}
+
+// orderedParams are a node's parameter values in its primitive's order.
+func orderedParams(n *Node) []*PrimValue {
+	if n.Prim == nil {
+		return nil
+	}
+	var out []*PrimValue
+	for _, pp := range n.Prim.Params {
+		if v := n.Params[pp.Name]; v != nil && v.Param != nil {
+			out = append(out, v)
+		}
+	}
+	return out
 }

@@ -1,0 +1,14 @@
+role admin
+
+value Spec
+  steps int
+  name string
+
+aggregate A
+  id uuid
+
+  @mcp(hidden)
+  query(admin) Q() Spec
+    let s = Spec(steps: 1, name: "a")
+    let bad = s.with(size: 2)  # want "E0204"
+    return s.with(steps: "two")  # want "E0202"

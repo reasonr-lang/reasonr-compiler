@@ -159,6 +159,18 @@ func (m *Model) Test() bool { return m.test }
 // Schema is the storage and API schema of the model (RFC §30.5).
 func (m *Model) Schema() *Schema { return m.bc.Schema }
 
+// AggregateSearches are the functions that search the aggregates of
+// events (plan 0047): a store must keep the analytics rows for them.
+func (m *Model) AggregateSearches() []string {
+	var out []string
+	for i := range m.bc.Funcs {
+		if f := &m.bc.Funcs[i]; len(f.Aggs) > 0 {
+			out = append(out, f.Name)
+		}
+	}
+	return out
+}
+
 // Rollups builds the templates of the model's rollups (plan 0047, A7).
 func (m *Model) Rollups(ctx context.Context, a *Arena) ([]RollupSpec, error) {
 	return m.mach.Rollups(ctx, a)
@@ -347,16 +359,21 @@ func (m *Model) UsedScreen(app, screen string) {
 }
 
 // UsedPlace marks the place of an app at a screen's node used (screen ""
-// is the app's root); nothing when the usage is not recorded or the node
-// is no place.
-func (m *Model) UsedPlace(app, screen string, node int) {
+// is the app's root); param is the command parameter of the node's
+// primitive a call went through, "" for the node's own binding (plan
+// 0067). Nothing when the usage is not recorded or the node is no place.
+func (m *Model) UsedPlace(app, screen string, node int, param ...string) {
 	u := m.mach.Usage()
 	if u == nil {
 		return
 	}
+	want := ""
+	if len(param) > 0 {
+		want = param[0]
+	}
 	if a := m.UI().App(app); a != nil {
 		for _, p := range a.Places {
-			if p.Screen == screen && p.Node == node {
+			if p.Screen == screen && p.Node == node && p.Param == want {
 				u.Used(p.Name)
 				return
 			}

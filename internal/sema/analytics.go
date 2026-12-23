@@ -87,7 +87,7 @@ type aggState struct {
 
 // ownColumns are the row's own columns; an event field of such a name is
 // E1707.
-var ownColumns = []string{"id", "event", "committedAt"}
+var ownColumns = []string{"id", "event", "committedAt", "committedBy"}
 
 // aggSearch checks an aggregate search and returns its type: the select's
 // value for the totals, a page or a list of them by group.
@@ -270,6 +270,9 @@ func (b *body) aggSource(x *ast.SearchExpr) *AggSearch {
 	s.Columns["id"] = &AggColumn{Name: "id", Type: d.ID, Own: true}
 	s.Columns["event"] = &AggColumn{Name: "event", Type: tString, Own: true}
 	s.Columns["committedAt"] = &AggColumn{Name: "committedAt", Type: tTimestamp, Own: true}
+	// Who made the unit of work: none for a row the store has no author of
+	// (rows made before 0.8.1).
+	s.Columns["committedBy"] = &AggColumn{Name: "committedBy", Type: optional(tString), Own: true}
 	return s
 }
 

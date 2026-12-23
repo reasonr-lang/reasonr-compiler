@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"sort"
 	"strings"
 
@@ -18,23 +19,29 @@ func statesCmd(args []string, stdout, stderr io.Writer) int {
 	if err := fl.Parse(args); err != nil {
 		return 2
 	}
+	// A type is a name that is no path: Run, Conversations.Run.
 	only, rest := "", fl.Args()
-	if len(rest) > 0 && !strings.ContainsAny(rest[0], "/.") || len(rest) > 1 {
+	if len(rest) > 1 || len(rest) == 1 && !isPath(rest[0]) {
 		only, rest = rest[0], rest[1:]
 	}
 	path, ok := onePath(rest, "states", stderr)
 	if !ok {
 		return 2
 	}
-	m, code := loadModel(path, "", false, stderr)
+	m, code := loadModelQuiet(path, "", false, stderr)
 	if m == nil {
 		return code
+	}
+	// A full name: the type of that bounded context (Conversations.Run).
+	ctx, name := "", only
+	if i := strings.LastIndex(only, "."); i > 0 {
+		ctx, name = only[:i], only[i+1:]
 	}
 	found := false
 	for _, f := range m.Program.Files {
 		for _, d := range f.AST.Decls {
 			e, ok := d.(*ast.EntityDecl)
-			if !ok || only != "" && e.Name.Name != only {
+			if !ok || only != "" && (e.Name.Name != name || ctx != "" && f.Context != ctx && !strings.HasSuffix(f.Context, "."+ctx)) {
 				continue
 			}
 			for _, mem := range e.Members {
@@ -74,6 +81,12 @@ func statesCmd(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+// isPath reports whether an argument names a file or a directory.
+func isPath(s string) bool {
+	_, err := os.Stat(s)
+	return err == nil
 }
 
 func identName(x ast.Expr) string {

@@ -19,11 +19,10 @@ aggregate Ticket
   index byStatus(status, subject)
 
   ## Opens a ticket and tells the team's chat
+  @create
   @title("Open a ticket: {about}")
   @mcp("Opens a ticket with a short subject; the team's chat hears of it.")
   command(staff) Open(about string)
-    if [id]
-      alreadyOpen()
     if about.trim() == ""
       subjectRequired()
     if hasErrors
@@ -33,7 +32,7 @@ aggregate Ticket
 
   ## The chat has the news
   command(notifier) Notified()
-    notified()
+    chatTold()
 
   @when(open)
   @title("Close the ticket")
@@ -46,14 +45,13 @@ aggregate Ticket
     subject = about
     status = open
 
-  event notified()
+  event chatTold()
     notified = true
 
   @title("Closed")
   event closed()
     status = closed
 
-  error alreadyOpen
   error subjectRequired
   error notFound
 

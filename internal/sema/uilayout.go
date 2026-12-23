@@ -212,6 +212,9 @@ func (l *layout) prim(x *uiCtx, n *ast.PrimNode, parent *Node) *Node {
 	if s := l.ui.find(n.Name, name); s != nil {
 		return l.screenRef(x, n, parent, s)
 	}
+	if sec := l.ui.section(n.Name, name); sec != nil {
+		return l.sectionRef(x, n, parent, sec)
+	}
 	d := l.c.bag.Add(diag.E0704, rangeOf(n.Name), diag.Message{Format: textUIUnknown, Args: []any{name}})
 	var cands []string
 	for _, p := range l.ui.Visible(n.Name) {
@@ -257,7 +260,7 @@ func (l *layout) screenRef(x *uiCtx, n *ast.PrimNode, parent *Node, s *Screen) *
 	case len(n.Children) > 0:
 		l.c.bag.Add(diag.E0704, rangeOf(n.Name), diag.Message{Format: textUIScreenKids, Args: []any{s.Name}})
 	}
-	node.ToArgs = l.screenArgs(x, s, n.Args, n.Name)
+	node.To, node.ToArgs = l.goTo(x, s, n.Args, n.Name)
 	l.cond(x, node, n.Cond)
 	if n.Label != nil {
 		node.Label = n.Label.Value
@@ -406,11 +409,16 @@ func (l *layout) bindScreen(x *uiCtx, node *Node, b *ast.Binding) {
 	}
 	s := l.ui.find(b.Type, b.Type.Name)
 	if s == nil {
+		if sec := l.ui.section(b.Type, b.Type.Name); sec != nil && node.Prim.Name != "EmbedScreen" {
+			// A link to a section opens its first member (plan 0066).
+			ref := l.sectionRef(x, &ast.PrimNode{Name: b.Type, Args: b.Args}, node.Parent, sec)
+			node.To, node.ToArgs, node.Section, node.Members = ref.To, ref.ToArgs, ref.Section, ref.Members
+			return
+		}
 		l.c.bag.Add(diag.E0703, rangeOf(b.Type), diag.Message{Format: textUINoScreen, Args: []any{b.Type.Name}})
 		return
 	}
-	node.To = s
-	node.ToArgs = l.screenArgs(x, s, b.Args, b.Type)
+	node.To, node.ToArgs = l.goTo(x, s, b.Args, b.Type)
 }
 
 // bindQuery binds a primitive to a query; false means the primitive's type
@@ -647,7 +655,7 @@ func (l *layout) methodArgs(x *uiCtx, node *Node, m *types.Method, args *ast.Arg
 			continue // the engine passes it (plan 0026): not an input
 		}
 		if a := explicit[p.Name]; a != nil {
-			a.Input = m.Kind == types.Command && !a.Source.Fixed()
+			a.Input = m.Kind == types.Command && !a.Source.Fixed() && !l.keptID(a)
 			a.Param = p
 			out = append(out, a)
 			continue
@@ -673,10 +681,23 @@ func (l *layout) methodArgs(x *uiCtx, node *Node, m *types.Method, args *ast.Arg
 			arg.Source = SrcInput
 			arg.Default = !required(p)
 		}
-		arg.Input = arg.Source == SrcInput || m.Kind == types.Command && !arg.Source.Fixed()
+		arg.Input = arg.Source == SrcInput || m.Kind == types.Command && !arg.Source.Fixed() && !l.keptID(arg)
 		out = append(out, arg)
 	}
 	return out
+}
+
+// keptID reports whether an argument is an identifier the row, the data or
+// an event gives and the app offers no picker of: it is passed as it is,
+// not entered (a row's agent, a page's record). With a picker it is an
+// input that starts with it, as any value of the scope is.
+func (l *layout) keptID(a *Arg) bool {
+	switch a.Source {
+	case SrcRow, SrcData, SrcEvent:
+	default:
+		return false
+	}
+	return isID(types.Unwrap(a.Type)) && l.defaultFor(a.Type, RoleInput) == nil
 }
 
 // explicitArgs checks the arguments set in a binding. A bare name of a

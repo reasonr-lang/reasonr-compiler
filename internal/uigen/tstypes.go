@@ -19,7 +19,8 @@ import (
 //     by an enumeration and, for a page, its pages and orders; submit (a
 //     command) with the names of its errors; value (a field), value and
 //     onChange (an input: none when it is empty) and, for a file input,
-//     uploadFor, go (a screen);
+//     uploadFor, go (a screen), section (a section's frame: its title and
+//     members, plan 0066);
 //   - parameters: simple ones are values, queries are functions that call
 //     the query on the server, field is a row function, screen a transition;
 //   - children and parts: labeled elements are nodes or, for row parts,
@@ -93,7 +94,7 @@ func tsFile(ctx string) string {
 }
 
 // runtimeTypes are the runtime's types the interfaces use.
-var runtimeTypes = []string{"EnumFilter", "Item", "Page", "Paging", "QueryError", "RowItem", "RR", "Sorting"}
+var runtimeTypes = []string{"EnumFilter", "Item", "Page", "Paging", "QueryError", "RowItem", "RR", "SectionFrame", "Sorting"}
 
 // tsHeader is the head of a file: the note and the imports its body uses —
 // the runtime's types and the other files by their contexts.
@@ -245,6 +246,9 @@ func (g *tsGen) props(b *strings.Builder, p model.UIPrimitive) {
 		}
 	case "screen":
 		b.WriteString("  href: string;\n  go(): void;\n")
+	case "section":
+		// A section's frame (plan 0066): the members' links and the record its title reads.
+		b.WriteString("  section: SectionFrame;\n  data?: Record<string, unknown>;\n  loading?: boolean;\n")
 	}
 	b.WriteString("  caption?: string;\n")
 	for _, pp := range p.Params {
@@ -294,6 +298,10 @@ func (g *tsGen) param(p model.UIPrimitive, pp model.UIPrimParam) string {
 		return "(row: " + g.ts(pp.Record) + ") => " + out
 	case "screen":
 		return "() => void"
+	case "stream":
+		// Subscribes to the stream (plan 0065): text as it comes, each chunk
+		// once and in order; the returned function unsubscribes.
+		return "(onText: (text: string) => void) => () => void"
 	case "command":
 		// Called for a row of the data with the values the primitive
 		// passes; true when the command is accepted (the runtime says why not).
@@ -325,8 +333,11 @@ func rowOf(bind string) string {
 // part is children or a part: labeled elements; for a row part of a bound
 // page or list, an element renders a row.
 func (g *tsGen) part(p model.UIPrimitive, pt model.UIPart) string {
-	if pt.Binds == "type" && g.vars[pt.Type] && (strings.Contains(p.BindType, "page<"+pt.Type+">") || strings.Contains(p.BindType, "list<"+pt.Type+">")) {
-		return "RowItem<" + pt.Type + ">[]"
+	// The row type: a type variable (Table<Row>) or a context's own row
+	// type (a board's children(TaskRow) of list<TaskRow>); the runtime
+	// renders either per row (rowPart).
+	if pt.Binds == "type" && (strings.Contains(p.BindType, "page<"+pt.Type+">") || strings.Contains(p.BindType, "list<"+pt.Type+">")) {
+		return "RowItem<" + g.ts(pt.Type) + ">[]"
 	}
 	return "Item[]"
 }

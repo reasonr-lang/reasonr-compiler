@@ -354,19 +354,21 @@ func TestMCPDev(t *testing.T) {
 		`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`,
 		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"callers","arguments":{"command":"Dispatch.Trip.assignDriver"}}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"context_surface","arguments":{"contexts":["Dispatch"]}}}`,
+		`{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"refs","arguments":{"name":"Dispatch.Trip.assignDriver"}}}`,
+		`{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"show","arguments":{"name":"Dispatch.Trip.assignDriver"}}}`,
 	}, "\n") + "\n"
 	var out, errOut bytes.Buffer
 	if code := mcpCmd([]string{"--dev", taxi}, strings.NewReader(in), &out, &errOut); code != 0 {
 		t.Fatalf("code %d: %s", code, errOut.String())
 	}
 	got := out.String()
-	for _, want := range []string{`"protocolVersion"`, `"model_map"`, `"id":3`, `Dispatch.Driver`, `Trip.DriverFound(`} {
+	for _, want := range []string{`"protocolVersion"`, `"model_map"`, `"id":3`, `Dispatch.Driver`, `Trip.DriverFound(`, `"refs"`, `uses`, `command Dispatch.Trip.assignDriver`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %s in\n%s", want, got)
 		}
 	}
-	if strings.Count(got, "\n") != 4 {
-		t.Errorf("not four answers:\n%s", got)
+	if strings.Count(got, "\n") != 6 {
+		t.Errorf("not six answers:\n%s", got)
 	}
 }
 
@@ -395,5 +397,18 @@ func TestFixMoveOwner(t *testing.T) {
 		read("integrations/go.sum") != "github.com/other/y v1 h1:y\n" || !strings.Contains(read("ui/web/package.json"), `"@reasonr/std-ui"`) ||
 		!strings.Contains(read("ui/web/node_modules/x.js"), "@"+old+"/") {
 		t.Errorf("moved:\n%s", out.String())
+	}
+}
+
+// TestStatesFullName: reasonr states takes a type by its full name, and a
+// question's tool writes the model's errors, not its warnings.
+func TestStatesFullName(t *testing.T) {
+	taxi := filepath.Join("..", "..", "examples", "taxi")
+	var out, errOut bytes.Buffer
+	if code := run([]string{"states", "Dispatch.Trip", taxi}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "stateDiagram-v2") {
+		t.Fatalf("states Dispatch.Trip: %d %s%s", code, out.String(), errOut.String())
+	}
+	if strings.Contains(errOut.String(), "warning") {
+		t.Errorf("states wrote warnings:\n%s", errOut.String())
 	}
 }

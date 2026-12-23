@@ -103,14 +103,42 @@ type UIPlace struct {
 	Type    string `json:"type"`
 	Method  string `json:"method"`
 	Command bool   `json:"command,omitempty"`
+	// Param is the command parameter of the node's primitive the place
+	// calls (compiler plan 0067): the control a primitive marks with
+	// rr.calls, the label call:<place>:<row>.
+	Param string `json:"param,omitempty"`
 }
 
 // UIScreen is a screen.
 type UIScreen struct {
 	Name   string    `json:"name"`
 	Title  string    `json:"title,omitempty"`
+	Icon   string    `json:"icon,omitempty"`
 	Params []UIParam `json:"params,omitempty"`
-	Nodes  []UINode  `json:"nodes"`
+	// Section is the section the screen is a member of, Order its place
+	// there (compiler plan 0066); its first node is then the section's
+	// frame, the screen's own lines inside it.
+	Section string   `json:"section,omitempty"`
+	Order   int      `json:"order,omitempty"`
+	Nodes   []UINode `json:"nodes"`
+}
+
+// UISection is the section of a frame node or of a menu item that opens
+// it (compiler plan 0066): its title (with {field} of the frame's data)
+// and its members in order, each a link with its parameters.
+type UISection struct {
+	Name    string     `json:"name"`
+	Title   string     `json:"title,omitempty"`
+	Icon    string     `json:"icon,omitempty"`
+	Members []UIMember `json:"members"`
+}
+
+// UIMember is a member of a section: its screen, title, icon and the link's parameters.
+type UIMember struct {
+	Screen string  `json:"screen"`
+	Title  string  `json:"title,omitempty"`
+	Icon   string  `json:"icon,omitempty"`
+	Args   []UIArg `json:"args,omitempty"`
 }
 
 // UIParam is a parameter of a screen, an event or a query parameter of a primitive.
@@ -160,6 +188,10 @@ type UINode struct {
 	Event  string            `json:"event,omitempty"` // UIOnNode
 	Back   bool              `json:"back,omitempty"`
 	If     *UIExpr           `json:"if,omitempty"`
+	// Section: the node is a section's frame (Frame) or opens a section
+	// (a menu item, a link) (compiler plan 0066).
+	Section *UISection `json:"section,omitempty"`
+	Frame   bool       `json:"frame,omitempty"`
 	// Children are the children and parts; the compiler has already filled
 	// in omitted parts that bind data (Auto).
 	Children []UINode `json:"children,omitempty"`
@@ -238,8 +270,12 @@ type UIPrimValue struct {
 	// in order (arguments from "provided"); POST …/{node}?param=name.
 	Command  *UIBind  `json:"command,omitempty"`
 	Provided []string `json:"provided,omitempty"`
-	Field    string   `json:"field,omitempty"`  // field<R[, K]>
-	Screen   string   `json:"screen,omitempty"` // screen
+	// Stream is a stream parameter (plan 0065): the system's stream and its
+	// key, bound like a command's arguments; the primitive subscribes to
+	// GET /app/{app}/_streams/{System}/{stream}?key=….
+	Stream *UIBind `json:"stream,omitempty"`
+	Field  string  `json:"field,omitempty"`  // field<R[, K]>
+	Screen string  `json:"screen,omitempty"` // screen
 }
 
 // UIPrimitive is a primitive declaration: platform implementation
@@ -266,7 +302,7 @@ type UITypeVar struct {
 // UIPrimParam is a primitive parameter.
 type UIPrimParam struct {
 	Name      string    `json:"name"`
-	Kind      string    `json:"kind"` // value, query, search, field, screen, command
+	Kind      string    `json:"kind"` // value, query, search, field, screen, command, stream
 	Type      string    `json:"type,omitempty"`
 	Provided  []UIParam `json:"provided,omitempty"`
 	Record    string    `json:"record,omitempty"`

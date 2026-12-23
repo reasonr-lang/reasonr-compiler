@@ -882,3 +882,41 @@ app(admin) Office
 screen RiderList
   Riders(Rider.Find)
 ```
+
+## W1306
+
+A field and a member of a type (an event, a command, an error…) have the same name. Their texts share one key, `Type.name`: the field's label and the member's title are one text, so a translation of one is read for the other (and a title's `{placeholders}` are refused for the field). Rename the member, with `reasonr rename` at its place.
+
+```rr
+role admin
+
+aggregate Lamp
+  id uuid
+  enabled bool
+
+  @create
+  @mcp(hidden)
+  command(admin) TurnOn()
+    enabled()
+
+  @title("Turned on")
+  event enabled()
+    enabled = true
+```
+
+```rr
+role admin
+
+aggregate Lamp
+  id uuid
+  enabled bool
+
+  @create
+  @mcp(hidden)
+  command(admin) TurnOn()
+    turnedOn()
+
+  @title("Turned on")
+  event turnedOn()
+    enabled = true
+```

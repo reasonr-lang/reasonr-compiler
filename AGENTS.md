@@ -85,6 +85,10 @@ A module (RFC §23.3) is bounded contexts, apps and primitives embedded into a p
 
 | Command | What it gives |
 |---|---|
+| `reasonr refs Order.status` | Every use of a declaration by name resolution (not text search): file:line:col, the declaration it stands in, the part (model, ui, test, fake, demo); a name in full, its end or `file.rr:line:col` |
+| `reasonr show Order.Cancel` | A declaration's text with its comments, annotations and line numbers; `--refs` adds its uses |
+| `reasonr rename -w Order.Cancel.reason why` | A declaration renamed with every use and the titles' `{placeholders}`; refused if the module would have more errors |
+| `reasonr map [--surface C] [--find text]` | The model's map, a context's surface, a search by meaning with file and line; `reasonr mcp --dev` serves these and `refs`, `show`, `rename`, `explain` as MCP tools |
 | `reasonr explain Order.Cancel` | A method description: access, checks with errors, actions in order, who calls it; `reasonr explain Order` — the whole type |
 | `reasonr graph [--entity Order] [--format mermaid\|dot]` | A diagram of commands, events, calls, timers, external requests and projections; ACL reactions — "Dispatch: Ordering.Order.on placed" |
 | `reasonr graph --contexts` | The context map: ACLs from the source to the receiver with events and actors |

@@ -30,7 +30,7 @@ func buildIntrinsics() []string {
 		}
 	}
 	out = append(out,
-		"str.length", "str.trim", "str.lower", "str.upper", "str.startsWith", "str.contains", "str.matches", "str.concat",
+		"str.length", "str.trim", "str.lower", "str.upper", "str.startsWith", "str.contains", "str.matches", "str.concat", "str.replace", "str.endsWith", "str.left", "str.right", "str.fill", "uuid.parse", "set.union", "set.minus",
 		"ts.date", "dur.seconds", "date.addDays", "ts.addDays", "date.between", "ts.between",
 	)
 	for _, coll := range []string{"list", "set"} {
@@ -51,7 +51,7 @@ func buildIntrinsics() []string {
 		out = append(out, "faker."+f)
 	}
 	// Time zones (plan 0028).
-	out = append(out, "ts.dateIn", "ts.timeIn", "ts.weekdayIn", "ts.hourIn", "date.at", "date.addMonths", "date.month", "date.weekday")
+	out = append(out, "ts.dateIn", "ts.timeIn", "ts.weekdayIn", "ts.hourIn", "date.at", "date.addMonths", "date.month", "date.weekday", "time.hour", "time.minute")
 	// Aggregate history (plan 0028).
 	out = append(out, "history")
 	// Page totals (plan 0026).
@@ -103,8 +103,15 @@ func buildSigs() []Sig {
 		"str.startsWith": {Args: []model.Kind{model.KindString, model.KindString}},
 		"str.contains":   {Args: []model.Kind{model.KindString, model.KindString}},
 		"str.matches":    {Args: []model.Kind{model.KindString, model.KindString}},
-		"str.concat":     {Args: []model.Kind{model.KindString}, Variadic: true},
-		"ts.date":        {Args: []model.Kind{ts}}, "dur.seconds": {Args: []model.Kind{model.KindDuration}},
+		"str.replace":    {Args: []model.Kind{model.KindString, model.KindString, model.KindString}},
+		"str.endsWith":   {Args: []model.Kind{model.KindString, model.KindString}},
+		"str.left":       {Args: []model.Kind{model.KindString, any}}, "str.right": {Args: []model.Kind{model.KindString, any}},
+		"str.fill":   {Args: []model.Kind{model.KindString, model.KindMap}},
+		"uuid.parse": {Args: []model.Kind{model.KindString}},
+		"set.union":  {Args: []model.Kind{model.KindSet, model.KindSet}},
+		"set.minus":  {Args: []model.Kind{model.KindSet, model.KindSet}},
+		"str.concat": {Args: []model.Kind{model.KindString}, Variadic: true},
+		"ts.date":    {Args: []model.Kind{ts}}, "dur.seconds": {Args: []model.Kind{model.KindDuration}},
 		"date.addDays": {Args: []model.Kind{date, any}}, "ts.addDays": {Args: []model.Kind{ts, any}},
 		"date.between": {Args: []model.Kind{date, date, date}}, "ts.between": {Args: []model.Kind{ts, ts, ts}},
 		"ts.dateIn": {Args: []model.Kind{ts, model.KindString}}, "ts.timeIn": {Args: []model.Kind{ts, model.KindString}},
@@ -112,6 +119,7 @@ func buildSigs() []Sig {
 		"date.at":        {Args: []model.Kind{date, model.KindTime, model.KindString}},
 		"date.addMonths": {Args: []model.Kind{date, any}},
 		"date.month":     {Args: []model.Kind{date}}, "date.weekday": {Args: []model.Kind{date}},
+		"time.hour": {Args: []model.Kind{model.KindTime}}, "time.minute": {Args: []model.Kind{model.KindTime}},
 		"history":     {Args: []model.Kind{model.KindID, any}}, // a page request or a limit
 		"page.totals": {Args: []model.Kind{model.KindPage}},
 		"ts.weekIn":   {Args: []model.Kind{ts, model.KindString}}, "ts.monthIn": {Args: []model.Kind{ts, model.KindString}},

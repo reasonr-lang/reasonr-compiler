@@ -15,6 +15,17 @@ import (
 // Diagnostics are printed to stderr. If the model cannot be built or has
 // errors, it returns nil and the exit code.
 func loadModel(path, ext string, production bool, stderr io.Writer) (*pipeline.Model, int) {
+	return loadModelWith(path, ext, production, true, stderr)
+}
+
+// loadModelQuiet loads a model for a question about it (explain, graph,
+// states, map): its errors are written, its warnings only counted —
+// reasonr check is where they are read.
+func loadModelQuiet(path, ext string, production bool, stderr io.Writer) (*pipeline.Model, int) {
+	return loadModelWith(path, ext, production, false, stderr)
+}
+
+func loadModelWith(path, ext string, production, warnings bool, stderr io.Writer) (*pipeline.Model, int) {
 	dirs, err := module.Find(path)
 	if err != nil {
 		fmt.Fprintf(stderr, "reasonr: %v\n", err)
@@ -44,8 +55,18 @@ func loadModel(path, ext string, production bool, stderr io.Writer) (*pipeline.M
 		fmt.Fprintf(stderr, "reasonr: %v\n", err)
 		return nil, 2
 	}
-	if len(m.Diagnostics) > 0 {
-		if err := diag.WriteText(stderr, fset, m.Diagnostics); err != nil {
+	ds := m.Diagnostics
+	if !warnings {
+		var errs []*diag.Diagnostic
+		for _, d := range ds {
+			if d.Severity() == diag.Error {
+				errs = append(errs, d)
+			}
+		}
+		ds = errs
+	}
+	if len(ds) > 0 {
+		if err := diag.WriteText(stderr, fset, ds); err != nil {
 			fmt.Fprintf(stderr, "reasonr: %v\n", err)
 			return nil, 2
 		}

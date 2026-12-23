@@ -62,9 +62,71 @@ type ScreenDecl struct {
 	// 0060): screen Rides = ListPage(Ride.Board, card: RidePage); its Nodes
 	// are then the slots it fills (SlotNode). nil — the screen's own layout.
 	Template *PrimNode
+	// Import is another context's screen an ACL imports under the
+	// screen's name (compiler plan 0066): screen BasePage(baseId Base.Id)
+	// = Knowledge.BasePage(baseId: Knowledge.KnowledgeBase.Id(baseId));
+	// the screen has no layout then. nil — the screen's own.
+	Import *Import
+	// In is the section the screen belongs to, with its order: screen
+	// NotificationSettings in Settings(order: 60) (compiler plan 0066).
+	InPos  source.Pos
+	In     *Ident
+	InArgs *ArgList // or nil
+	// Icon is @icon(name): the screen's icon in a section's tabs and the menu.
+	Icon *Ident
+	// Exported is the position of @exported: other contexts may import the
+	// screen (or the section) through their ACLs (compiler plan 0066).
+	Exported source.Pos
 	Nodes    []UINode
 	EndPos   source.Pos
 }
+
+// Import is the right-hand side of an ACL's screen or section: another
+// context's screen and its parameters as expressions over the local ones.
+type Import struct {
+	Assign source.Pos
+	Path   []*Ident // Knowledge.BasePage
+	Args   *ArgList // or nil
+}
+
+func (i *Import) Pos() source.Pos { return i.Assign }
+func (i *Import) End() source.Pos {
+	if i.Args != nil {
+		return i.Args.End()
+	}
+	return i.Path[len(i.Path)-1].End()
+}
+
+// SectionDecl is a section (compiler plan 0066): a page frame whose members
+// are the screens declared in it. A shared one (src/sections/) has no
+// parameters; a context's may have parameters and the query its title
+// reads. Frame is the primitive the members are put into (= SideNav(…));
+// nil — the standard SectionTabs. In an ACL, Import names another
+// context's section.
+//
+//	@title("{name}")
+//	section AgentPage(agentId Agent.Id) reads Agent.Card = SideNav
+type SectionDecl struct {
+	AnnPos   source.Pos
+	Doc      *CommentGroup
+	Section  source.Pos
+	Name     *Ident
+	Params   *ParamList // or nil
+	Title    Expr       // a string, "{name}" of the record Reads reads; or nil
+	ReadsPos source.Pos
+	Reads    *Binding  // Type.Query(args) or nil
+	Frame    *PrimNode // or nil
+	Import   *Import   // or nil
+	Icon     *Ident
+	Exported source.Pos
+	EndPos   source.Pos
+}
+
+func (d *SectionDecl) Pos() source.Pos { return annStart(d.AnnPos, d.Section) }
+func (d *SectionDecl) End() source.Pos { return d.EndPos }
+func (*SectionDecl) declNode()         {}
+func (*SectionDecl) memberNode()       {}
+func (*ScreenDecl) memberNode()        {}
 
 // PatternDecl is a pattern or a page template (compiler plan 0060): a named
 // layout with parameters, expanded where it is used — a pattern as a

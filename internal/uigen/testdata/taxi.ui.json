@@ -3258,6 +3258,20 @@
       "binds": "screen"
     },
     {
+      "name": "EmbedScreen",
+      "std": true,
+      "binds": "screen"
+    },
+    {
+      "name": "SectionTabs",
+      "std": true,
+      "binds": "section"
+    },
+    {
+      "name": "More",
+      "std": true
+    },
+    {
       "name": "Toolbar",
       "std": true
     },
@@ -3970,6 +3984,18 @@
       "bindType": "E"
     },
     {
+      "name": "StreamText",
+      "std": true,
+      "binds": "field",
+      "bindType": "string",
+      "params": [
+        {
+          "name": "source",
+          "kind": "stream"
+        }
+      ]
+    },
+    {
       "name": "Countdown",
       "std": true,
       "binds": "field",
@@ -4312,7 +4338,7 @@
         }
       ],
       "binds": "input",
-      "bindType": "K | set\u003cK\u003e",
+      "bindType": "K | set\u003cK\u003e | list\u003cK\u003e",
       "params": [
         {
           "name": "search",

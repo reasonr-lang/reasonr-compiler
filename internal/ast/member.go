@@ -204,6 +204,13 @@ type RequestDecl struct {
 	TimeoutPos source.Pos
 	Timeout    Expr   // or nil
 	Body       *Block // implementation in a fake, or nil
+	// Stream: a stream of the system (stream name(key T.Id) reads T.Query,
+	// plan 0065): text the system sends to the subscribers of a record
+	// through the engine, never stored. Request is the position of the word
+	// stream; Reads is the query whose access admits a subscriber.
+	Stream   bool
+	ReadsPos source.Pos
+	Reads    Expr
 }
 
 // BadMember is a member that could not be parsed.
@@ -290,6 +297,9 @@ func (m *RequestDecl) End() source.Pos {
 	}
 	if m.Timeout != nil {
 		return m.Timeout.End()
+	}
+	if m.Reads != nil {
+		return m.Reads.End()
 	}
 	return m.Params.End()
 }

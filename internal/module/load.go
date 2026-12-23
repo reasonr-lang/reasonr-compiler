@@ -76,6 +76,7 @@ type File struct {
 	Primitives bool
 	Traits     bool
 	Texts      bool // in i18n/: only texts
+	Sections   bool // in sections/: the shared sections (plan 0066)
 	Outside    bool
 	// Dep is the dependency module the file comes from: the module path; "" for the project.
 	Dep string

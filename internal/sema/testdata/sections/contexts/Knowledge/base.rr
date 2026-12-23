@@ -1,0 +1,18 @@
+value BaseCard
+  title string
+
+aggregate KnowledgeBase
+  id uuid
+  title string
+
+  query(admin) Card(baseId KnowledgeBase.Id) BaseCard
+    let b = [baseId]
+    return BaseCard(title: b?.title ?? "")
+
+@title("Base") @exported
+screen BasePage(baseId KnowledgeBase.Id)
+  Card(KnowledgeBase.Card)
+
+@title("Hidden")
+screen Hidden(baseId KnowledgeBase.Id)  # want "W1302"
+  Card(KnowledgeBase.Card)

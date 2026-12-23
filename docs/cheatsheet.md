@@ -53,9 +53,10 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 - Operators by precedence: `.` `?.` `()` `[]` → `-x` `!x` → `*` `/` `%` → `+` `-` → `??` → comparisons, `in`, `!in` → `&&` → `||`.
 - Built-in values: `id`, `now`, `today`, `me` (the calling actor), `caller.roles`, `after` (the entity with this command's events applied), `hasErrors`, `new T.Id`.
 - Functions: `int`, `bigint`, `float`, `decimal`, `string`, `abs`, `min`, `max`, `round(x, n)`, `floor`, `ceil`, `pageRequest(size:, cursor:)`.
-- Strings: `.length`, `.trim()`, `.lower()`, `.upper()`, `.startsWith(s)`, `.contains(s)`, `.matches(regex)` (the whole string).
+- Strings: `.length`, `.trim()`, `.lower()`, `.upper()`, `.startsWith(s)`, `.endsWith(s)`, `.contains(s)`, `.matches(regex)` (the whole string), `.replace(old, new)` (every occurrence), `.left(n)` and `.right(n)` (the first or the last n characters), `.fill(values map<string, string>)` (each `{{{{name}}}}` written in the text by its value in one pass; an unknown name stays). An entity's identifier from a uuid's text: `Order.Id.parse(text)` gives `Order.Id?` (none when the text is not a uuid). Two sets of one type: `a + b` is their union, `a - b` what `a` has and `b` has not.
+- Values: `v.with(field: x, …)` is a copy of `v` with the named fields changed, the others as they are.
 - Collections: `.count`, `.isEmpty`, `.contains(x)`, `.with(x)`, `.without(x)`, `.first`, `.last`, `.at(i)`, `.get(k)`, `.put(k, v)`, `.keys`, `.values`, `.sum`; `.first`/`.last`/`.at`/`.get` are optional.
-- Time: `.date`, `.addDays(n)`, `.between(a, b)`, `duration.seconds`, `at.dateIn(z)`, `.timeIn(z)`, `.hourIn(z)`, `.weekdayIn(z)`, `day.at(t, z)`, `day.addMonths(n)`, `day.month`, `day.weekday`.
+- Time: `.date`, `.addDays(n)`, `.between(a, b)`, `duration.seconds`, `at.dateIn(z)`, `.timeIn(z)`, `.hourIn(z)`, `.weekdayIn(z)`, `day.at(t, z)`, `day.addMonths(n)`, `day.month`, `day.weekday`, `t.hour`, `t.minute` (a `time`).
 - Optionals: `x?.field`, `x ?? fallback`; after `if x == none` + `return`, `x` is `T` (smart cast).
 
 ## 3. A model in one file
@@ -254,7 +255,7 @@ What the example shows:
 - **Access** in parentheses, any one passes: a role, an actor type (`me` is its id), `self`, a field holding the caller (`customer`); none — any authenticated caller.
 - **A query** returns a value object, `list<V>` or `page<V>`, reads its own type (`[id]` is the record, `[Ride]` the search source) and calls other types' queries; no effects. Every path ends with `return value` or an error and a bare `return`.
 - **A state machine** (§15.1): `machine(field, [state: [next…]])` (`, start: [states]` — the states a record is created in), `timeout(state, after:|at:|every:, go: state|run: cmd())`, `on enter(state)`, `on leave(state)`, `group(name, [states])`, `@when`; a wrong move is `wrongTransition`, a guarded command in another state `wrongState`, on a record that does not exist `notFound`; the change is checked at the end of a command called from outside the type. `match value` with arms of values and `else`.
-- **History** (§15.2): a query returning rows with `name`, `text` (the event's `@title`), `at`, `args` from `history(id, pageReq)` or `history(id, n)`.
+- **History** (§15.2): a query returning rows with `name`, `text` (the event's `@title`), `at`, `by` (who made it; `… impersonated by …` when someone acted as another), `args` from `history(id, pageReq)` or `history(id, n)`.
 
 ## 4. Searching
 
@@ -291,7 +292,7 @@ query(admin) Days(from date, to date, pageReq PageRequest, z zone = callerZone) 
     .select(DayRow(day: day, classCode: classCode, rides: count(if: event == "completed"), revenue: sum(amount, if: event == "completed")))
 ```
 
-- **Sources:** `[T.event]` (one event's rows) or `[T.events]` (every event of the type). A row's columns are the event's fields (a value's fields each its own: `price.amount`) and `id`, `event`, `committedAt`; in `[T.events]` every field's column is optional (an event without it reads `none`): check it (`at != none && …`) and the rest of the filter, the groups and the aggregates read it as set, or give a value (`inClass ?? ""`).
+- **Sources:** `[T.event]` (one event's rows) or `[T.events]` (every event of the type). A row's columns are the event's fields (a value's fields each its own: `price.amount`) and `id`, `event`, `committedAt`, `committedBy` (who made the unit: optional, the audit); in `[T.events]` every field's column is optional (an event without it reads `none`): check it (`at != none && …`) and the rest of the filter, the groups and the aggregates read it as set, or give a value (`inClass ?? ""`).
 - **None is not true:** a comparison with `none` is none, as in SQL — `source == "CALL"` does not count a row without a source; an optional parameter filters when given, `(role == none || roleName == role)`.
 - **Group and aggregate:** `.group(key: expr, …)`, then `count()`, `sum`, `avg`, `min`, `max`, `countDistinct`, `quantile(x, q)`, each with `if: cond`; `.having`, `.sort` by keys and aggregates (`desc(sum(amount))`). Without `.group` the search is one value, the totals.
 - **Answers:** `.page(pageReq)` or `.limit(n ≤ 100)`, or the query returns `stream<Row>` (every group, sent as the store reads them: NDJSON, CSV, XLSX). Buckets: `dateIn`, `hourIn`, `weekIn`, `monthIn` in a zone; `callerZone` is the user's.
@@ -322,7 +323,7 @@ command(clerk) Book(tariff Tariff.Id)
   priced(amount: p.amount)
 ```
 
-- **External system** (§18): `external(role) System` with `request name(params[, timeout Timer.Id])` (fire after commit, the answer is a public command of that role) and `query name(params) Result` (synchronous, only from queries and `prepare`, `@cache`). **Fake** in `*.fake.rr`: `fake System` with fields, events, setup commands, request bodies that call model commands and query bodies that read the fields.
+- **External system** (§18): `external(role) System` with `request name(params[, timeout Timer.Id])` (fire after commit, the answer is a public command of that role), `query name(params) Result` (synchronous, only from queries and `prepare`, `@cache`) and `stream name(key T.Id) reads T.Query` (text the system sends to a record's subscribers, never stored; shown by `StreamText(source: System.name)`, plan 0065). **Fake** in `*.fake.rr`: `fake System` with fields, events, setup commands, request bodies that call model commands and query bodies that read the fields.
 - **Native module** (§15.7): `native H3` with `type Cell` and `cell(lat float, lon float, res int) Cell`; called as `H3.cell(…)`.
 - **Fan-out** (§15.8): `fanout(over: Unit.offline(atBase: base), run: deliver(text: body))`.
 - **Timers**: `let t = schedule(at: now + 20s, run: expire())`, keep `t` in a field through an event, `cancel(t)`.
@@ -345,7 +346,7 @@ scope EmployeeDrivers(me Employee) Driver
 
 ## 6. Bounded contexts and ACLs
 
-- Layout: `src/contexts/<Context>/` (model, `*.acl.rr`, screens, its own primitives, tests, fakes, `texts.*.rr`), `src/apps/<App>/app.rr`, `src/primitives/` (shared), `src/traits/`, `src/extensions/<name>/`. Folders inside a context only group files (the suffix is the kind); convention: `context.rr`, `model/`, `screens/`, `primitives/`, `acl/`, `tests/`, `demo/`, `perf/`, `i18n/`.
+- Layout: `src/contexts/<Context>/` (model, `*.acl.rr`, screens, its own primitives, tests, fakes, `texts.*.rr`), `src/apps/<App>/app.rr`, `src/primitives/` (shared), `src/sections/` (shared sections), `src/traits/`, `src/extensions/<name>/`. Folders inside a context only group files (the suffix is the kind); convention: `context.rr`, `model/`, `screens/`, `primitives/`, `acl/`, `tests/`, `demo/`, `perf/`, `i18n/`.
 - A primitive that names a context's type is that context's own (`contexts/Booking/primitives/ride.rr`: `primitive RideMap binds(Trip)`, full name `Booking.RideMap`), seen only by its screens; a shared one in `src/primitives/` names no context type (E1425).
 - A primitive parameter `move(to K) command` is a command the primitive calls for a row of its data (a board moving a card): `Kanban(Deal.Board, column: stage, move: Deal.Move)` — the target and the other arguments from the row, the passed values by name, the screen and constants (no form; E0708 otherwise); the implementation gets `move(row, to): Promise<boolean>`.
 - A target the layout computes may read the screen's parameters and `me`: `Edit([WeekPlan.Id(WeekKey(seller: seller, monday: monday))].Set)` — the server builds it. An app one user enters as several contexts' actors (`app(Auth.User, Crm.Staff, Organization.Staff)`) has one `me`: a command on oneself takes it, a context's screen reads it as its own actor. A primitive beside the menu may take a command too (a presence beacon). A permission group's `##` comment is its title in the role editor.
@@ -371,6 +372,7 @@ acl Organization
 - `actor X = Source.Actor by field` — X has an id of its own; the source caller is the X whose `field` holds its id — the source id's kind (`uuid?`) or the id of an actor with the same id (`account Account.Id?` with `actor Account = Auth.User`, set to `me` in a command of `Account`) —, found by a `@unique` index by the field alone (E1426); none found — the caller is not X.
 - An ACL query translates the source's query results into own types; own queries, scopes and `prepare` call it by name, a command body may not.
 - Translate an id 1:1 as `Ride.Id(id)` (only in ACLs and tests), a value with an own constructor, an enum by value names `CarClass(cls)`.
+- **Screens across contexts** (plan 0066): an ACL imports another context's `@exported` screen under a local name, its parameters translated — a local parameter as is, an id or an enum 1:1, a constant: `screen BasePage(baseId Base.Id) = Knowledge.BasePage(baseId: Knowledge.KnowledgeBase.Id(baseId))`. The local name works in `Link`, `onOpen:`, `onDone:`, `Tabs`, `EmbedScreen`. A context's section joins the same way: `section AgentPage(agentId Agent.Id) = Agents.AgentPage(agentId: Agents.Agent.Id(agentId))`. E0721: not exported, a parameter not given or not a translation, a screen embedding itself, an app that cannot show the screen (none of its nodes open to the app's members).
 
 ## 7. Interface
 
@@ -405,15 +407,18 @@ app(dispatcher, admin) Dispatch
 ```
 
 - A layout line is a **primitive** `Table(Query, props)`, a **field** `rider` or `status(StateBadge)` (its primitive, else the type's default), or a **part** `Columns`, `Actions`, `RowActions`, `Filters`. Properties: `label: "…"`, `visible: cond`, `onOpen:`/`onDone: Screen` or `back`, the primitive's parameters. No styles, no loops, no expressions beyond conditions.
-- **Binding** (§22.4): an argument comes from an explicit value, else the same-named value of the nearest scope (row → data → screen parameters, `me`), else an input; a command's target is the only `X.Id` in scope, else `me`, else a picker. In `app(Auth.User, Riders.Rider)` the caller is the user acting as the rider, so `me` targets the user's commands too (`Confirm(User.Leave)`). Name a query's value fields like the command's parameters, so an edit form fills itself.
+- **Binding** (§22.4): an argument comes from an explicit value, else the same-named value of the nearest scope (row → data → screen parameters, `me`), else an input; a command's target is the only `X.Id` in scope, else `me`, else a picker. A value of the row, the data or an event is an input that starts with it; an identifier of a type the app has no picker of is passed as it is. In `app(Auth.User, Riders.Rider)` the caller is the user acting as the rider, so `me` targets the user's commands too (`Confirm(User.Leave)`). Name a query's value fields like the command's parameters, so an edit form fills itself.
 - Access is the model's: a node whose method the caller may not call is hidden; `@when` hides a command in a state it does not allow.
+- **Sections** (plan 0066): a page frame other contexts add tabs to. `@title("Settings") section MySettings` in `src/sections/` (shared: no parameters) or `@title("{name}") section AgentPage(agentId Agent.Id) reads Agent.Card` in a context (`{name}` is the field of the record it reads); `@exported` lets other contexts' ACLs join it. A screen joins: `@title("Evals") @icon(flask) screen AgentEvals(agentId Agent.Id) in AgentPage(order: 70)` — the section's parameters, an order of its own (E0722). The section is a primitive its members go into: `section MySettings = SideNav(collapsible: true)` with `primitive SideNav(...) binds(section)`; none named — std `SectionTabs`. A menu item, a link or `onOpen:` may name a section: its first member the caller sees. A member keeps its own address, places and tests; tabs the caller may run nothing of are not shown.
+- **`EmbedScreen(Screen)`** shows a screen in place: its own data, live updates and places, no title (plan 0066).
+- **`More`** holds the secondary actions of a `Toolbar`, `Actions` or `RowActions` behind "⋯" (plan 0067). A catalog that hides a part of its children behind a control passes them to `rr.holds(items)`; a primitive's control that calls its command parameter carries `rr.calls(param, row, values)` — such a parameter is a place, `App.Screen:Node.param`, unless the primitive calls it on its own: `@background beacon(at timestamp) command`. Catalog tests fail a place hidden by `display`/`visibility` with no shown holder and a submit disabled while not busy (`aria-busy`): `expectReachable`, run by `reasonr-ui test` itself.
 - **Catalog** (`internal/std/ui.rr`, §22.8):
 
 | Group | Primitives |
 |---|---|
-| Navigation | `Menu` (search and pins by the runtime), `MenuGroup(collapsed)`, `Tabs`, `Link`, `Toolbar`, `Row`, `Stack`, `Section` |
+| Navigation | `Menu` (search and pins by the runtime), `MenuGroup(collapsed)`, `Tabs`, `Link`, `EmbedScreen`, `Toolbar`, `More`, `Row`, `Stack`, `Section`, `SectionTabs` (a section's frame) |
 | Data | `Table<Row>(size, live, tone, pages)`, `List<Row>`, `Card<V>`, `Timeline<Row>`, `Chart<Row>(label, amount)`, `LineChart<Row>(x, y, y2, y3)`, `BarChart<Row>(x, y, y2, y3, stacked)`, `Funnel<Row>(stage, amount)`, `PivotTable<Row>(rows, columns, amount)`, `ExportButton<Row>(format)` (a `stream<Row>` as CSV or XLSX), `Map(…, fill)` (fill: the rest of the screen), `RouteMap`, `ZoneMap`, `CellMap`, `PolygonEditor`, `With<V>` (a query's data for the nodes inside, shown nowhere: a form inside starts from it), `OpenAs<V>(inApp, user, label)` (opens the app in a new tab acting as that user) |
-| Field display | `Text`, `Tag`, `DateTime`, `StateBadge`, `Stepper`, `Countdown`, `KpiTile`, `Color`, `FileLink`, `Gallery`, `AudioPlayer`, `Fields`, `Items` |
+| Field display | `Text`, `Tag`, `DateTime`, `StateBadge`, `Stepper`, `Countdown`, `StreamText(source)` (a stream while the field is empty, then the field; web), `KpiTile`, `Color`, `FileLink`, `Gallery`, `AudioPlayer`, `Fields`, `Items` |
 | Commands | `Form` (`steps: true` — a wizard, a `Section` of its inputs a step), `Edit` (button + dialog), `Confirm`, `Button`; a form's `Section`, `Row`, `Stack` hold its inputs |
 | Input | `TextInput`, `NumberInput`, `Checkbox`, `Select`, `MultiSelect`, `DateInput`, `PeriodInput` (from and to, with presets), `TimeInput`, `DateTimeInput`, `WhenInput` (now, or a later day and time; empty is now), `DurationInput`, `ZoneInput`, `CountryInput`, `PhoneInput`, `DevicePushToken` (the device's push token: the browser's Web Push subscription, the phone's Expo token), `ColorInput`, `MoneyInput`, `FileInput`, `FilesInput`, `PermissionTree`, `ScopeInput`, `WeekScheduleInput`, `Group`, `ListInput`, `EntityPicker<R, K>(search, key, label)` (opens on click; a key may be a code), `SuggestInput<R, K>(suggest, key, label)` (free text with suggestions) |
 
@@ -468,6 +473,7 @@ test "A ride nobody takes is cancelled after 10 minutes"
 - `.as(role | actorIdVariable)`, `.as(e1, role: dispatcher)` — an actor with a role besides its own (plan 0049); a fake is set up without `.as`: `Matching.Setup(…)`. A create command's id is the test's: `[r1].Book(…)`.
 - Top-level `let`s are shared by the module's test files, which load in path order: a fixture can use only lets of earlier files (E0201) — put shared ones in an early file.
 - Helpers: `file(name: "a.jpg", media: "image/jpeg", size: 1000)`, `faker.name()`, `.phone()`, `.pick(list)`, `.int(a, b)`, `.date(from, to)`; `range(n)`.
+- **Through the UI** (plan 0067): `--driver web` (and `mobile`) runs a test once; a `when` step walks from the app's start to its place through the app's graph — the menu, a link, a row opened, a section's tab, "⋯" and other holders — the screen data telling which transitions the caller can take. A step takes a place and a walk by its place in the sources; what no step took, a step that could runs once more after the suite. `--coverage ui` lists the places and the transitions no step took. `--direct` opens screens by address (quicker, no transition taken). A place no walk reaches, though the data show it, fails the step: a model's or a catalog's bug.
 - `@invariant` above an error: it guards an invariant no public calls break; `--coverage model` asks no test for it (and lists it if a test gets it).
 - A race between a command's `prepare` and its unit of work: `meanwhile` right after the `when` command (one with `prepare`, E0806) — its steps run as given steps in between, then the command's unit of work runs on what `prepare` read; `then` checks the guard it hits.
 - **Lessons** (plan 0045): `@lesson("Taking an order by phone")` above a test makes it a lesson a trainee takes in the real apps, with the `##` text above each step (or at the end of its line — of its last line when it spans several) as the hint (W1601 asks for one on every `when` step a person takes; `given` is the data the lesson starts from); `course "Dispatcher" (dispatcher)` with the lessons' titles, one a line, in a `*.course.rr` file, groups a role's lessons (E0807).
@@ -491,7 +497,7 @@ test "A dispatcher books a ride"
 |---|---|
 | `null`, implicit conversions, `int + decimal` | `T?` with `none`; `decimal(x)` |
 | A conditional expression (`c ? a : b`, `if` as a value) | `let x = a` then `if c` / `x = b` |
-| Lambdas, `map`/`filter`/`reduce`, list sorting, `replace`, `split`, `join`, `substring`, `indexOf` | `for` loops and `with`; a search with `.sort`; normalize text at input; a native module (§15.7) |
+| Lambdas, `map`/`filter`/`reduce`, list sorting, `split`, `join`, `substring`, `indexOf` | `for` loops and `with`; a search with `.sort`; normalize text at input; a native module (§15.7) |
 | Generics, inheritance, interfaces in business code | traits; generics only in primitive declarations |
 | Exceptions, `try`/`catch`, cancelling an error | errors are collected and cancel the unit of work; another entity reacts through a command |
 | Changing a field outside an event; `if`/calls/`now`/`new` in an event | raise an event with the computed values as parameters |

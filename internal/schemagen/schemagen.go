@@ -566,6 +566,9 @@ func (g *gen) methods(d *types.Decl) []model.MethodInfo {
 					mi.TimeoutParam = j + 1
 				}
 			}
+			if st := g.info.Streams[n]; st != nil {
+				mi.TextStream, mi.ReadsType, mi.ReadsQuery = true, st.Reads.Name, st.Query.Name
+			}
 			for _, decl := range g.info.Impls {
 				if decl == m {
 					mi.Fake = true

@@ -1,0 +1,38 @@
+role admin
+
+value AgentCard
+  name string
+
+value AgentRow
+  agentId Agent.Id
+  name string
+
+aggregate Agent
+  id uuid
+  name string
+
+  query(admin) Card(agentId Agent.Id) AgentCard
+    let a = [agentId]
+    return AgentCard(name: a?.name ?? "")
+
+  query(admin) All() list<AgentRow>
+    return [Agent]
+      .limit(20)
+      .select(AgentRow(agentId: id, name: name))
+
+  command(admin) Rename(newName string)
+    renamed(newName: newName)
+
+  event renamed(newName string)
+    name = newName
+
+@title("{name}") @exported
+section AgentPage(agentId Agent.Id) reads Agent.Card
+
+@title("Overview") @icon(info)
+screen AgentOverview(agentId Agent.Id) in AgentPage(order: 10)
+  Card(Agent.Card)
+
+@title("Profile")
+screen Profile in Settings(order: 10)
+  Toolbar

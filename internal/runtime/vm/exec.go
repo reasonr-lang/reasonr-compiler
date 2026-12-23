@@ -148,6 +148,11 @@ func (r *run) exec(f *bytecode.Func, fi int32, code []instr, base int, fr *frame
 				regs[in.A] = model.None
 				break
 			}
+			if v.Kind == model.KindUUID {
+				// A uuid read from a text (T.Id.parse): the identifier holds it
+				regs[in.A] = model.ID(model.TypeRef(in.C), v)
+				break
+			}
 			if v.Kind != model.KindID {
 				// The key of a type keyed by its caller: a string or a record.
 				regs[in.A] = a.ID(model.TypeRef(in.C), v)

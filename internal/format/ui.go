@@ -119,16 +119,55 @@ func (p *printer) defaultDecl(d *ast.DefaultDecl) doc {
 	return cat(out, text(")"))
 }
 
-func (p *printer) screen(d *ast.ScreenDecl) doc {
+// uiAnns are the annotations of a screen or a section: the title, the icon, @exported.
+func (p *printer) uiAnns(title *ast.BasicLit, icon *ast.Ident, exported source.Pos) []doc {
 	var anns []doc
-	if d.Title != nil {
-		anns = append(anns, cat(text("@title("), p.lit(d.Title), text(")")))
+	if title != nil {
+		anns = append(anns, cat(text("@title("), p.lit(title), text(")")))
 	}
+	if icon != nil {
+		anns = append(anns, cat(text("@icon("), p.ident(icon), text(")")))
+	}
+	if exported.IsValid() {
+		anns = append(anns, text("@exported"))
+	}
+	return anns
+}
+
+// imported prints " = Context.Screen(args)" of an ACL's screen or section.
+func (p *printer) imported(im *ast.Import) doc {
+	var d concat
+	d = append(d, text(" = "))
+	for i, id := range im.Path {
+		if i > 0 {
+			d = append(d, text("."))
+		}
+		d = append(d, p.ident(id))
+	}
+	if im.Args != nil {
+		d = append(d, p.args(im.Args))
+	}
+	return d
+}
+
+func (p *printer) screen(d *ast.ScreenDecl) doc {
+	anns := p.uiAnns(d.Title, d.Icon, d.Exported)
 	head := cat(p.annLine(anns, d.AnnPos, d.Screen), text("screen "), p.ident(d.Name))
 	end := d.Name.End()
 	if d.Params != nil {
 		head = cat(head, p.params(d.Params))
 		end = d.Params.End()
+	}
+	if d.Import != nil {
+		return cat(head, p.imported(d.Import), p.trailing(d.Import.End()))
+	}
+	if d.In != nil {
+		head = cat(head, text(" in "), p.ident(d.In))
+		end = d.In.End()
+		if d.InArgs != nil {
+			head = cat(head, p.args(d.InArgs))
+			end = d.InArgs.End()
+		}
 	}
 	if t := d.Template; t != nil {
 		// screen Rides = ListPage(Ride.Board, card: RidePage) (plan 0060)
@@ -309,6 +348,9 @@ func (p *printer) primitive(d *ast.PrimitiveDecl) doc {
 
 func (p *printer) primParam(pp *ast.PrimParam) doc {
 	d := p.ident(pp.Name)
+	if pp.Background.IsValid() {
+		d = cat(text("@background "), d)
+	}
 	if pp.Query != nil {
 		d = cat(d, p.params(pp.Query))
 	}
@@ -432,4 +474,35 @@ func (p *printer) tour(d *ast.TourDecl) doc {
 	}
 	l.comments(d.EndPos)
 	return cat(head, tr, l.listDoc())
+}
+
+// sectionDecl prints a section (compiler plan 0066): its annotations, its
+// parameters, the query its title reads and its frame, or an ACL's import.
+func (p *printer) sectionDecl(d *ast.SectionDecl) doc {
+	anns := p.uiAnns(nil, d.Icon, d.Exported)
+	if d.Title != nil {
+		anns = append([]doc{cat(text("@title("), p.expr(d.Title), text(")"))}, anns...)
+	}
+	head := cat(p.annLine(anns, d.AnnPos, d.Section), text("section "), p.ident(d.Name))
+	end := d.Name.End()
+	if d.Params != nil {
+		head = cat(head, p.params(d.Params))
+		end = d.Params.End()
+	}
+	if d.Import != nil {
+		return cat(head, p.imported(d.Import), p.trailing(d.Import.End()))
+	}
+	if d.Reads != nil {
+		head = cat(head, text(" reads "), p.binding(d.Reads))
+		end = d.Reads.End()
+	}
+	if f := d.Frame; f != nil {
+		head = cat(head, text(" = "), p.ident(f.Name))
+		end = f.Name.End()
+		if f.Args != nil {
+			head = cat(head, p.props(nil, f.Args, nil, nil, nil))
+			end = headerEnd(f.Name, f.Rparen)
+		}
+	}
+	return cat(head, p.trailing(end))
 }

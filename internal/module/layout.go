@@ -19,6 +19,8 @@ const (
 	AppsDir       = "apps"       // apps/<App>/
 	PrimitivesDir = "primitives" // primitives/
 	TraitsDir     = "traits"     // traits/
+	// SectionsDir holds the sections the project's contexts share (compiler plan 0066).
+	SectionsDir = "sections" // sections/
 	// TextsDir holds the texts no context or app owns (plan 0053, U2): the
 	// runtime's (ui.<name>) and those of the modules the project uses.
 	TextsDir = "i18n" // i18n/
@@ -92,6 +94,7 @@ func (m *Module) loadParts(fsys fs.FS, dir, root string, bag *diag.Bag) ([]*File
 		name, context, app string
 		prims, outside     bool
 		traits, texts      bool
+		sections           bool
 		first              bool // the first file of a bounded context: check the directory name
 	}
 	var parts []part
@@ -137,6 +140,13 @@ func (m *Module) loadParts(fsys fs.FS, dir, root string, bag *diag.Bag) ([]*File
 	for _, name := range traits {
 		parts = append(parts, part{name: name, traits: true})
 	}
+	sections, err := rrFilesIn(fsys, path.Join(root, SectionsDir))
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range sections {
+		parts = append(parts, part{name: name, sections: true})
+	}
 	texts, err := rrFilesIn(fsys, path.Join(root, TextsDir))
 	if err != nil {
 		return nil, err
@@ -181,6 +191,8 @@ func (m *Module) loadParts(fsys fs.FS, dir, root string, bag *diag.Bag) ([]*File
 			f.Traits = true
 		case p.texts:
 			f.Texts = true
+		case p.sections:
+			f.Sections = true
 		case p.outside:
 			f.Outside = true
 			bag.Add(diag.E1401, fileStart(f), p.name)
@@ -249,6 +261,12 @@ func checkPlace(f *File, bag *diag.Bag) {
 				continue
 			}
 			want, where = TraitsDir, TraitsDir+"/ or "+ContextsDir+"/"
+		case *ast.SectionDecl:
+			// Shared by the project, or a context's own (plan 0066).
+			if f.part() == ContextsDir {
+				continue
+			}
+			want, where = SectionsDir, SectionsDir+"/ or "+ContextsDir+"/"
 		case *ast.TourDecl:
 			// Beside its app, or beside the screens it shows (plan 0059).
 			if f.part() == ContextsDir {
@@ -282,6 +300,8 @@ func (f *File) part() string {
 		return TraitsDir
 	case f.Texts:
 		return TextsDir
+	case f.Sections:
+		return SectionsDir
 	}
 	return ""
 }
@@ -335,6 +355,8 @@ func keyword(d ast.Decl) string {
 		return "app"
 	case *ast.ScreenDecl:
 		return "screen"
+	case *ast.SectionDecl:
+		return "section"
 	case *ast.PrimitiveDecl:
 		return "primitive"
 	case *ast.DefaultDecl:

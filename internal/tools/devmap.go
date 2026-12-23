@@ -316,6 +316,7 @@ type FindHit struct {
 	Kind  string `json:"kind"`
 	Doc   string `json:"doc,omitempty"`
 	File  string `json:"file,omitempty"`
+	Line  int    `json:"line,omitempty"`
 	Score int    `json:"score"`
 }
 
@@ -327,37 +328,63 @@ func Find(p *module.Program, info *sema.Info, text string, limit int) []FindHit 
 	if len(words) == 0 {
 		return nil
 	}
+	stems := make([]string, len(words))
+	for i, w := range words {
+		stems[i] = stem(w)
+	}
+	// Each word found counts, in the name more; a hit with more of the
+	// words ranks above one with a single word many times.
 	score := func(name, doc string) int {
-		n, d, s := strings.ToLower(name), strings.ToLower(doc), 0
-		for _, w := range words {
-			if strings.Contains(n, w) {
+		n, d, s, hit := strings.ToLower(name), strings.ToLower(doc), 0, 0
+		for i, w := range words {
+			in := false
+			if strings.Contains(n, w) || strings.Contains(n, stems[i]) {
 				s += 3
+				in = true
 			}
-			if strings.Contains(d, w) {
+			if strings.Contains(d, w) || strings.Contains(d, stems[i]) {
 				s++
+				in = true
+			}
+			if in {
+				hit++
 			}
 		}
-		return s
+		if s == 0 {
+			return 0
+		}
+		return s + 4*(hit-1)
 	}
-	file := func(n ast.Node) string {
+	file := func(n ast.Node) (string, int) {
 		if n == nil {
-			return ""
+			return "", 0
 		}
 		if f := p.FileAt(n.Pos()); f != nil {
-			return f.Rel
+			return f.Rel, f.Src.Line(n.Pos())
 		}
-		return ""
+		return "", 0
 	}
 	var hits []FindHit
 	for _, d := range info.DeclList {
 		doc := docText(d.Node)
 		if s := score(d.Name, doc); s > 0 {
-			hits = append(hits, FindHit{Name: d.Name, Kind: d.Kind.String(), Doc: firstLine(doc), File: file(d.Node), Score: s})
+			f, l := file(d.Node)
+			hits = append(hits, FindHit{Name: d.Name, Kind: d.Kind.String(), Doc: firstLine(doc), File: f, Line: l, Score: s})
 		}
 		for _, m := range d.Methods {
 			mdoc := memberText(m.Node) + " " + sema.Title(m)
 			if s := score(m.Name, mdoc); s > 0 {
-				hits = append(hits, FindHit{Name: d.Name + "." + m.Name, Kind: m.Kind.String(), Doc: firstLine(memberText(m.Node)), File: file(m.Node), Score: s})
+				f, l := file(m.Node)
+				hits = append(hits, FindHit{Name: d.Name + "." + m.Name, Kind: m.Kind.String(), Doc: firstLine(memberText(m.Node)), File: f, Line: l, Score: s})
+			}
+		}
+		for _, v := range d.Fields {
+			if v.Node == nil {
+				continue
+			}
+			if s := score(v.Name, ""); s > 0 {
+				f, l := file(v.Node)
+				hits = append(hits, FindHit{Name: d.Name + "." + v.Name, Kind: "field", File: f, Line: l, Score: s - 1})
 			}
 		}
 	}
@@ -371,6 +398,17 @@ func Find(p *module.Program, info *sema.Info, text string, limit int) []FindHit 
 		hits = hits[:limit]
 	}
 	return hits
+}
+
+// stem is a word without its usual ending, so that approve finds
+// approval and approved: "approv".
+func stem(w string) string {
+	for _, suf := range []string{"ations", "ation", "ings", "ing", "als", "al", "ions", "ion", "ed", "es", "e", "s"} {
+		if strings.HasSuffix(w, suf) && len(w)-len(suf) >= 4 {
+			return w[:len(w)-len(suf)]
+		}
+	}
+	return w
 }
 
 // Callers are the commands, reactions and rules that call a command

@@ -318,6 +318,12 @@ var (
 	E0720 = errorSpec("E0720",
 		"a tour",
 		"%s")
+	E0721 = errorSpec("E0721",
+		"a screen across contexts",
+		"%s")
+	E0722 = errorSpec("E0722",
+		"a section",
+		"%s")
 )
 
 // E08xx — tests.
@@ -401,6 +407,9 @@ var (
 	W1305 = warningSpec("W1305",
 		"an unused pattern or template",
 		"%s")
+	W1306 = warningSpec("W1306",
+		"a field and a member share a name",
+		"%s has a field and a member named %s: their texts share the key %s, so a translation of one is read for the other; rename the member (reasonr rename)")
 )
 
 // E06xx — access.
@@ -543,7 +552,7 @@ var (
 		"%s")
 	E1707 = errorSpec("E1707",
 		"an event field named as a row's column",
-		"event %s has a field %s, the name of a row's own column (id, event, committedAt): rename the field to read its events in reports")
+		"event %s has a field %s, the name of a row's own column (id, event, committedAt, committedBy): rename the field to read its events in reports")
 )
 
 // E127x — state machines (plan 0031).
@@ -605,6 +614,12 @@ var (
 	E1291 = errorSpec("E1291",
 		"arguments of a declared annotation",
 		"@%s: %s")
+	E1292 = errorSpec("E1292",
+		"stream declaration",
+		"stream %s: %s")
+	E1293 = errorSpec("E1293",
+		"a stream sent by the model",
+		"%s is a stream: the system sends it to its subscribers through the engine, a command does not; send a request, and the system streams its answer")
 	E1290 = errorSpec("E1290",
 		"arguments of a standard annotation",
 		"@%s takes no arguments")

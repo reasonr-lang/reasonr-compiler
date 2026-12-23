@@ -147,6 +147,10 @@ func (c *checker) collectMembers(d *types.Decl) {
 		if n.Params != nil {
 			d.Params = c.params(n.Params)
 		}
+	case *ast.SectionDecl:
+		if n.Params != nil {
+			d.Params = c.params(n.Params)
+		}
 	}
 }
 
@@ -282,6 +286,9 @@ func (c *checker) fakeImpls(d *types.Decl, members []ast.Member) {
 		}
 		decl := d.Method(impl.Name.Name)
 		var want []string
+		if decl != nil && isStream(decl) {
+			decl = nil // a stream has no implementation: the system sends it
+		}
 		if decl != nil && decl.Kind == types.Request {
 			for _, p := range decl.Params {
 				if p.Name != TimeoutParam {
@@ -438,6 +445,29 @@ func (c *checker) oldSensitive(pers *ast.Personal) {
 	c.bag.Add(diag.E0907, word).
 		Fix(diag.Message{Format: "rename @personal to @sensitive"},
 			diag.Edit{Range: word, NewText: "sensitive"})
+}
+
+// memberNameIdent is the name of a member as written, or nil.
+func memberNameIdent(m ast.Member) *ast.Ident {
+	switch m := m.(type) {
+	case *ast.CommandDecl:
+		return m.Name
+	case *ast.EventDecl:
+		return m.Name
+	case *ast.NotificationDecl:
+		return m.Name
+	case *ast.ErrorDecl:
+		return m.Name
+	case *ast.QueryDecl:
+		return m.Name
+	case *ast.RuleDecl:
+		return m.Name
+	case *ast.MethodDecl:
+		return m.Name
+	case *ast.RequestDecl:
+		return m.Name
+	}
+	return nil
 }
 
 func memberName(m ast.Member) string {

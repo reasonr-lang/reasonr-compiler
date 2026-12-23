@@ -283,6 +283,26 @@ type UIPrimValue = model.UIPrimValue
 // UIScreen is a screen.
 type UIScreen = model.UIScreen
 
+// UISection is a section a frame or a menu item names, UIMember one of its
+// members (compiler plan 0066).
+type (
+	UISection = model.UISection
+	UIMember  = model.UIMember
+)
+
+// UIEdge is a transition of an app's graph (compiler plan 0067): UI.Graph
+// gives an app's.
+type UIEdge = model.UIEdge
+
+// Kinds of UIEdge.Kind.
+const (
+	UIEdgeMenu    = model.UIEdgeMenu
+	UIEdgeLink    = model.UIEdgeLink
+	UIEdgeOpen    = model.UIEdgeOpen
+	UIEdgeSection = model.UIEdgeSection
+	UIEdgeEmbed   = model.UIEdgeEmbed
+)
+
 // UITour is a tour of an app (plan 0059); UITourStep is one of its steps.
 type (
 	UITour     = model.UITour

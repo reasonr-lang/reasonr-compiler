@@ -1,0 +1,22 @@
+# A for over a page goes over its items.
+
+role admin
+
+value Row
+  name string
+
+value Count
+  names int
+
+aggregate Box
+  id uuid
+  name string
+
+  query(admin) Names(pageReq PageRequest) page<Row>
+    return [Box].page(pageReq).select(Row(name: name))
+
+  query(admin) Counted() Count
+    let n = 0
+    for r in Box.Names(pageReq: pageRequest(size: 10))
+      n = n + 1
+    return Count(names: n)

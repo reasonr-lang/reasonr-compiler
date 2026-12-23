@@ -471,7 +471,7 @@ func (r *resolver) arg(path []ast.Node, name string) *target {
 			return nil
 		}
 		switch call.Kind {
-		case sema.CallConstruct, sema.CallUpsert:
+		case sema.CallConstruct, sema.CallUpsert, sema.CallValueWith:
 			return r.field(call.Decl, call.Decl.Field(name))
 		}
 		if call.Method != nil {
@@ -513,6 +513,16 @@ func (r *resolver) paramByName(md *types.Method, name string) *target {
 func (r *resolver) param(path []ast.Node, p *ast.Param) *target {
 	for i := 2; i < len(path); i++ {
 		switch n := parent(path, i).(type) {
+		// A screen is a member too (of its section): its own parameters first.
+		case *ast.ScreenDecl:
+			if d := r.info.Lookup(n.Name.Name); d != nil {
+				for _, v := range d.Params {
+					if v.Node == p {
+						return &target{kind: tParam, name: v.Name, decl: d, v: v, typ: v.Type, def: p.Name}
+					}
+				}
+			}
+			return nil
 		case ast.Member:
 			d := r.info.Owner[n]
 			if d == nil {
@@ -525,15 +535,6 @@ func (r *resolver) param(path []ast.Node, p *ast.Param) *target {
 			for _, v := range md.Params {
 				if v.Node == p {
 					return &target{kind: tParam, name: v.Name, decl: d, method: md, v: v, typ: v.Type, def: p.Name}
-				}
-			}
-			return nil
-		case *ast.ScreenDecl:
-			if d := r.info.Lookup(n.Name.Name); d != nil {
-				for _, v := range d.Params {
-					if v.Node == p {
-						return &target{kind: tParam, name: v.Name, decl: d, v: v, typ: v.Type, def: p.Name}
-					}
 				}
 			}
 			return nil
@@ -575,6 +576,8 @@ func declIdent(d ast.Decl) *ast.Ident {
 	case *ast.AppDecl:
 		return d.Name
 	case *ast.ScreenDecl:
+		return d.Name
+	case *ast.SectionDecl:
 		return d.Name
 	case *ast.PrimitiveDecl:
 		return d.Name

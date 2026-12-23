@@ -46,6 +46,9 @@ func (p *parser) parseDecl() ast.Decl {
 	if p.atWord("tour") && p.peek(1).Kind == token.IDENT && isUpper(p.peek(1).Text) {
 		return p.parseTour(doc, anns)
 	}
+	if p.atWord("section") && p.peek(1).Kind == token.IDENT && isUpper(p.peek(1).Text) {
+		return p.parseSection(doc, anns, false)
+	}
 	if (p.atWord("pattern") || p.atWord("template")) && p.peek(1).Kind == token.IDENT && isUpper(p.peek(1).Text) {
 		anns.done()
 		return p.parsePattern(doc)
@@ -365,6 +368,11 @@ func (p *parser) parseACLMember() ast.Member {
 	case p.at(token.QUERY):
 		// An ACL query (plan 0026): a private query of this context over the source's.
 		return p.parseQuery(doc, nil)
+	case p.at(token.SCREEN):
+		// An imported screen (compiler plan 0066): screen BasePage(baseId Base.Id) = Knowledge.BasePage(…).
+		return p.parseScreenImport(doc)
+	case p.atWord("section") && p.peek(1).Kind == token.IDENT:
+		return p.parseSection(doc, nil, true)
 	case p.atWord("on") && p.onHeader():
 		return p.parseOnDecl(doc)
 	case p.at(token.ACTOR):
@@ -428,10 +436,29 @@ func (p *parser) parseExternalMember() ast.Member {
 		return m
 	}
 	anns.done()
+	if p.atWord("stream") && p.peek(1).Kind == token.IDENT {
+		return p.parseStream()
+	}
 	if !p.at(token.REQUEST) {
 		return p.badMember(p.tok.Pos, wantRequest)
 	}
 	return p.parseRequest(false)
+}
+
+// parseStream parses a stream of an external system (plan 0065):
+// stream name(key T.Id) reads T.Query.
+func (p *parser) parseStream() *ast.RequestDecl {
+	m := &ast.RequestDecl{Doc: p.doc(p.tok.Pos), Request: p.tok.Pos, Stream: true}
+	p.next()
+	m.Name = p.parseIdent()
+	m.Params = p.parseParams()
+	if p.atWord("reads") {
+		m.ReadsPos = p.tok.Pos
+		p.next()
+		m.Reads = p.parseExpr()
+	}
+	p.expectNewline()
+	return m
 }
 
 // parseFakeMember parses a fake member: a field, an event, a command or a

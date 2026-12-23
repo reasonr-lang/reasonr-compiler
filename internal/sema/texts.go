@@ -67,6 +67,13 @@ func (c *checker) checkTexts(u *UI) {
 	// no texts block gives one.
 	for _, d := range c.info.Decls {
 		for _, m := range d.Methods {
+			// A field and a member of one name share the key of their texts:
+			// a translation of one is read for the other (W1306).
+			if f := d.Field(m.Name); f != nil && m.Node != nil && !strings.HasPrefix(m.Name, "_") {
+				if id := memberNameIdent(m.Node); id != nil && id.NamePos.IsValid() {
+					c.bag.Add(diag.W1306, rangeOf(id), d.Short, m.Name, d.Name+"."+m.Name)
+				}
+			}
 			if m.Kind != types.Error && m.Kind != types.Notification && m.Kind != types.Event {
 				continue
 			}
@@ -303,6 +310,31 @@ func (c *checker) textKey(u *UI, k *ast.TextKey) (params []*types.Var, allowed b
 		return owner.Name + strings.TrimPrefix(k.Path.String(), strings.Join(names(elems[:used]), "."))
 	}
 	if len(rest) == 0 {
+		// A screen's title names what its base title names: {name} of its data.
+		var title string
+		switch n := d.Node.(type) {
+		case *ast.ScreenDecl:
+			if n.Title != nil {
+				title = n.Title.Value
+			}
+		case *ast.SectionDecl:
+			switch t := n.Title.(type) {
+			case *ast.BasicLit:
+				title = t.Value
+			case *ast.InterpString:
+				for _, part := range t.Parts {
+					if id, ok := part.X.(*ast.Ident); ok {
+						title += "{" + id.Name + "}"
+					}
+				}
+			}
+		}
+		for _, m := range screenTitleNames.FindAllStringSubmatch(title, -1) {
+			params = append(params, &types.Var{Name: m[1], Type: tString})
+		}
+		if len(params) > 0 {
+			return params, true, keyOf(d), true
+		}
 		return nil, false, keyOf(d), true
 	}
 	name := rest[0].Name
@@ -336,6 +368,9 @@ func (c *checker) textKey(u *UI, k *ast.TextKey) (params []*types.Var, allowed b
 	c.bag.Add(diag.E0713, rangeOf(rest[0]), diag.Message{Format: textKeyMember, Args: []any{d.Short, names2(rest)}})
 	return nil, false, "", false
 }
+
+// screenTitleNames are the {name} placeholders of a screen's title.
+var screenTitleNames = regexp.MustCompile(`\{([A-Za-z_][A-Za-z0-9_]*)\}`)
 
 // runtimeKey is a key of the runtime's own texts (plan 0053, U1): ui and
 // a name of std/runtime.rr, its placeholders the base text's.

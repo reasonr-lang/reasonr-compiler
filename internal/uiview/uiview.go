@@ -321,17 +321,30 @@ func (b *Builder) node(t *texts, s *model.UIScreen, n model.UINode, used map[str
 		owner = s.Name
 	}
 	out := Node{UINode: n}
-	if n.Bind != nil {
+	if sec := n.Section; sec != nil {
+		// A section's title and its members' in the language (plan 0066).
+		c := *sec
+		c.Title = t.title(sec.Name, sec.Title)
+		c.Members = make([]model.UIMember, len(sec.Members))
+		for i, m := range sec.Members {
+			m.Title = t.title(m.Screen, m.Title)
+			c.Members[i] = m
+		}
+		out.UINode.Section = &c
+	}
+	if n.Bind != nil && !n.Frame {
 		out.Place = b.App.Name + ":" + n.Key
 		if s != nil {
 			out.Place = b.App.Name + "." + s.Name + ":" + n.Key
 			// The compiler gives the place name: the screen in it is the short name (RFC §22.10).
 			for _, pl := range b.App.Places {
-				if pl.Screen == s.Name && pl.Node == n.ID {
+				if pl.Screen == s.Name && pl.Node == n.ID && pl.Param == "" {
 					out.Place = pl.Name
 				}
 			}
 		}
+	}
+	if n.Bind != nil {
 		markTypes(n.Bind.Result, used)
 		for _, a := range n.Bind.Args {
 			markTypes(a.Type, used)
@@ -416,7 +429,8 @@ func (b *Builder) types(t *texts, used map[string]bool) map[string]Type {
 }
 
 // messages are the texts of the errors and notifications of the types whose
-// commands and queries the screen is bound to: the runtime shows them.
+// commands and queries the screen is bound to, or its primitives call (a
+// board's move, an answer's rating): the runtime shows them.
 func (b *Builder) messages(t *texts, nodes []model.UINode) map[string]Message {
 	owners := map[string]bool{}
 	var walk func([]model.UINode)
@@ -424,6 +438,13 @@ func (b *Builder) messages(t *texts, nodes []model.UINode) map[string]Message {
 		for _, n := range list {
 			if n.Bind != nil {
 				owners[n.Bind.Type] = true
+			}
+			for _, pv := range n.Params {
+				for _, bd := range []*model.UIBind{pv.Command, pv.Query} {
+					if bd != nil {
+						owners[bd.Type] = true
+					}
+				}
 			}
 			walk(n.Children)
 		}

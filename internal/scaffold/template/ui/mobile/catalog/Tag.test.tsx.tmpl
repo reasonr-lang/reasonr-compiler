@@ -7,7 +7,7 @@ import { primitives } from ".";
 import Tag from "./Tag";
 
 const l = (s: string) => mobileHost.label(s);
-const rr: RR = { root: l("x"), submit: l("s"), open: l("o"), more: l("m"), input: l, result: (v) => mobileHost.label("r", v as never), item: () => l("i") };
+const rr: RR = { root: l("x"), submit: l("s"), open: l("o"), more: l("m"), input: l, result: (v) => mobileHost.label("r", v as never), item: () => l("i"), holds: () => l("h"), calls: () => l("c") };
 
 describe("Tag", () => {
   it("overrides the standard catalog's Tag", () => {

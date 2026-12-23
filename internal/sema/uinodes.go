@@ -29,6 +29,8 @@ var (
 	textUIUnbound      = "cannot infer %s of primitive %s: pass a parameter or binding that sets it"
 	textUISearchArg    = "argument %q of query %s is not bound: pass it — %s: %s"
 	textUIPrimCommand  = "parameter %q is a command: Type.Command(arguments)"
+	textUIPrimStream   = "parameter %q is an external system's stream: System.stream"
+	textUIStreamKey    = "the key %s of stream %s: nothing in scope gives it; name the field of the data or the screen's parameter like the key"
 	textUICmdArg       = "argument %q of command %s cannot be entered: the primitive calls it with %s — take it from the row or the screen, or pass a constant"
 	textUICmdTarget    = "the target of %s is not taken: the row has no %s — pass the command of the row's own type"
 	textUICmdExpr      = "argument %q of command %s: a constant, a row field, a screen parameter or a value the primitive passes"
@@ -427,11 +429,15 @@ func (l *layout) on(x *uiCtx, n *ast.OnNode, parent *Node) *Node {
 	}
 	s := l.ui.find(n.Screen, n.Screen.Name)
 	if s == nil {
+		if sec := l.ui.section(n.Screen, n.Screen.Name); sec != nil {
+			ref := l.sectionRef(x.with(data), &ast.PrimNode{Name: n.Screen, Args: n.Args}, parent, sec)
+			node.To, node.ToArgs, node.Section, node.Members = ref.To, ref.ToArgs, ref.Section, ref.Members
+			return node
+		}
 		l.c.bag.Add(diag.E0703, rangeOf(n.Screen), diag.Message{Format: textUINoScreen, Args: []any{n.Screen.Name}})
 		return nil
 	}
-	node.To = s
-	node.ToArgs = l.screenArgs(x.with(data), s, n.Args, n.Screen)
+	node.To, node.ToArgs = l.goTo(x.with(data), s, n.Args, n.Screen)
 	return node
 }
 
@@ -538,6 +544,8 @@ func (l *layout) primArgs(x *uiCtx, node *Node, args *ast.ArgList, s subst, at a
 			v = l.screenValue(pp, a.Value)
 		case ParamCommand:
 			v = l.commandValue(x, node, pp, a.Value, s)
+		case ParamStream:
+			v = l.streamValue(x, node, pp, a.Value)
 		}
 		if v == nil {
 			ok = false
@@ -850,4 +858,48 @@ func (u *UI) DefaultFor(apps []*App, t types.Type, role Role) *Default {
 		}
 	}
 	return nil
+}
+
+// streamValue is a stream parameter: System.stream, an external system's
+// stream (plan 0065). Its key comes from the node's rows, its data, the
+// screen's parameters or me by name, as a command's arguments do; the
+// primitive subscribes with it. A key nothing in scope gives is E0708.
+func (l *layout) streamValue(x *uiCtx, node *Node, pp *PrimParam, e ast.Expr) *PrimValue {
+	sel, _ := e.(*ast.SelectorExpr)
+	var path []string
+	if sel != nil {
+		path = dotted(sel.X)
+	}
+	if path == nil {
+		l.c.bag.Add(diag.E0716, rangeOf(e), diag.Message{Format: textUIPrimStream, Args: []any{pp.Name}})
+		return nil
+	}
+	d := l.c.lookup(sel.X, path...)
+	var m *types.Method
+	if d != nil && d.Kind == types.ExternalDecl {
+		m = d.Method(sel.Sel.Name)
+	}
+	if m == nil || !isStream(m) {
+		l.c.bag.Add(diag.E0716, rangeOf(e), diag.Message{Format: textUIPrimStream, Args: []any{pp.Name}})
+		return nil
+	}
+	v := &PrimValue{Param: pp, Expr: e, Owner: d, Method: m}
+	y := x
+	if node.Method != nil && node.Method.Kind == types.Query {
+		if el := elemOf(node.Method.Result); el != nil {
+			y = y.with(fieldsScope(el, SrcRow, node))
+		} else if r, ok := node.Method.Result.(*types.Value); ok {
+			// A primitive bound to one value (a conversation's card): the
+			// key may be a field of its own data.
+			y = y.with(fieldsScope(r, SrcData, node))
+		}
+	}
+	v.Args = l.methodArgs(y, nil, m, nil, nil, e)
+	for _, a := range v.Args {
+		if a.Source == SrcInput {
+			l.c.bag.Add(diag.E0708, rangeOf(e), diag.Message{Format: textUIStreamKey, Args: []any{a.Name, d.Name + "." + m.Name}})
+			return nil
+		}
+	}
+	return v
 }

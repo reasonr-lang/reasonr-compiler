@@ -116,6 +116,10 @@ func (f *fn) forStmt(s *ast.ForStmt) {
 		keys := &ir.Type{Kind: ir.TList, Elem: irType(u.Key)}
 		xs = f.value(keys, ir.Instr{Op: ir.OpIntrinsic, Sym: "map.keys", Args: []ir.Operand{xs}})
 		elem = irType(u.Key)
+	case *types.Page:
+		// A page's items: for … in a query's page, as .items reads them.
+		elem = irType(u.Elem)
+		xs = f.value(&ir.Type{Kind: ir.TList, Elem: elem}, ir.Instr{Op: ir.OpIntrinsic, Sym: "page.items", Args: []ir.Operand{xs}})
 	default:
 		elem = irType(elemOf(t))
 	}

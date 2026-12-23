@@ -336,3 +336,32 @@ func TestWhenOfNoRecord(t *testing.T) {
 		t.Errorf("a closed ticket:\n%s", got)
 	}
 }
+
+// TestValueWith: v.with(field: x) copies a value with the named fields
+// changed and the others as they are.
+func TestValueWith(t *testing.T) {
+	f := load(t, filepath.Join("testdata", "valwith"), "")
+	out, err := f.query("A", "Q", role("admin"), model.Int(7))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.show(out); got != "Spec(steps: 7, name: first!, tags: [a, b])" {
+		t.Fatalf("the copy: %s", got)
+	}
+}
+
+func TestIDParse(t *testing.T) {
+	f := load(t, filepath.Join("testdata", "idparse"), "")
+	out, err := f.query("A", "Q", role("admin"), f.env.a.String("0190a2b3-c4d5-7e6f-8a9b-0c1d2e3f4a5b"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.show(out); got != "Parsed(got: 0190a2b3-c4d5-7e6f-8a9b-0c1d2e3f4a5b, bad: none)" {
+		t.Fatalf("parsed: %s", got)
+	}
+	// The identifier holds its uuid as an issued one does, not in the arena
+	id := out.Arena.Elems(out.Result)[0]
+	if id.Kind != model.KindID || id.Ref.Len != 0 || id.UUID() != [16]byte{0x01, 0x90, 0xa2, 0xb3, 0xc4, 0xd5, 0x7e, 0x6f, 0x8a, 0x9b, 0x0c, 0x1d, 0x2e, 0x3f, 0x4a, 0x5b} {
+		t.Fatalf("the identifier: %+v", id)
+	}
+}

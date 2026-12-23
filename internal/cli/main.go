@@ -27,11 +27,18 @@ const usage = `Usage:
   reasonr explain [--extension name] Type[.method] [path]
   reasonr graph [--extension name] [--entity Type | --app App | --contexts] [--format mermaid|dot] [path]
   reasonr states [Type] [path]   the state machines as Mermaid diagrams
+  reasonr refs [--part model,test,ui,fake,demo] [--format text|json] Name|file.rr:line:col [path]
+                                 every use of a declaration, by the compiler's name resolution
+  reasonr show [--refs] Name|file.rr:line:col [path]   a declaration's text with its line numbers
+  reasonr rename [-w] Name|file.rr:line:col newName [path]   a declaration renamed with all its uses
   reasonr training questions [--context C,…] [--format text|json] [path]
                                  the knowledge check's questions from the model, with their answers
   reasonr sensitive [--extension name] [--format text|json] [path]
   reasonr extract Context [path]
   reasonr map [--surface C,…] [--files C] [--find text] [--format text|json] [path]
+  reasonr stats [--by groups,parts,contexts,kinds] [--format text|json] [path]
+                                 the model's size as cloc counts it: by purpose (program, tests,
+                                 localization, interface), part, bounded context and construct
   reasonr mcp --dev [path]
   reasonr usage import report.json [path]
   reasonr scenarios [--context C] [--lang de] [--format md|gherkin|json] [--affected rev] [--strict] [path]
@@ -74,6 +81,18 @@ build checks a module and builds the IR and the bytecode: --dump-ir prints the I
 writes it to a file in binary form, --dump-schema prints the model
 schema as JSON, --dump-bytecode the disassembled bytecode; without flags
 the IR hash is printed.
+
+refs, show and rename answer by the names the compiler resolves, so they
+find what text search misses (a field read through a row, a named
+argument, a type in Share.Id) and skip what it finds wrongly (another
+type's member of the same name). A name is the full one
+(Conversations.Share.Revoke, Conversations.Share.owner,
+Conversations.Share.Revoke.by for a parameter), its end (Share.Revoke) or a
+place file.rr:line:col. refs lists each use with the declaration it stands
+in and its part (model, ui, test, fake, demo); show prints the declaration
+with its comments and annotations; rename renames the uses, the titles'
+{placeholders} of a parameter, and refuses a rename after which the module
+has more errors.
 
 explain describes a type or a method: access, checks, actions in order, who
 calls it. graph draws commands, events, calls, timers, external requests and
@@ -157,6 +176,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return fmtCmd(args[1:], stdout, stderr)
 	case "build":
 		return buildCmd(args[1:], stdout, stderr)
+	case "refs":
+		return refsCmd(args[1:], stdout, stderr)
+	case "show":
+		return showCmd(args[1:], stdout, stderr)
+	case "rename":
+		return renameCmd(args[1:], stdout, stderr)
 	case "explain":
 		return explainCmd(args[1:], stdout, stderr)
 	case "graph":
@@ -192,6 +217,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return newCmd(args[1:], stdout, stderr)
 	case "map":
 		return mapCmd(args[1:], stdout, stderr)
+	case "stats":
+		return statsCmd(args[1:], stdout, stderr)
 	case "mcp":
 		return mcpCmd(args[1:], os.Stdin, stdout, stderr)
 	case "usage":

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -64,6 +65,97 @@ func init() {
 				return model.None, err
 			}
 			return model.Bool(re.Match(r.a.Data(x[0]))), nil
+		},
+		"str.replace": func(r *run, x []model.Value) (model.Value, error) {
+			src, old := r.a.Data(x[0]), r.a.Data(x[1])
+			if len(old) == 0 || !bytes.Contains(src, old) {
+				return x[0], nil
+			}
+			out := bytes.ReplaceAll(src, old, r.a.Data(x[2]))
+			s := r.a.StringStart()
+			r.a.StringAppend(out)
+			return r.a.StringEnd(s), nil
+		},
+		"str.fill": func(r *run, x []model.Value) (model.Value, error) {
+			src := r.a.Data(x[0])
+			if !bytes.Contains(src, []byte("{{")) {
+				return x[0], nil
+			}
+			kv := r.a.Elems(x[1])
+			s := r.a.StringStart()
+			for {
+				i := bytes.Index(src, []byte("{{"))
+				if i < 0 {
+					break
+				}
+				j := bytes.Index(src[i+2:], []byte("}}"))
+				if j < 0 {
+					break
+				}
+				name, hit := bytes.TrimSpace(src[i+2:i+2+j]), -1
+				for k := 0; k+1 < len(kv); k += 2 {
+					if bytes.Equal(r.a.Data(kv[k]), name) {
+						hit = k
+						break
+					}
+				}
+				if hit < 0 {
+					r.a.StringAppend(src[:i+2])
+					src = src[i+2:]
+					continue
+				}
+				r.a.StringAppend(src[:i])
+				r.a.StringAppend(r.a.Data(kv[hit+1]))
+				src = src[i+2+j+2:]
+			}
+			r.a.StringAppend(src)
+			return r.a.StringEnd(s), nil
+		},
+		"set.union": func(r *run, x []model.Value) (model.Value, error) {
+			out := x[0]
+			for _, e := range r.a.Elems(x[1]) {
+				out = r.with(out, e)
+			}
+			return out, nil
+		},
+		"set.minus": func(r *run, x []model.Value) (model.Value, error) {
+			a := r.a
+			m := a.Mark()
+			for _, e := range a.Elems(x[0]) {
+				if indexIn(a, x[1], e, 1) < 0 {
+					a.Push(e)
+				}
+			}
+			return a.End(model.KindSet, 0, m), nil
+		},
+		"uuid.parse": func(r *run, x []model.Value) (model.Value, error) {
+			u, ok := parseUUID(strings.TrimSpace(r.a.Text(x[0])))
+			if !ok {
+				return model.None, nil
+			}
+			return model.UUID(u), nil
+		},
+		"str.endsWith": func(r *run, x []model.Value) (model.Value, error) {
+			return model.Bool(bytes.HasSuffix(r.a.Data(x[0]), r.a.Data(x[1]))), nil
+		},
+		// The first or the last n characters (runes); all of a shorter text.
+		"str.left": func(r *run, x []model.Value) (model.Value, error) {
+			src, n := []rune(string(r.a.Data(x[0]))), int(x[1].Int())
+			if n >= len(src) {
+				return x[0], nil
+			}
+			s := r.a.StringStart()
+			r.a.StringAppend([]byte(string(src[:max(n, 0)])))
+			return r.a.StringEnd(s), nil
+		},
+		"str.right": func(r *run, x []model.Value) (model.Value, error) {
+			src, n := []rune(string(r.a.Data(x[0]))), int(x[1].Int())
+			if n >= len(src) {
+				return x[0], nil
+			}
+			s := r.a.StringStart()
+			r.a.StringAppend([]byte(string(src[len(src)-max(n, 0):])))
+			return r.a.StringEnd(s), nil
 		},
 		"str.concat": func(r *run, x []model.Value) (model.Value, error) {
 			s := r.a.StringStart()
@@ -133,6 +225,12 @@ func init() {
 		},
 		"date.weekday": func(_ *run, x []model.Value) (model.Value, error) {
 			return model.Int(isoWeekday(x[0].Date().Weekday())), nil
+		},
+		"time.hour": func(_ *run, x []model.Value) (model.Value, error) {
+			return model.Int(int64(time.Duration(x[0].Lo) / time.Hour)), nil
+		},
+		"time.minute": func(_ *run, x []model.Value) (model.Value, error) {
+			return model.Int(int64(time.Duration(x[0].Lo) % time.Hour / time.Minute)), nil
 		},
 		"ts.between": between,
 		"list.at": func(r *run, x []model.Value) (model.Value, error) {
@@ -521,4 +619,33 @@ func filePart(get func(model.File, *run) model.Value) func(*run, []model.Value) 
 		}
 		return get(f, r), nil
 	}
+}
+
+// parseUUID reads a uuid's canonical text (8-4-4-4-12 hex digits).
+func parseUUID(s string) ([16]byte, bool) {
+	var u [16]byte
+	if len(s) != 36 || s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-' {
+		return u, false
+	}
+	hex := strings.ReplaceAll(s, "-", "")
+	for i := 0; i < 16; i++ {
+		hi, lo := unhex(hex[2*i]), unhex(hex[2*i+1])
+		if hi < 0 || lo < 0 {
+			return u, false
+		}
+		u[i] = byte(hi<<4 | lo)
+	}
+	return u, true
+}
+
+func unhex(c byte) int {
+	switch {
+	case c >= '0' && c <= '9':
+		return int(c - '0')
+	case c >= 'a' && c <= 'f':
+		return int(c-'a') + 10
+	case c >= 'A' && c <= 'F':
+		return int(c-'A') + 10
+	}
+	return -1
 }

@@ -1,0 +1,6 @@
+## The person's configuration
+@title("Settings")
+section Settings
+
+@title("Broken")
+section Shared(agentId string)  # want "E0722" "E0722"

@@ -124,6 +124,17 @@ func (c *checker) checkLocals(decls []ast.Decl) {
 			c.methodLocals(d.Members)
 		case *ast.ScreenDecl:
 			c.newScope(nil).params(d.Params)
+		case *ast.SectionDecl:
+			c.newScope(nil).params(d.Params)
+		case *ast.ACLDecl:
+			for _, m := range d.Members {
+				switch m := m.(type) {
+				case *ast.ScreenDecl:
+					c.newScope(nil).params(m.Params)
+				case *ast.SectionDecl:
+					c.newScope(nil).params(m.Params)
+				}
+			}
 		case *ast.MigrationDecl:
 			c.newScope(nil).block(d.Body)
 		case *ast.TestDecl:

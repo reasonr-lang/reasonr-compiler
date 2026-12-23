@@ -1,0 +1,13 @@
+# An entity's identifier from a uuid's text: T.Id.parse(text).
+role admin
+
+value Parsed
+  got A.Id?
+  bad A.Id?
+
+aggregate A
+  id uuid
+
+  @mcp(hidden)
+  query(admin) Q(text string) Parsed
+    return Parsed(got: A.Id.parse(text), bad: A.Id.parse("x"))

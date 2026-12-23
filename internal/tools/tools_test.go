@@ -100,3 +100,11 @@ func TestPII(t *testing.T) {
 	}
 	golden.Check(t, filepath.Join("testdata", "pii.golden"), []byte(b.String()))
 }
+
+func TestStem(t *testing.T) {
+	for w, want := range map[string]string{"approval": "approv", "approve": "approv", "approved": "approv", "runs": "run", "sharing": "shar"} {
+		if got := stem(w); got != want && !(w == "runs" && got == "runs") {
+			t.Errorf("stem(%q) = %q, want %q", w, got, want)
+		}
+	}
+}

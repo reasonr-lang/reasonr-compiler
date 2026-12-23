@@ -1,0 +1,1933 @@
+{
+  "apps": [
+    {
+      "name": "Console",
+      "language": "en",
+      "platforms": [
+        "web"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "primitive",
+          "primitive": "Menu",
+          "key": "Menu",
+          "children": [
+            {
+              "id": 2,
+              "kind": "screen",
+              "key": "Settings",
+              "to": {
+                "screen": "Agents.Profile"
+              },
+              "section": {
+                "name": "Settings",
+                "title": "Settings",
+                "members": [
+                  {
+                    "screen": "Agents.Profile",
+                    "title": "Profile"
+                  },
+                  {
+                    "screen": "Knowledge.KnowledgeSettings",
+                    "title": "Knowledge",
+                    "icon": "book"
+                  }
+                ]
+              }
+            },
+            {
+              "id": 3,
+              "kind": "screen",
+              "key": "Bases",
+              "to": {
+                "screen": "Agents.Bases"
+              }
+            }
+          ]
+        }
+      ],
+      "screens": [
+        "Agents.Profile",
+        "Knowledge.KnowledgeSettings",
+        "Agents.Bases",
+        "Agents.BaseView",
+        "Agents.AgentOverview",
+        "Evals.AgentEvals",
+        "Knowledge.BasePage"
+      ],
+      "places": [
+        {
+          "name": "Console.Bases:Base.All",
+          "screen": "Agents.Bases",
+          "node": 1,
+          "type": "Agents.Base",
+          "method": "All"
+        },
+        {
+          "name": "Console.Bases:Agent.All",
+          "screen": "Agents.Bases",
+          "node": 5,
+          "type": "Agents.Agent",
+          "method": "All"
+        },
+        {
+          "name": "Console.AgentOverview:Agent.Card",
+          "screen": "Agents.AgentOverview",
+          "node": 2,
+          "type": "Agents.Agent",
+          "method": "Card"
+        },
+        {
+          "name": "Console.AgentEvals:Suite.ForAgent",
+          "screen": "Evals.AgentEvals",
+          "node": 2,
+          "type": "Evals.Suite",
+          "method": "ForAgent"
+        },
+        {
+          "name": "Console.BasePage:KnowledgeBase.Card",
+          "screen": "Knowledge.BasePage",
+          "node": 1,
+          "type": "Knowledge.KnowledgeBase",
+          "method": "Card"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "name": "Agents.AgentOverview",
+      "title": "Overview",
+      "icon": "info",
+      "params": [
+        {
+          "name": "agentId",
+          "type": "Agents.Agent.Id"
+        }
+      ],
+      "section": "Agents.AgentPage",
+      "order": 10,
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "primitive",
+          "primitive": "SectionTabs",
+          "key": "Frame",
+          "bind": {
+            "type": "Agents.Agent",
+            "method": "Card",
+            "result": "Agents.AgentCard",
+            "args": [
+              {
+                "name": "agentId",
+                "type": "Agents.Agent.Id",
+                "from": "param",
+                "field": "agentId"
+              }
+            ]
+          },
+          "section": {
+            "name": "Agents.AgentPage",
+            "title": "{name}",
+            "members": [
+              {
+                "screen": "Agents.AgentOverview",
+                "title": "Overview",
+                "icon": "info",
+                "args": [
+                  {
+                    "name": "agentId",
+                    "type": "Agents.Agent.Id",
+                    "from": "param",
+                    "field": "agentId"
+                  }
+                ]
+              },
+              {
+                "screen": "Evals.AgentEvals",
+                "title": "Evaluations",
+                "icon": "flask",
+                "args": [
+                  {
+                    "name": "agentId",
+                    "type": "Evals.Agent.Id",
+                    "from": "param",
+                    "field": "agentId"
+                  }
+                ]
+              }
+            ]
+          },
+          "frame": true,
+          "children": [
+            {
+              "id": 2,
+              "kind": "primitive",
+              "primitive": "Card",
+              "key": "Agent.Card",
+              "types": {
+                "V": "Agents.AgentCard"
+              },
+              "params": [
+                {
+                  "name": "live",
+                  "value": {
+                    "value": false
+                  }
+                }
+              ],
+              "bind": {
+                "type": "Agents.Agent",
+                "method": "Card",
+                "result": "Agents.AgentCard",
+                "args": [
+                  {
+                    "name": "agentId",
+                    "type": "Agents.Agent.Id",
+                    "from": "param",
+                    "field": "agentId"
+                  }
+                ]
+              },
+              "children": [
+                {
+                  "id": 3,
+                  "kind": "field",
+                  "primitive": "Text",
+                  "field": "name",
+                  "fieldType": "string",
+                  "key": "name",
+                  "text": "Agents.AgentCard.name",
+                  "auto": true,
+                  "types": {
+                    "T": "string"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Agents.Profile",
+      "title": "Profile",
+      "section": "Settings",
+      "order": 10,
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "primitive",
+          "primitive": "SectionTabs",
+          "key": "Frame",
+          "section": {
+            "name": "Settings",
+            "title": "Settings",
+            "members": [
+              {
+                "screen": "Agents.Profile",
+                "title": "Profile"
+              },
+              {
+                "screen": "Knowledge.KnowledgeSettings",
+                "title": "Knowledge",
+                "icon": "book"
+              }
+            ]
+          },
+          "frame": true,
+          "children": [
+            {
+              "id": 2,
+              "kind": "primitive",
+              "primitive": "Toolbar",
+              "key": "Toolbar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Agents.Bases",
+      "title": "Bases",
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "primitive",
+          "primitive": "List",
+          "key": "Base.All",
+          "rows": true,
+          "types": {
+            "Row": "Agents.BaseRow"
+          },
+          "params": [
+            {
+              "name": "live",
+              "value": {
+                "value": false
+              }
+            }
+          ],
+          "bind": {
+            "type": "Agents.Base",
+            "method": "All",
+            "result": "list\u003cAgents.BaseRow\u003e"
+          },
+          "children": [
+            {
+              "id": 2,
+              "kind": "on",
+              "to": {
+                "screen": "Agents.BaseView",
+                "args": [
+                  {
+                    "name": "baseId",
+                    "type": "Agents.Base.Id",
+                    "from": "event",
+                    "node": 1,
+                    "field": "baseId"
+                  }
+                ]
+              },
+              "event": "open"
+            },
+            {
+              "id": 3,
+              "kind": "field",
+              "primitive": "Text",
+              "field": "baseId",
+              "fieldType": "Agents.Base.Id",
+              "key": "baseId",
+              "text": "Agents.BaseRow.baseId",
+              "auto": true,
+              "types": {
+                "T": "Agents.Base.Id"
+              }
+            },
+            {
+              "id": 4,
+              "kind": "field",
+              "primitive": "Text",
+              "field": "title",
+              "fieldType": "string",
+              "key": "title",
+              "text": "Agents.BaseRow.title",
+              "auto": true,
+              "types": {
+                "T": "string"
+              }
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "kind": "primitive",
+          "primitive": "List",
+          "key": "Agent.All",
+          "rows": true,
+          "types": {
+            "Row": "Agents.AgentRow"
+          },
+          "params": [
+            {
+              "name": "live",
+              "value": {
+                "value": false
+              }
+            }
+          ],
+          "bind": {
+            "type": "Agents.Agent",
+            "method": "All",
+            "result": "list\u003cAgents.AgentRow\u003e"
+          },
+          "children": [
+            {
+              "id": 6,
+              "kind": "on",
+              "to": {
+                "screen": "Agents.AgentOverview",
+                "args": [
+                  {
+                    "name": "agentId",
+                    "type": "Agents.Agent.Id",
+                    "from": "event",
+                    "node": 5,
+                    "field": "agentId"
+                  }
+                ]
+              },
+              "event": "open",
+              "section": {
+                "name": "Agents.AgentPage",
+                "title": "{name}",
+                "members": [
+                  {
+                    "screen": "Agents.AgentOverview",
+                    "title": "Overview",
+                    "icon": "info",
+                    "args": [
+                      {
+                        "name": "agentId",
+                        "type": "Agents.Agent.Id",
+                        "from": "event",
+                        "node": 5,
+                        "field": "agentId"
+                      }
+                    ]
+                  },
+                  {
+                    "screen": "Evals.AgentEvals",
+                    "title": "Evaluations",
+                    "icon": "flask",
+                    "args": [
+                      {
+                        "name": "agentId",
+                        "type": "Evals.Agent.Id",
+                        "from": "event",
+                        "node": 5,
+                        "field": "agentId"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": 7,
+              "kind": "field",
+              "primitive": "Text",
+              "field": "agentId",
+              "fieldType": "Agents.Agent.Id",
+              "key": "agentId",
+              "text": "Agents.AgentRow.agentId",
+              "auto": true,
+              "types": {
+                "T": "Agents.Agent.Id"
+              }
+            },
+            {
+              "id": 8,
+              "kind": "field",
+              "primitive": "Text",
+              "field": "name",
+              "fieldType": "string",
+              "key": "name",
+              "text": "Agents.AgentRow.name",
+              "auto": true,
+              "types": {
+                "T": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Agents.BaseView",
+      "title": "Base view",
+      "params": [
+        {
+          "name": "baseId",
+          "type": "Agents.Base.Id"
+        }
+      ],
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "primitive",
+          "primitive": "EmbedScreen",
+          "key": "BasePage",
+          "to": {
+            "screen": "Knowledge.BasePage",
+            "args": [
+              {
+                "name": "baseId",
+                "type": "Knowledge.KnowledgeBase.Id",
+                "from": "param",
+                "field": "baseId"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Evals.AgentEvals",
+      "title": "Evaluations",
+      "icon": "flask",
+      "params": [
+        {
+          "name": "agentId",
+          "type": "Evals.Agent.Id"
+        }
+      ],
+      "section": "Agents.AgentPage",
+      "order": 40,
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "primitive",
+          "primitive": "SectionTabs",
+          "key": "Frame",
+          "bind": {
+            "type": "Agents.Agent",
+            "method": "Card",
+            "result": "Agents.AgentCard",
+            "args": [
+              {
+                "name": "agentId",
+                "type": "Agents.Agent.Id",
+                "from": "param",
+                "field": "agentId"
+              }
+            ]
+          },
+          "section": {
+            "name": "Agents.AgentPage",
+            "title": "{name}",
+            "members": [
+              {
+                "screen": "Agents.AgentOverview",
+                "title": "Overview",
+                "icon": "info",
+                "args": [
+                  {
+                    "name": "agentId",
+                    "type": "Agents.Agent.Id",
+                    "from": "param",
+                    "field": "agentId"
+                  }
+                ]
+              },
+              {
+                "screen": "Evals.AgentEvals",
+                "title": "Evaluations",
+                "icon": "flask",
+                "args": [
+                  {
+                    "name": "agentId",
+                    "type": "Evals.Agent.Id",
+                    "from": "param",
+                    "field": "agentId"
+                  }
+                ]
+              }
+            ]
+          },
+          "frame": true,
+          "children": [
+            {
+              "id": 2,
+              "kind": "primitive",
+              "primitive": "List",
+              "key": "Suite.ForAgent",
+              "rows": true,
+              "types": {
+                "Row": "Evals.SuiteRow"
+              },
+              "params": [
+                {
+                  "name": "live",
+                  "value": {
+                    "value": false
+                  }
+                }
+              ],
+              "bind": {
+                "type": "Evals.Suite",
+                "method": "ForAgent",
+                "result": "list\u003cEvals.SuiteRow\u003e",
+                "args": [
+                  {
+                    "name": "agentId",
+                    "type": "Evals.Agent.Id",
+                    "from": "param",
+                    "field": "agentId"
+                  }
+                ]
+              },
+              "children": [
+                {
+                  "id": 3,
+                  "kind": "field",
+                  "primitive": "Text",
+                  "field": "suiteId",
+                  "fieldType": "Evals.Suite.Id",
+                  "key": "suiteId",
+                  "text": "Evals.SuiteRow.suiteId",
+                  "auto": true,
+                  "types": {
+                    "T": "Evals.Suite.Id"
+                  }
+                },
+                {
+                  "id": 4,
+                  "kind": "field",
+                  "primitive": "Text",
+                  "field": "name",
+                  "fieldType": "string",
+                  "key": "name",
+                  "text": "Evals.SuiteRow.name",
+                  "auto": true,
+                  "types": {
+                    "T": "string"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Knowledge.BasePage",
+      "title": "Base",
+      "params": [
+        {
+          "name": "baseId",
+          "type": "Knowledge.KnowledgeBase.Id"
+        }
+      ],
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "primitive",
+          "primitive": "Card",
+          "key": "KnowledgeBase.Card",
+          "types": {
+            "V": "Knowledge.BaseCard"
+          },
+          "params": [
+            {
+              "name": "live",
+              "value": {
+                "value": false
+              }
+            }
+          ],
+          "bind": {
+            "type": "Knowledge.KnowledgeBase",
+            "method": "Card",
+            "result": "Knowledge.BaseCard",
+            "args": [
+              {
+                "name": "baseId",
+                "type": "Knowledge.KnowledgeBase.Id",
+                "from": "param",
+                "field": "baseId"
+              }
+            ]
+          },
+          "children": [
+            {
+              "id": 2,
+              "kind": "field",
+              "primitive": "Text",
+              "field": "title",
+              "fieldType": "string",
+              "key": "title",
+              "text": "Knowledge.BaseCard.title",
+              "auto": true,
+              "types": {
+                "T": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Knowledge.KnowledgeSettings",
+      "title": "Knowledge",
+      "icon": "book",
+      "section": "Settings",
+      "order": 20,
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "primitive",
+          "primitive": "SectionTabs",
+          "key": "Frame",
+          "section": {
+            "name": "Settings",
+            "title": "Settings",
+            "members": [
+              {
+                "screen": "Agents.Profile",
+                "title": "Profile"
+              },
+              {
+                "screen": "Knowledge.KnowledgeSettings",
+                "title": "Knowledge",
+                "icon": "book"
+              }
+            ]
+          },
+          "frame": true,
+          "children": [
+            {
+              "id": 2,
+              "kind": "primitive",
+              "primitive": "Toolbar",
+              "key": "Toolbar"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "primitives": [
+    {
+      "name": "Menu",
+      "std": true,
+      "children": {
+        "binds": "screens"
+      }
+    },
+    {
+      "name": "MenuGroup",
+      "std": true,
+      "params": [
+        {
+          "name": "collapsed",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        }
+      ],
+      "children": {
+        "binds": "screens"
+      }
+    },
+    {
+      "name": "Tabs",
+      "std": true,
+      "children": {
+        "binds": "screens"
+      }
+    },
+    {
+      "name": "Link",
+      "std": true,
+      "binds": "screen"
+    },
+    {
+      "name": "EmbedScreen",
+      "std": true,
+      "binds": "screen"
+    },
+    {
+      "name": "SectionTabs",
+      "std": true,
+      "binds": "section"
+    },
+    {
+      "name": "More",
+      "std": true
+    },
+    {
+      "name": "Toolbar",
+      "std": true
+    },
+    {
+      "name": "Row",
+      "std": true
+    },
+    {
+      "name": "Stack",
+      "std": true
+    },
+    {
+      "name": "Section",
+      "std": true
+    },
+    {
+      "name": "TourProgress",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "params": [
+        {
+          "name": "progress",
+          "kind": "search",
+          "type": "V"
+        },
+        {
+          "name": "done",
+          "kind": "field",
+          "record": "V",
+          "fieldType": "set\u003cstring\u003e"
+        },
+        {
+          "name": "skipped",
+          "kind": "field",
+          "record": "V",
+          "fieldType": "set\u003cstring\u003e"
+        },
+        {
+          "name": "finish",
+          "kind": "command",
+          "provided": [
+            {
+              "name": "tour",
+              "type": "string"
+            },
+            {
+              "name": "skipped",
+              "type": "bool"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "With",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "binds": "query",
+      "bindType": "V"
+    },
+    {
+      "name": "Table",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e",
+      "params": [
+        {
+          "name": "size",
+          "kind": "value",
+          "type": "int",
+          "optional": true
+        },
+        {
+          "name": "live",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        },
+        {
+          "name": "tone",
+          "kind": "field",
+          "record": "Row",
+          "optional": true
+        },
+        {
+          "name": "pages",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        }
+      ],
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        },
+        {
+          "name": "Columns",
+          "binds": "type",
+          "type": "Row"
+        },
+        {
+          "name": "RowActions",
+          "binds": "type",
+          "type": "Row"
+        }
+      ],
+      "events": [
+        {
+          "name": "open",
+          "params": [
+            {
+              "name": "row",
+              "type": "Row"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "List",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "live",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        }
+      ],
+      "children": {
+        "binds": "type",
+        "type": "Row"
+      },
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        },
+        {
+          "name": "RowActions",
+          "binds": "type",
+          "type": "Row"
+        }
+      ],
+      "events": [
+        {
+          "name": "open",
+          "params": [
+            {
+              "name": "row",
+              "type": "Row"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Card",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "binds": "query",
+      "bindType": "V",
+      "params": [
+        {
+          "name": "live",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        }
+      ],
+      "children": {
+        "binds": "type",
+        "type": "V"
+      },
+      "parts": [
+        {
+          "name": "Actions"
+        }
+      ]
+    },
+    {
+      "name": "OpenAs",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "binds": "query",
+      "bindType": "V",
+      "params": [
+        {
+          "name": "inApp",
+          "kind": "value",
+          "type": "string"
+        },
+        {
+          "name": "user",
+          "kind": "field",
+          "record": "V"
+        },
+        {
+          "name": "label",
+          "kind": "field",
+          "record": "V",
+          "optional": true,
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "Timeline",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "live",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        }
+      ],
+      "children": {
+        "binds": "type",
+        "type": "Row"
+      }
+    },
+    {
+      "name": "Map",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "lat",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "lon",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "label",
+          "kind": "field",
+          "record": "Row",
+          "optional": true,
+          "auto": true
+        },
+        {
+          "name": "live",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        },
+        {
+          "name": "cluster",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        },
+        {
+          "name": "fill",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        },
+        {
+          "name": "size",
+          "kind": "value",
+          "type": "int",
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "open",
+          "params": [
+            {
+              "name": "row",
+              "type": "Row"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RouteMap",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "lats",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "lons",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "label",
+          "kind": "field",
+          "record": "Row",
+          "optional": true,
+          "auto": true
+        },
+        {
+          "name": "live",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "open",
+          "params": [
+            {
+              "name": "row",
+              "type": "Row"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ZoneMap",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "lats",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "lons",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "label",
+          "kind": "field",
+          "record": "Row",
+          "optional": true,
+          "auto": true
+        }
+      ],
+      "events": [
+        {
+          "name": "open",
+          "params": [
+            {
+              "name": "row",
+              "type": "Row"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CellMap",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "cell",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "amount",
+          "kind": "field",
+          "record": "Row",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "PolygonEditor",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "binds": "input",
+      "bindType": "V"
+    },
+    {
+      "name": "Chart",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "label",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "amount",
+          "kind": "field",
+          "record": "Row"
+        }
+      ]
+    },
+    {
+      "name": "LineChart",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "x",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "y",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "y2",
+          "kind": "field",
+          "record": "Row",
+          "optional": true
+        },
+        {
+          "name": "y3",
+          "kind": "field",
+          "record": "Row",
+          "optional": true
+        }
+      ],
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        }
+      ]
+    },
+    {
+      "name": "BarChart",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "x",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "y",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "y2",
+          "kind": "field",
+          "record": "Row",
+          "optional": true
+        },
+        {
+          "name": "y3",
+          "kind": "field",
+          "record": "Row",
+          "optional": true
+        },
+        {
+          "name": "stacked",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        }
+      ],
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        }
+      ]
+    },
+    {
+      "name": "Funnel",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "stage",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "amount",
+          "kind": "field",
+          "record": "Row"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        }
+      ]
+    },
+    {
+      "name": "PivotTable",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "page\u003cRow\u003e | list\u003cRow\u003e",
+      "params": [
+        {
+          "name": "rows",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "columns",
+          "kind": "field",
+          "record": "Row"
+        },
+        {
+          "name": "amount",
+          "kind": "field",
+          "record": "Row"
+        }
+      ],
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        }
+      ]
+    },
+    {
+      "name": "ExportButton",
+      "std": true,
+      "vars": [
+        {
+          "name": "Row"
+        }
+      ],
+      "binds": "query",
+      "bindType": "stream\u003cRow\u003e",
+      "params": [
+        {
+          "name": "format",
+          "kind": "value",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "parts": [
+        {
+          "name": "Filters",
+          "binds": "params"
+        }
+      ]
+    },
+    {
+      "name": "Text",
+      "std": true,
+      "vars": [
+        {
+          "name": "T"
+        }
+      ],
+      "binds": "field",
+      "bindType": "T"
+    },
+    {
+      "name": "Tag",
+      "std": true,
+      "vars": [
+        {
+          "name": "E",
+          "constraint": "enum"
+        }
+      ],
+      "binds": "field",
+      "bindType": "E"
+    },
+    {
+      "name": "DateTime",
+      "std": true,
+      "binds": "field",
+      "bindType": "timestamp",
+      "params": [
+        {
+          "name": "zone",
+          "kind": "value",
+          "type": "string",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "StateBadge",
+      "std": true,
+      "vars": [
+        {
+          "name": "E",
+          "constraint": "enum"
+        }
+      ],
+      "binds": "field",
+      "bindType": "E"
+    },
+    {
+      "name": "Stepper",
+      "std": true,
+      "vars": [
+        {
+          "name": "E",
+          "constraint": "enum"
+        }
+      ],
+      "binds": "field",
+      "bindType": "E"
+    },
+    {
+      "name": "StreamText",
+      "std": true,
+      "binds": "field",
+      "bindType": "string",
+      "params": [
+        {
+          "name": "source",
+          "kind": "stream"
+        }
+      ]
+    },
+    {
+      "name": "Countdown",
+      "std": true,
+      "binds": "field",
+      "bindType": "timestamp"
+    },
+    {
+      "name": "KpiTile",
+      "std": true,
+      "vars": [
+        {
+          "name": "T"
+        }
+      ],
+      "binds": "field",
+      "bindType": "T"
+    },
+    {
+      "name": "Color",
+      "std": true,
+      "binds": "field",
+      "bindType": "string"
+    },
+    {
+      "name": "FileLink",
+      "std": true,
+      "binds": "field",
+      "bindType": "file"
+    },
+    {
+      "name": "AudioPlayer",
+      "std": true,
+      "binds": "field",
+      "bindType": "file"
+    },
+    {
+      "name": "Gallery",
+      "std": true,
+      "binds": "field",
+      "bindType": "list\u003cfile\u003e"
+    },
+    {
+      "name": "Fields",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "binds": "field",
+      "bindType": "V",
+      "children": {
+        "binds": "type",
+        "type": "V"
+      }
+    },
+    {
+      "name": "Items",
+      "std": true,
+      "vars": [
+        {
+          "name": "T"
+        }
+      ],
+      "binds": "field",
+      "bindType": "list\u003cT\u003e | set\u003cT\u003e"
+    },
+    {
+      "name": "Form",
+      "std": true,
+      "binds": "command",
+      "params": [
+        {
+          "name": "steps",
+          "kind": "value",
+          "type": "bool",
+          "optional": true
+        }
+      ],
+      "children": {
+        "binds": "inputs"
+      },
+      "events": [
+        {
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "name": "Edit",
+      "std": true,
+      "binds": "command",
+      "children": {
+        "binds": "inputs"
+      },
+      "events": [
+        {
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "name": "Confirm",
+      "std": true,
+      "binds": "command",
+      "children": {
+        "binds": "inputs"
+      },
+      "events": [
+        {
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "name": "Button",
+      "std": true,
+      "binds": "command",
+      "events": [
+        {
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "name": "TextInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "string | zone | Permission | Scope"
+    },
+    {
+      "name": "NumberInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "int | bigint | decimal | float"
+    },
+    {
+      "name": "Checkbox",
+      "std": true,
+      "binds": "input",
+      "bindType": "bool"
+    },
+    {
+      "name": "Select",
+      "std": true,
+      "vars": [
+        {
+          "name": "E",
+          "constraint": "enum"
+        }
+      ],
+      "binds": "input",
+      "bindType": "E"
+    },
+    {
+      "name": "MultiSelect",
+      "std": true,
+      "vars": [
+        {
+          "name": "E",
+          "constraint": "enum"
+        }
+      ],
+      "binds": "input",
+      "bindType": "set\u003cE\u003e"
+    },
+    {
+      "name": "DateInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "date"
+    },
+    {
+      "name": "PeriodInput",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "binds": "input",
+      "bindType": "V"
+    },
+    {
+      "name": "TimeInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "time"
+    },
+    {
+      "name": "DateTimeInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "timestamp"
+    },
+    {
+      "name": "WhenInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "timestamp"
+    },
+    {
+      "name": "DurationInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "duration"
+    },
+    {
+      "name": "FileInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "file"
+    },
+    {
+      "name": "FilesInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "list\u003cfile\u003e"
+    },
+    {
+      "name": "ZoneInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "zone"
+    },
+    {
+      "name": "CountryInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "string"
+    },
+    {
+      "name": "PhoneInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "string"
+    },
+    {
+      "name": "DevicePushToken",
+      "std": true,
+      "binds": "input",
+      "bindType": "string"
+    },
+    {
+      "name": "ColorInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "string"
+    },
+    {
+      "name": "MoneyInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "decimal",
+      "params": [
+        {
+          "name": "currency",
+          "kind": "value",
+          "type": "string",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "WeekScheduleInput",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "binds": "input",
+      "bindType": "list\u003cV\u003e"
+    },
+    {
+      "name": "PermissionTree",
+      "std": true,
+      "binds": "input",
+      "bindType": "set\u003cPermission\u003e"
+    },
+    {
+      "name": "ScopeInput",
+      "std": true,
+      "binds": "input",
+      "bindType": "set\u003cScope\u003e"
+    },
+    {
+      "name": "SuggestInput",
+      "std": true,
+      "vars": [
+        {
+          "name": "R"
+        },
+        {
+          "name": "K"
+        }
+      ],
+      "binds": "input",
+      "bindType": "K",
+      "params": [
+        {
+          "name": "suggest",
+          "kind": "search",
+          "type": "list\u003cR\u003e",
+          "provided": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "key",
+          "kind": "field",
+          "record": "R",
+          "fieldType": "K",
+          "optional": true,
+          "auto": true
+        },
+        {
+          "name": "label",
+          "kind": "field",
+          "record": "R",
+          "optional": true,
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "EntityPicker",
+      "std": true,
+      "vars": [
+        {
+          "name": "R"
+        },
+        {
+          "name": "K"
+        }
+      ],
+      "binds": "input",
+      "bindType": "K | set\u003cK\u003e | list\u003cK\u003e",
+      "params": [
+        {
+          "name": "search",
+          "kind": "search",
+          "type": "list\u003cR\u003e",
+          "provided": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "key",
+          "kind": "field",
+          "record": "R",
+          "fieldType": "K",
+          "optional": true,
+          "auto": true
+        },
+        {
+          "name": "label",
+          "kind": "field",
+          "record": "R",
+          "optional": true,
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "Group",
+      "std": true,
+      "vars": [
+        {
+          "name": "V",
+          "constraint": "value"
+        }
+      ],
+      "binds": "input",
+      "bindType": "V",
+      "children": {
+        "binds": "type",
+        "type": "V"
+      }
+    },
+    {
+      "name": "ListInput",
+      "std": true,
+      "vars": [
+        {
+          "name": "T"
+        }
+      ],
+      "binds": "input",
+      "bindType": "list\u003cT\u003e | set\u003cT\u003e"
+    }
+  ],
+  "types": [
+    {
+      "name": "Agents.AgentCard",
+      "context": "Agents",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "Agents.AgentRow",
+      "context": "Agents",
+      "fields": [
+        {
+          "name": "agentId",
+          "type": "Agents.Agent.Id"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "Agents.BaseRow",
+      "context": "Agents",
+      "fields": [
+        {
+          "name": "baseId",
+          "type": "Agents.Base.Id"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "Evals.SuiteRow",
+      "context": "Evals",
+      "fields": [
+        {
+          "name": "suiteId",
+          "type": "Evals.Suite.Id"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "Knowledge.BaseCard",
+      "context": "Knowledge",
+      "fields": [
+        {
+          "name": "title",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "texts": {
+    "en": {
+      "Agents.AgentOverview": "Overview",
+      "Agents.BaseView": "Base view",
+      "Agents.Bases": "Bases",
+      "Agents.Profile": "Profile",
+      "Evals.AgentEvals": "Evaluations",
+      "Knowledge.BasePage": "Base",
+      "Knowledge.KnowledgeSettings": "Knowledge"
+    }
+  }
+}

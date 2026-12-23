@@ -1,0 +1,2 @@
+acl Agents
+  section AgentPage(agentId Agent.Id) = Agents.AgentPage(agentId: Agents.Agent.Id(agentId))
