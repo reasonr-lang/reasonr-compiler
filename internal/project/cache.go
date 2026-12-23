@@ -202,10 +202,32 @@ func fetch(r Require, target string, log io.Writer) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
-	if err := copyTree(src, target); err != nil {
+	// Copied beside the target, then renamed: two downloads of the same
+	// module at once (checks run in parallel) never see half a module.
+	part, err := os.MkdirTemp(filepath.Dir(target), ".part-")
+	if err != nil {
 		return err
 	}
-	return readOnly(target)
+	defer os.RemoveAll(part)
+	if err := copyTree(src, part); err != nil {
+		return err
+	}
+	if err := readOnly(part); err != nil {
+		return err
+	}
+	if err := os.Rename(part, target); err != nil {
+		if _, statErr := os.Stat(target); statErr == nil {
+			filepath.WalkDir(part, func(p string, d fs.DirEntry, err error) error {
+				if err == nil && d.IsDir() {
+					os.Chmod(p, 0o755)
+				}
+				return nil
+			})
+			return nil // the other download won
+		}
+		return err
+	}
+	return nil
 }
 
 // copyTree copies a directory without hidden files (.git).

@@ -98,3 +98,26 @@ vscode:
 # incompatible one fails unless a commit says why (Breaks-API: <why>).
 api-diff:
 	ci/api-diff.sh .
+
+# The stages of continuous delivery (reasonr-release): commit — the fast
+# checks, no service, run before every commit by .githooks/pre-commit
+# (git config core.hooksPath .githooks) and first in a release, every
+# repository at once; acceptance — the slower checks, against the
+# services (REASONR_TEST_*), after it.
+.PHONY: commit acceptance
+commit: fmt-check vet lint test examples
+acceptance:
+
+# The candidate's artifacts, into REASONR_ARTIFACTS (the release's commit
+# stage builds them once; the release publishes them): reasonr for the
+# platforms reasonrd is released for, -trimpath and no cgo, and the VS
+# Code extension.
+.PHONY: artifacts
+artifacts:
+	@test -n "$(REASONR_ARTIFACTS)" && test -n "$(VERSION)" || { echo "REASONR_ARTIFACTS and VERSION"; exit 1; }
+	for p in linux/amd64 linux/arm64 darwin/arm64; do \
+	  os=$${p%/*} arch=$${p#*/}; rm -rf bin/$$os-$$arch && mkdir -p bin/$$os-$$arch && \
+	  CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch $(GO) build -trimpath -o bin/$$os-$$arch/reasonr ./cmd/reasonr && \
+	  tar -czf "$(REASONR_ARTIFACTS)/reasonr_$(VERSION)_$${os}_$${arch}.tar.gz" -C bin/$$os-$$arch reasonr -C $(CURDIR) LICENSE README.md || exit 1; \
+	done
+	cd vscode && npm ci --no-audit --no-fund && npm run compile && npm test && npx --yes @vscode/vsce package --out "$(REASONR_ARTIFACTS)/reasonr-$(VERSION).vsix"
