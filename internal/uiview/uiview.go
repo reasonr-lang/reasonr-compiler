@@ -338,7 +338,7 @@ func (b *Builder) node(t *texts, s *model.UIScreen, n model.UINode, used map[str
 			out.Place = b.App.Name + "." + s.Name + ":" + n.Key
 			// The compiler gives the place name: the screen in it is the short name (RFC §22.10).
 			for _, pl := range b.App.Places {
-				if pl.Screen == s.Name && pl.Node == n.ID {
+				if pl.Screen == s.Name && pl.Node == n.ID && pl.Param == "" {
 					out.Place = pl.Name
 				}
 			}

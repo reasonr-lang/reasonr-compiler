@@ -130,4 +130,9 @@ app(admin) Admin
 			t.Errorf("%s: %q, want %q (messages %v)", key, got, want, s.Messages)
 		}
 	}
+	// The board's node keeps its own place: the move control's place
+	// (Cards:Card.Cards.move) names no node.
+	if got := s.Nodes[0].Place; got != "Admin.Cards:Card.Cards" {
+		t.Errorf("the board's place: %q, want Admin.Cards:Card.Cards", got)
+	}
 }
