@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | A project's console has a settings page whose tabs belong to three bounded contexts (a person's notifications, their chat channels, their API keys), and record pages that other contexts add to (an agent's page with its evaluations, its conversations, its knowledge). A context's screen cannot name another context's screen (E0704), so each tab became a separate screen. The author (2026-12-23): the interface must be as the original product's; the screens need something like micro-frontends, wrapped in an ACL, because a foreign screen belongs to another model |
-| **Status** | Draft, for the author's decisions (§6) |
+| **Status** | Accepted by the author (2026-12-23): both mechanisms, `Embed` now, only marked screens are imported, shared sections in `src/sections/`, the frame's shape set per section (§6) |
 | **Repositories** | `reasonr-compiler` (the language, its checks, the schema, the screen descriptions, the UI types), `reasonr-engine` (screen data of embedded screens), `reasonr-web` and `reasonr-mobile` (the frame of a section, embedded screens, the drivers), `reasonr-docs` |
 
 ---
@@ -66,7 +66,7 @@ screen AgentPage(agentId Agent.Id)
 - **Embed** is a new standard primitive, `primitive Embed binds(screen)`: it renders the screen's nodes in place, with its own data request (`GET /app/{app}/{screen}?…` of the embedded screen), its own live updates and its own places. An embedded screen shows no title of its own; its toolbar stays its own. A screen embedding itself, directly or through others, is an error.
 - **Access stays the foreign context's**: the foreign screen's nodes are hidden when its actor is not the caller, as on its own page. An app that shows the consuming screen must include the foreign context's actor, or the embed and the links to it are unreachable (an error, not a hidden node, because it is known at compile time).
 - **Dependency**: a foreign screen's parameters become part of its context's interface, like a public query's. Renaming one breaks the importing ACLs at compile time, which is where the translation is fixed.
-- **Visibility**: any screen may be imported, as any public query may. If a context needs to keep a screen to itself, a later `@internal` is the way (not in this plan).
+- **Visibility**: only a screen marked `@exported` may be imported; importing another is an error. A context's screens stay its own unless it offers them, as a context's private queries do; an exported screen's parameters are the part of its interface that importers depend on.
 
 ### 3.2 Sections: pages other contexts add to (cases 1, 2)
 
@@ -111,6 +111,7 @@ screen AgentEvals(agentId Agent.Id) in AgentPage(order: 40)
 - **Members the caller sees**: a member whose screen the caller cannot enter (its context's actor is not the caller, its every node is hidden by access) is not among the tabs. A section with no member the caller sees is not in the menu.
 - **The app**: `Menu` lists a section like a screen. It opens its first member the caller sees. A member's screen stays a screen of its own: its address, its places and its tests are unchanged, so moving a screen into a section changes no test.
 - **Parameters**: a member has exactly the section's parameters, by name and type, after the ACL's translation (an error otherwise). A shared section has none.
+- **The frame's shape** depends on the section, so the section sets it: `@layout(tabs)` (tabs above the member, as the original product's settings), `@layout(side)` (a list beside the member, for a long section) or `@layout(auto)`, the default, where the catalog picks by the number of members, the width and the device. On a phone, `tabs` and `auto` with many members become the list of members. `SectionTabs` gets the layout and the members; a catalog may add its own layouts.
 - **Order, label and icon**: the member's `order:`, its `@title` and its `@icon`. Two members with the same order are an error, so that the order does not depend on which file the compiler reads first.
 
 ### 3.3 Why both
@@ -128,12 +129,12 @@ With the ACL alone, a settings page would be a screen in one context that import
 
 | Where | What |
 |---|---|
-| Language | `screen Local(params) = Context.Screen(args)` in an `acl`; `section Name(params) [reads T.Query]` in `src/sections/` or a context; `screen X(...) in Section(order: n)`; an ACL's `section Local(params) = Context.Section(args)`; `@icon` on a screen; std `Embed` and `SectionTabs`. Formatter, the language server (go to definition across the ACL), the explanations |
-| Checks | A foreign screen's translation (each parameter given, translation only), an imported screen the app cannot show (the foreign actor missing), an embed cycle, a member's parameters against its section's, a repeated order, an unknown section, a section in no app's menu (warning). New codes follow E0720 and E1426 |
+| Language | `screen Local(params) = Context.Screen(args)` in an `acl`; `section Name(params) [reads T.Query]` in `src/sections/` or a context; `screen X(...) in Section(order: n)`; an ACL's `section Local(params) = Context.Section(args)`; `@icon` and `@exported` on a screen; `@layout` on a section; std `Embed` and `SectionTabs`. Formatter, the language server (go to definition across the ACL), the explanations |
+| Checks | A foreign screen's translation (each parameter given, translation only), an import of a screen not `@exported`, an imported screen the app cannot show (the foreign actor missing), an embed cycle, a member's parameters against its section's, a repeated order, an unknown section, a section in no app's menu (warning). New codes follow E0720 and E1426 |
 | Schema and descriptions | `UIScreen.Section` and `Order`; `UISection` in the manifest (title, members by order, parameters); an embed node naming its screen; the screen description of a member carries its frame's members so the runtime draws the tabs without another request |
 | Engine | Unchanged for links and sections. An embed is the embedded screen's own data request; its live updates are its own subscription. Contexts in separate processes (plan 0050): an embedded screen's data request goes to the process that serves its context, as its own page's does |
 | Web and mobile runtimes | `Embed` (a nested `ScreenPage` with its own data), the frame of a section (`SectionTabs` around the member), links to imported screens (an imported screen is an ordinary screen of the app by its own name) |
-| UI types | `EmbedProps`, `SectionTabsProps` (the members: label, icon, the link, current) |
+| UI types | `EmbedProps`, `SectionTabsProps` (the layout; the members: label, icon, the link, current) |
 | Drivers | Places of an embedded screen are candidates on the host screen too (a step may reach the place on either). `--navigate` reaches a section's member through the menu and the section's tabs. Coverage counts a place by its own screen, whichever page it was reached on |
 | Docs | The cheat sheet §6 and §7, the RFC §22–23, the docs' pages on contexts and screens, an example in `examples/` with a section and an imported screen |
 | Tests | `sema/testdata` for each check; uiview golden files for a member's description and the manifest's sections; web: the frame, an embed's own data and its errors, a hidden member; the driver: a place reached inside an embed; mobile: the frame as a list |
@@ -142,13 +143,12 @@ With the ACL alone, a settings page would be a screen in one context that import
 
 - Embedding a screen of another app (another set of actors) or of another project: a screen's place is within one app.
 - A foreign screen of a context in another module (another project's model): its description would come from that project's engine. The same syntax would fit; the build would need that context's UI schema.
-- `@internal` screens that other contexts may not import.
 - Sharing layout fragments between screens: patterns already do that within a module (plan 0060).
 
-## 6. For the author
+## 6. The author's decisions (2026-12-23)
 
-1. Both mechanisms, or only one: sections alone close the settings page and record tabs; the ACL import alone closes links and embeds.
-2. Is `Embed` needed now, or are links enough at first? An embed is most of the runtime work: its own data, live updates and places.
-3. Can any screen be imported (as proposed), or only screens marked for it?
-4. Where does a shared section live: `src/sections/` (proposed), or the app (`section Settings` in `app.rr`)? In the app, two apps could frame the same screens differently, but a member would then name an app.
-5. The frame's shape: tabs above the member (the original product's settings), or a side list (a long settings section). Proposed: the catalog decides, `SectionTabs` gives it the members.
+1. Both mechanisms: sections for the settings page and a record's tabs, the ACL import for links, embeds and forms.
+2. `Embed` is in this plan, with its own data, live updates and places.
+3. Only screens marked `@exported` may be imported (§3.1).
+4. A shared section lives in `src/sections/`.
+5. The frame's shape is set per section and depends on the situation: `@layout(tabs | side | auto)`, `auto` by default (§3.2).
