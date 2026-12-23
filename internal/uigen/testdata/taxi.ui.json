@@ -4338,7 +4338,7 @@
         }
       ],
       "binds": "input",
-      "bindType": "K | set\u003cK\u003e",
+      "bindType": "K | set\u003cK\u003e | list\u003cK\u003e",
       "params": [
         {
           "name": "search",

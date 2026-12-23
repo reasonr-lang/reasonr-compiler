@@ -242,7 +242,7 @@ Layout:
 primitive EntityPicker<R, K>(search(text string) list<R>, key field<R, K> = auto, label field<R> = auto)
   Choosing entities with autocompletion: the key is the entity's id or
   another field that names it, such as a code
-Binds: input K | set<K>
+Binds: input K | set<K> | list<K>
 
 === bank Account.Transfer
 command Accounts.Account.Transfer(target Accounts.Account.Id, sum decimal, comment string) — public
