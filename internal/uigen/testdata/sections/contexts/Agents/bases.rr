@@ -18,4 +18,4 @@ screen Bases
 
 @title("Base view")
 screen BaseView(baseId Base.Id)
-  Embed(BasePage)
+  EmbedScreen(BasePage)

@@ -95,7 +95,7 @@ func (u *UI) Graph(app string) []UIEdge {
 				switch {
 				case from == "":
 					kind = UIEdgeMenu
-				case n.Primitive == "Embed":
+				case n.Primitive == "EmbedScreen":
 					kind = UIEdgeEmbed
 				}
 				e := UIEdge{Kind: kind, From: from, Node: n.ID, To: n.To.Screen, Args: n.To.Args, Row: row}

@@ -639,7 +639,7 @@ func (c *checker) embedCycles(u *UI) {
 	var walk func(s *Screen, list []*Node)
 	walk = func(s *Screen, list []*Node) {
 		for _, n := range list {
-			if n.Prim != nil && n.Prim.Name == "Embed" && n.To != nil {
+			if n.Prim != nil && n.Prim.Name == "EmbedScreen" && n.To != nil {
 				embeds[s] = append(embeds[s], n)
 			}
 			walk(s, n.Children)
@@ -691,7 +691,7 @@ func (c *checker) anyOpen(a *App, nodes []*Node) bool {
 		if n.Bound() && c.callable(a, n.Owner, n.Method) {
 			return true
 		}
-		if !n.Bound() && n.Prim != nil && n.Prim.Name == "Embed" {
+		if !n.Bound() && n.Prim != nil && n.Prim.Name == "EmbedScreen" {
 			return true
 		}
 		if c.anyOpen(a, n.Children) {

@@ -3304,7 +3304,7 @@
       "binds": "screen"
     },
     {
-      "name": "Embed",
+      "name": "EmbedScreen",
       "std": true,
       "binds": "screen"
     },

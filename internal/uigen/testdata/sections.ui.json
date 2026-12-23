@@ -440,7 +440,7 @@
         {
           "id": 1,
           "kind": "primitive",
-          "primitive": "Embed",
+          "primitive": "EmbedScreen",
           "key": "BasePage",
           "to": {
             "screen": "Knowledge.BasePage",
@@ -717,7 +717,7 @@
       "binds": "screen"
     },
     {
-      "name": "Embed",
+      "name": "EmbedScreen",
       "std": true,
       "binds": "screen"
     },

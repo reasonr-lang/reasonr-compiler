@@ -409,7 +409,7 @@ func (l *layout) bindScreen(x *uiCtx, node *Node, b *ast.Binding) {
 	}
 	s := l.ui.find(b.Type, b.Type.Name)
 	if s == nil {
-		if sec := l.ui.section(b.Type, b.Type.Name); sec != nil && node.Prim.Name != "Embed" {
+		if sec := l.ui.section(b.Type, b.Type.Name); sec != nil && node.Prim.Name != "EmbedScreen" {
 			// A link to a section opens its first member (plan 0066).
 			ref := l.sectionRef(x, &ast.PrimNode{Name: b.Type, Args: b.Args}, node.Parent, sec)
 			node.To, node.ToArgs, node.Section, node.Members = ref.To, ref.ToArgs, ref.Section, ref.Members

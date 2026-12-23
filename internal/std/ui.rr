@@ -24,7 +24,7 @@ primitive Link
 ## Another screen shown in place (compiler plan 0066): its own data, live
 ## updates and places, no title of its own; a context imports another
 ## context's screen through its ACL to embed it
-primitive Embed
+primitive EmbedScreen
   binds(screen)
 
 ## A section's frame (compiler plan 0066): its title, then its members as

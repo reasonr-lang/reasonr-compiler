@@ -30,7 +30,7 @@ export interface LinkProps {
   rr: RR;
 }
 
-export interface EmbedProps {
+export interface EmbedScreenProps {
   href: string;
   go(): void;
   caption?: string;
@@ -802,7 +802,7 @@ export interface PrimitiveProps {
   MenuGroup: MenuGroupProps;
   Tabs: TabsProps;
   Link: LinkProps;
-  Embed: EmbedProps;
+  EmbedScreen: EmbedScreenProps;
   SectionTabs: SectionTabsProps;
   More: MoreProps;
   Toolbar: ToolbarProps;

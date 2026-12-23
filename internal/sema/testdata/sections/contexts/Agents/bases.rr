@@ -18,7 +18,7 @@ screen Bases
 
 @title("Loop")
 screen Loop
-  Embed(Loop)  # want "E0721"
+  EmbedScreen(Loop)  # want "E0721"
 
 ## An agent's page, from a base: a link to a section opens its first member
 @title("Base agents")
