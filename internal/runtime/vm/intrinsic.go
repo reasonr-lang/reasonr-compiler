@@ -111,6 +111,23 @@ func init() {
 			r.a.StringAppend(src)
 			return r.a.StringEnd(s), nil
 		},
+		"set.union": func(r *run, x []model.Value) (model.Value, error) {
+			out := x[0]
+			for _, e := range r.a.Elems(x[1]) {
+				out = r.with(out, e)
+			}
+			return out, nil
+		},
+		"set.minus": func(r *run, x []model.Value) (model.Value, error) {
+			a := r.a
+			m := a.Mark()
+			for _, e := range a.Elems(x[0]) {
+				if indexIn(a, x[1], e, 1) < 0 {
+					a.Push(e)
+				}
+			}
+			return a.End(model.KindSet, 0, m), nil
+		},
 		"uuid.parse": func(r *run, x []model.Value) (model.Value, error) {
 			u, ok := parseUUID(strings.TrimSpace(r.a.Text(x[0])))
 			if !ok {

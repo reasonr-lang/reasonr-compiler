@@ -271,6 +271,13 @@ func (f *fn) binary(x *ast.BinaryExpr) ir.Operand {
 	}
 	tx, ty := f.typeOf(x.X), f.typeOf(x.Y)
 	a, b := f.expr(x.X), f.expr(x.Y)
+	if _, ok := types.Unwrap(tx).(*types.Set); ok {
+		sym := "set.union"
+		if x.Op == token.SUB {
+			sym = "set.minus"
+		}
+		return f.value(irType(f.typeOf(x)), ir.Instr{Op: ir.OpIntrinsic, Sym: sym, Args: []ir.Operand{a, b}})
+	}
 	name, swap := binaryOp(x.Op, types.Unwrap(tx), types.Unwrap(ty))
 	if swap {
 		a, b = b, a

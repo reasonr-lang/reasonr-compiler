@@ -1,0 +1,17 @@
+role admin
+
+value Out
+  s set<string>
+
+aggregate A
+  id uuid
+
+  @mcp(hidden)
+  query(admin) Q() Out
+    let a set<string> = ["x"]
+    let b set<string> = ["y"]
+    let l list<string> = ["z"]
+    let bad = a + l  # want "E0220"
+    let n set<int> = [1]
+    let mixed = a - n  # want "E0220"
+    return Out(s: a + b - b)

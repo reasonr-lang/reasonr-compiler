@@ -340,6 +340,10 @@ func (b *body) binary(x *ast.BinaryExpr, want types.Type) types.Type {
 	if t := arith(x.Op, tx, ty); t != nil {
 		return t
 	}
+	// a + b and a - b of two sets of one type: their union and difference
+	if _, ok := tx.(*types.Set); ok && identical(tx, ty) && (x.Op == token.ADD || x.Op == token.SUB) {
+		return tx
+	}
 	b.c.bag.Add(diag.E0220, rangeOf(x), x.Op.String(), pair(tx, ty))
 	return invalid
 }

@@ -30,7 +30,7 @@ func buildIntrinsics() []string {
 		}
 	}
 	out = append(out,
-		"str.length", "str.trim", "str.lower", "str.upper", "str.startsWith", "str.contains", "str.matches", "str.concat", "str.replace", "str.fill", "uuid.parse",
+		"str.length", "str.trim", "str.lower", "str.upper", "str.startsWith", "str.contains", "str.matches", "str.concat", "str.replace", "str.fill", "uuid.parse", "set.union", "set.minus",
 		"ts.date", "dur.seconds", "date.addDays", "ts.addDays", "date.between", "ts.between",
 	)
 	for _, coll := range []string{"list", "set"} {
@@ -106,6 +106,8 @@ func buildSigs() []Sig {
 		"str.replace":    {Args: []model.Kind{model.KindString, model.KindString, model.KindString}},
 		"str.fill":       {Args: []model.Kind{model.KindString, model.KindMap}},
 		"uuid.parse":     {Args: []model.Kind{model.KindString}},
+		"set.union":      {Args: []model.Kind{model.KindSet, model.KindSet}},
+		"set.minus":      {Args: []model.Kind{model.KindSet, model.KindSet}},
 		"str.concat":     {Args: []model.Kind{model.KindString}, Variadic: true},
 		"ts.date":        {Args: []model.Kind{ts}}, "dur.seconds": {Args: []model.Kind{model.KindDuration}},
 		"date.addDays": {Args: []model.Kind{date, any}}, "ts.addDays": {Args: []model.Kind{ts, any}},
