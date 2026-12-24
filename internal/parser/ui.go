@@ -714,6 +714,13 @@ func (p *parser) parseTexts(doc *ast.CommentGroup) *ast.TextsDecl {
 	d := &ast.TextsDecl{Doc: doc, Texts: p.tok.Pos}
 	p.next()
 	d.Lang = p.parseIdent()
+	// A language tag with a script or a region, written together: texts
+	// zh-Hans, texts pt-BR.
+	for p.at(token.SUB) && p.tok.Pos == d.Lang.End() && p.peek(1).Kind == token.IDENT && p.peek(1).Pos == p.tok.End {
+		p.next()
+		d.Lang.Name += "-" + p.tok.Text
+		p.next()
+	}
 	p.expectNewline()
 	if p.openBody(headerRange(d.Texts, d.Lang), whatTexts) {
 		p.blockLoop(func() {
