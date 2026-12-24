@@ -159,6 +159,18 @@ func (m *Model) Test() bool { return m.test }
 // Schema is the storage and API schema of the model (RFC §30.5).
 func (m *Model) Schema() *Schema { return m.bc.Schema }
 
+// AggregateSearches are the functions that search the aggregates of
+// events (plan 0047): a store must keep the analytics rows for them.
+func (m *Model) AggregateSearches() []string {
+	var out []string
+	for i := range m.bc.Funcs {
+		if f := &m.bc.Funcs[i]; len(f.Aggs) > 0 {
+			out = append(out, f.Name)
+		}
+	}
+	return out
+}
+
 // Rollups builds the templates of the model's rollups (plan 0047, A7).
 func (m *Model) Rollups(ctx context.Context, a *Arena) ([]RollupSpec, error) {
 	return m.mach.Rollups(ctx, a)
