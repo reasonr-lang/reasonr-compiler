@@ -54,6 +54,7 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 - Built-in values: `id`, `now`, `today`, `me` (the calling actor), `caller.roles`, `after` (the entity with this command's events applied), `hasErrors`, `new T.Id`.
 - Functions: `int`, `bigint`, `float`, `decimal`, `string`, `abs`, `min`, `max`, `round(x, n)`, `floor`, `ceil`, `pageRequest(size:, cursor:)`.
 - Strings: `.length`, `.trim()`, `.lower()`, `.upper()`, `.startsWith(s)`, `.contains(s)`, `.matches(regex)` (the whole string), `.replace(old, new)` (every occurrence).
+- Values: `v.with(field: x, …)` is a copy of `v` with the named fields changed, the others as they are.
 - Collections: `.count`, `.isEmpty`, `.contains(x)`, `.with(x)`, `.without(x)`, `.first`, `.last`, `.at(i)`, `.get(k)`, `.put(k, v)`, `.keys`, `.values`, `.sum`; `.first`/`.last`/`.at`/`.get` are optional.
 - Time: `.date`, `.addDays(n)`, `.between(a, b)`, `duration.seconds`, `at.dateIn(z)`, `.timeIn(z)`, `.hourIn(z)`, `.weekdayIn(z)`, `day.at(t, z)`, `day.addMonths(n)`, `day.month`, `day.weekday`.
 - Optionals: `x?.field`, `x ?? fallback`; after `if x == none` + `return`, `x` is `T` (smart cast).

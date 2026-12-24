@@ -172,6 +172,33 @@ func (f *fn) call(x *ast.CallExpr) ir.Operand {
 			}
 		}
 		return f.value(irType(f.typeOf(x)), ir.Instr{Op: ir.OpIntrinsic, Sym: "native:" + c.Builtin, Args: args})
+	case sema.CallValueWith:
+		fun := x.Fun.(*ast.SelectorExpr)
+		t := &ir.Type{Kind: ir.TValue, Name: c.Decl.Name}
+		build := func(v ir.Operand) ir.Operand {
+			passed := map[string]*ast.Arg{}
+			if x.Args != nil {
+				for _, a := range x.Args.Args {
+					passed[a.Name.Name] = a
+				}
+			}
+			var names []string
+			var ops []ir.Operand
+			for _, fd := range c.Decl.Fields {
+				names = append(names, fd.Name)
+				if a, ok := passed[fd.Name]; ok {
+					ops = append(ops, f.expr(a.Value))
+				} else {
+					ops = append(ops, f.value(irType(fd.Type), ir.Instr{Op: ir.OpValGet, Sym: fd.Name, Args: []ir.Operand{v}}))
+				}
+			}
+			return f.value(t, ir.Instr{Op: ir.OpValNew, Sym: c.Decl.Name, Args: ops, Names: names})
+		}
+		v := f.expr(fun.X)
+		if fun.Safe {
+			return f.safe(v, t, build)
+		}
+		return build(v)
 	case sema.CallBuiltinMethod:
 		fun := x.Fun.(*ast.SelectorExpr)
 		recv := types.Unwrap(f.typeOf(fun.X))

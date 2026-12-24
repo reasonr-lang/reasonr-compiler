@@ -471,7 +471,7 @@ func (r *resolver) arg(path []ast.Node, name string) *target {
 			return nil
 		}
 		switch call.Kind {
-		case sema.CallConstruct, sema.CallUpsert:
+		case sema.CallConstruct, sema.CallUpsert, sema.CallValueWith:
 			return r.field(call.Decl, call.Decl.Field(name))
 		}
 		if call.Method != nil {

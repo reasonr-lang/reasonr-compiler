@@ -50,6 +50,7 @@ const (
 	CallExternal                      // [x].Command(...) from a fake: a model API call from the system role
 	CallFake                          // System.Command(...) in a test: a fake command
 	CallEnumConvert                   // Enum(x): an enum value of another bounded context by name (ACL)
+	CallValueWith                     // v.with(field: x, …): a copy of a value with the named fields changed
 )
 
 // Call is a resolved call.

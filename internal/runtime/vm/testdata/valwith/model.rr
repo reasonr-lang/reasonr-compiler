@@ -1,0 +1,16 @@
+# A copy of a value with some of its fields changed: v.with(field: x).
+role admin
+
+value Spec
+  steps int
+  name string
+  tags set<string>
+
+aggregate A
+  id uuid
+
+  @mcp(hidden)
+  query(admin) Q(n int) Spec
+    let s = Spec(steps: 1, name: "first", tags: ["a"])
+    let t = s.with(steps: n, tags: s.tags.with("b"))
+    return t.with(name: "{t.name}!")

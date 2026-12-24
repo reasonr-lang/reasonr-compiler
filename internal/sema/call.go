@@ -427,6 +427,15 @@ func (b *body) methodCall(x *ast.CallExpr, fun *ast.SelectorExpr) types.Type {
 	var t types.Type
 	if v, isValue := recv.(*types.Value); isValue {
 		m := v.Decl.Method(fun.Sel.Name)
+		if m == nil && fun.Sel.Name == "with" {
+			// A copy with the named fields changed, the others as they are.
+			b.c.info.Calls[x] = &Call{Kind: CallValueWith, Decl: v.Decl}
+			b.partialArgs(x, x.Args, quoteName(v.Decl.Name+".with"), v.Decl.Fields)
+			if fun.Safe && isOptional(tx) {
+				return optional(recv)
+			}
+			return recv
+		}
 		if m == nil {
 			b.skipArgs(x.Args)
 			b.c.bag.Add(diag.E0221, rangeOf(fun.Sel), v.Decl.Name, diag.Message{Format: textNoMethod, Args: []any{fun.Sel.Name}})

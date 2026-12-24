@@ -336,3 +336,16 @@ func TestWhenOfNoRecord(t *testing.T) {
 		t.Errorf("a closed ticket:\n%s", got)
 	}
 }
+
+// TestValueWith: v.with(field: x) copies a value with the named fields
+// changed and the others as they are.
+func TestValueWith(t *testing.T) {
+	f := load(t, filepath.Join("testdata", "valwith"), "")
+	out, err := f.query("A", "Q", role("admin"), model.Int(7))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.show(out); got != "Spec(steps: 7, name: first!, tags: [a, b])" {
+		t.Fatalf("the copy: %s", got)
+	}
+}
