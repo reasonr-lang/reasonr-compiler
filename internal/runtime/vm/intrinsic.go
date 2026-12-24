@@ -65,6 +65,16 @@ func init() {
 			}
 			return model.Bool(re.Match(r.a.Data(x[0]))), nil
 		},
+		"str.replace": func(r *run, x []model.Value) (model.Value, error) {
+			src, old := r.a.Data(x[0]), r.a.Data(x[1])
+			if len(old) == 0 || !bytes.Contains(src, old) {
+				return x[0], nil
+			}
+			out := bytes.ReplaceAll(src, old, r.a.Data(x[2]))
+			s := r.a.StringStart()
+			r.a.StringAppend(out)
+			return r.a.StringEnd(s), nil
+		},
 		"str.concat": func(r *run, x []model.Value) (model.Value, error) {
 			s := r.a.StringStart()
 			for _, p := range x {

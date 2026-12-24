@@ -53,7 +53,7 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 - Operators by precedence: `.` `?.` `()` `[]` → `-x` `!x` → `*` `/` `%` → `+` `-` → `??` → comparisons, `in`, `!in` → `&&` → `||`.
 - Built-in values: `id`, `now`, `today`, `me` (the calling actor), `caller.roles`, `after` (the entity with this command's events applied), `hasErrors`, `new T.Id`.
 - Functions: `int`, `bigint`, `float`, `decimal`, `string`, `abs`, `min`, `max`, `round(x, n)`, `floor`, `ceil`, `pageRequest(size:, cursor:)`.
-- Strings: `.length`, `.trim()`, `.lower()`, `.upper()`, `.startsWith(s)`, `.contains(s)`, `.matches(regex)` (the whole string).
+- Strings: `.length`, `.trim()`, `.lower()`, `.upper()`, `.startsWith(s)`, `.contains(s)`, `.matches(regex)` (the whole string), `.replace(old, new)` (every occurrence).
 - Collections: `.count`, `.isEmpty`, `.contains(x)`, `.with(x)`, `.without(x)`, `.first`, `.last`, `.at(i)`, `.get(k)`, `.put(k, v)`, `.keys`, `.values`, `.sum`; `.first`/`.last`/`.at`/`.get` are optional.
 - Time: `.date`, `.addDays(n)`, `.between(a, b)`, `duration.seconds`, `at.dateIn(z)`, `.timeIn(z)`, `.hourIn(z)`, `.weekdayIn(z)`, `day.at(t, z)`, `day.addMonths(n)`, `day.month`, `day.weekday`.
 - Optionals: `x?.field`, `x ?? fallback`; after `if x == none` + `return`, `x` is `T` (smart cast).
@@ -496,7 +496,7 @@ test "A dispatcher books a ride"
 |---|---|
 | `null`, implicit conversions, `int + decimal` | `T?` with `none`; `decimal(x)` |
 | A conditional expression (`c ? a : b`, `if` as a value) | `let x = a` then `if c` / `x = b` |
-| Lambdas, `map`/`filter`/`reduce`, list sorting, `replace`, `split`, `join`, `substring`, `indexOf` | `for` loops and `with`; a search with `.sort`; normalize text at input; a native module (§15.7) |
+| Lambdas, `map`/`filter`/`reduce`, list sorting, `split`, `join`, `substring`, `indexOf` | `for` loops and `with`; a search with `.sort`; normalize text at input; a native module (§15.7) |
 | Generics, inheritance, interfaces in business code | traits; generics only in primitive declarations |
 | Exceptions, `try`/`catch`, cancelling an error | errors are collected and cancel the unit of work; another entity reacts through a command |
 | Changing a field outside an event; `if`/calls/`now`/`new` in an event | raise an event with the computed values as parameters |

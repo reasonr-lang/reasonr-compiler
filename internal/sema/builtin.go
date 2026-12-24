@@ -276,6 +276,9 @@ func builtinMethodSig(recv types.Type, name string) *builtinSig {
 				s = &sig{nil, tString}
 			case "startsWith", "contains", "matches":
 				s = &sig{[]types.Type{tString}, tBool}
+			case "replace":
+				// Every occurrence of the first text by the second (an agent's {{variables}}).
+				s = &sig{[]types.Type{tString, tString}, tString}
 			}
 		case types.Date, types.Timestamp:
 			switch name {
@@ -334,7 +337,7 @@ func builtinMethodSig(recv types.Type, name string) *builtinSig {
 var builtinMemberNames = []string{
 	"length", "date", "seconds", "count", "isEmpty", "first", "last", "sum", "keys", "values",
 	"items", "next", "totals", "size", "cursor", "roles",
-	"trim", "lower", "upper", "startsWith", "contains", "matches", "addDays", "between",
+	"trim", "lower", "upper", "startsWith", "contains", "matches", "replace", "addDays", "between",
 	"media", "month", "weekday", "dateIn", "timeIn", "weekdayIn", "hourIn", "weekIn", "monthIn", "addMonths",
 	"with", "without", "at", "get", "put",
 }
