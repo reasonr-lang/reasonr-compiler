@@ -354,19 +354,21 @@ func TestMCPDev(t *testing.T) {
 		`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`,
 		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"callers","arguments":{"command":"Dispatch.Trip.assignDriver"}}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"context_surface","arguments":{"contexts":["Dispatch"]}}}`,
+		`{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"refs","arguments":{"name":"Dispatch.Trip.assignDriver"}}}`,
+		`{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"show","arguments":{"name":"Dispatch.Trip.assignDriver"}}}`,
 	}, "\n") + "\n"
 	var out, errOut bytes.Buffer
 	if code := mcpCmd([]string{"--dev", taxi}, strings.NewReader(in), &out, &errOut); code != 0 {
 		t.Fatalf("code %d: %s", code, errOut.String())
 	}
 	got := out.String()
-	for _, want := range []string{`"protocolVersion"`, `"model_map"`, `"id":3`, `Dispatch.Driver`, `Trip.DriverFound(`} {
+	for _, want := range []string{`"protocolVersion"`, `"model_map"`, `"id":3`, `Dispatch.Driver`, `Trip.DriverFound(`, `"refs"`, `uses`, `command Dispatch.Trip.assignDriver`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %s in\n%s", want, got)
 		}
 	}
-	if strings.Count(got, "\n") != 4 {
-		t.Errorf("not four answers:\n%s", got)
+	if strings.Count(got, "\n") != 6 {
+		t.Errorf("not six answers:\n%s", got)
 	}
 }
 

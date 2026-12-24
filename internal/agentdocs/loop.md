@@ -21,3 +21,18 @@ A model larger than the context is read in three levels, never all at once; the 
 
 Before finishing, `reasonr check` over the whole model: its errors show what was not read.
 
+## Names, not text
+
+Search and edit the model by its names, never by text search (`grep`, `sed`, a script): the compiler resolves each name, so it finds a field read through a row, a named argument and a type inside `Share.Id`, and it leaves out another type's member of the same name. A name is the full one (`Booking.Ride.Cancel`, a field `Booking.Ride.status`, a parameter `Booking.Ride.Cancel.reason`), its end (`Ride.Cancel`) or a place `file.rr:line:col`.
+
+| Instead of | Use |
+|---|---|
+| searching where a name is used | `reasonr refs Booking.Ride.status` (`refs`): each use with the declaration it stands in and its part — model, ui, test, fake, demo; `--part test` for the tests only |
+| reading a file to see one declaration | `reasonr show Booking.Ride.Cancel` (`show`): its text with comments, annotations and line numbers; `--refs` adds the uses |
+| a search and replace of a name | `reasonr rename -w Booking.Ride.Cancel.reason why` (`rename`): every use, the `{placeholders}` of the titles; refused when the module would have more errors |
+| reading a command to know what it does | `reasonr explain Booking.Ride.Cancel` (`explain`): access, checks, actions, callers, UI places |
+| searching who reacts to an event, who calls a command | `reasonr refs Booking.Ride.cancelled`, `callers` |
+| searching for a thing by its meaning | `reasonr map --find "cancel a ride"` (`find`), with the file and line |
+
+The tools in parentheses are those of `reasonr mcp --dev`, for an agent that takes MCP tools. Go and TypeScript code that names the model (an integration's handlers, a primitive's props) is not renamed: `reasonr check` and their own builds find it.
+

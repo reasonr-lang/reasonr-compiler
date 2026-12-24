@@ -316,6 +316,7 @@ type FindHit struct {
 	Kind  string `json:"kind"`
 	Doc   string `json:"doc,omitempty"`
 	File  string `json:"file,omitempty"`
+	Line  int    `json:"line,omitempty"`
 	Score int    `json:"score"`
 }
 
@@ -339,25 +340,36 @@ func Find(p *module.Program, info *sema.Info, text string, limit int) []FindHit 
 		}
 		return s
 	}
-	file := func(n ast.Node) string {
+	file := func(n ast.Node) (string, int) {
 		if n == nil {
-			return ""
+			return "", 0
 		}
 		if f := p.FileAt(n.Pos()); f != nil {
-			return f.Rel
+			return f.Rel, f.Src.Line(n.Pos())
 		}
-		return ""
+		return "", 0
 	}
 	var hits []FindHit
 	for _, d := range info.DeclList {
 		doc := docText(d.Node)
 		if s := score(d.Name, doc); s > 0 {
-			hits = append(hits, FindHit{Name: d.Name, Kind: d.Kind.String(), Doc: firstLine(doc), File: file(d.Node), Score: s})
+			f, l := file(d.Node)
+			hits = append(hits, FindHit{Name: d.Name, Kind: d.Kind.String(), Doc: firstLine(doc), File: f, Line: l, Score: s})
 		}
 		for _, m := range d.Methods {
 			mdoc := memberText(m.Node) + " " + sema.Title(m)
 			if s := score(m.Name, mdoc); s > 0 {
-				hits = append(hits, FindHit{Name: d.Name + "." + m.Name, Kind: m.Kind.String(), Doc: firstLine(memberText(m.Node)), File: file(m.Node), Score: s})
+				f, l := file(m.Node)
+				hits = append(hits, FindHit{Name: d.Name + "." + m.Name, Kind: m.Kind.String(), Doc: firstLine(memberText(m.Node)), File: f, Line: l, Score: s})
+			}
+		}
+		for _, v := range d.Fields {
+			if v.Node == nil {
+				continue
+			}
+			if s := score(v.Name, ""); s > 0 {
+				f, l := file(v.Node)
+				hits = append(hits, FindHit{Name: d.Name + "." + v.Name, Kind: "field", File: f, Line: l, Score: s - 1})
 			}
 		}
 	}
