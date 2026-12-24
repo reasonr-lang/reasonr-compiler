@@ -1,0 +1,14 @@
+role admin
+
+aggregate Lamp
+  id uuid
+  enabled bool
+
+  @create
+  @mcp(hidden)
+  command(admin) TurnOn()
+    enabled()
+
+  @title("Turned on")
+  event enabled()  # want "W1306"
+    enabled = true

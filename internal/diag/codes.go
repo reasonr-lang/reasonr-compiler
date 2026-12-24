@@ -407,6 +407,9 @@ var (
 	W1305 = warningSpec("W1305",
 		"an unused pattern or template",
 		"%s")
+	W1306 = warningSpec("W1306",
+		"a field and a member share a name",
+		"%s has a field and a member named %s: their texts share the key %s, so a translation of one is read for the other; rename the member (reasonr rename)")
 )
 
 // E06xx — access.

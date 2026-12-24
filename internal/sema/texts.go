@@ -67,6 +67,13 @@ func (c *checker) checkTexts(u *UI) {
 	// no texts block gives one.
 	for _, d := range c.info.Decls {
 		for _, m := range d.Methods {
+			// A field and a member of one name share the key of their texts:
+			// a translation of one is read for the other (W1306).
+			if f := d.Field(m.Name); f != nil && m.Node != nil && !strings.HasPrefix(m.Name, "_") {
+				if id := memberNameIdent(m.Node); id != nil && id.NamePos.IsValid() {
+					c.bag.Add(diag.W1306, rangeOf(id), d.Short, m.Name, d.Name+"."+m.Name)
+				}
+			}
 			if m.Kind != types.Error && m.Kind != types.Notification && m.Kind != types.Event {
 				continue
 			}

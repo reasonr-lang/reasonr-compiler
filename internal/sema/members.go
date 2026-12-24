@@ -447,6 +447,29 @@ func (c *checker) oldSensitive(pers *ast.Personal) {
 			diag.Edit{Range: word, NewText: "sensitive"})
 }
 
+// memberNameIdent is the name of a member as written, or nil.
+func memberNameIdent(m ast.Member) *ast.Ident {
+	switch m := m.(type) {
+	case *ast.CommandDecl:
+		return m.Name
+	case *ast.EventDecl:
+		return m.Name
+	case *ast.NotificationDecl:
+		return m.Name
+	case *ast.ErrorDecl:
+		return m.Name
+	case *ast.QueryDecl:
+		return m.Name
+	case *ast.RuleDecl:
+		return m.Name
+	case *ast.MethodDecl:
+		return m.Name
+	case *ast.RequestDecl:
+		return m.Name
+	}
+	return nil
+}
+
 func memberName(m ast.Member) string {
 	switch m := m.(type) {
 	case *ast.CommandDecl:

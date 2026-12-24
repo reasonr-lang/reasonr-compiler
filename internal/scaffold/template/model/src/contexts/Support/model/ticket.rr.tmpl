@@ -33,7 +33,7 @@ aggregate Ticket
 
   ## The chat has the news
   command(notifier) Notified()
-    notified()
+    chatTold()
 
   @when(open)
   @title("Close the ticket")
@@ -46,7 +46,7 @@ aggregate Ticket
     subject = about
     status = open
 
-  event notified()
+  event chatTold()
     notified = true
 
   @title("Closed")
