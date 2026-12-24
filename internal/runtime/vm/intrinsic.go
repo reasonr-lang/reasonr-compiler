@@ -135,6 +135,28 @@ func init() {
 			}
 			return model.UUID(u), nil
 		},
+		"str.endsWith": func(r *run, x []model.Value) (model.Value, error) {
+			return model.Bool(bytes.HasSuffix(r.a.Data(x[0]), r.a.Data(x[1]))), nil
+		},
+		// The first or the last n characters (runes); all of a shorter text.
+		"str.left": func(r *run, x []model.Value) (model.Value, error) {
+			src, n := []rune(string(r.a.Data(x[0]))), int(x[1].Int())
+			if n >= len(src) {
+				return x[0], nil
+			}
+			s := r.a.StringStart()
+			r.a.StringAppend([]byte(string(src[:max(n, 0)])))
+			return r.a.StringEnd(s), nil
+		},
+		"str.right": func(r *run, x []model.Value) (model.Value, error) {
+			src, n := []rune(string(r.a.Data(x[0]))), int(x[1].Int())
+			if n >= len(src) {
+				return x[0], nil
+			}
+			s := r.a.StringStart()
+			r.a.StringAppend([]byte(string(src[len(src)-max(n, 0):])))
+			return r.a.StringEnd(s), nil
+		},
 		"str.concat": func(r *run, x []model.Value) (model.Value, error) {
 			s := r.a.StringStart()
 			for _, p := range x {

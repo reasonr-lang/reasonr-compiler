@@ -30,7 +30,7 @@ func buildIntrinsics() []string {
 		}
 	}
 	out = append(out,
-		"str.length", "str.trim", "str.lower", "str.upper", "str.startsWith", "str.contains", "str.matches", "str.concat", "str.replace", "str.fill", "uuid.parse", "set.union", "set.minus",
+		"str.length", "str.trim", "str.lower", "str.upper", "str.startsWith", "str.contains", "str.matches", "str.concat", "str.replace", "str.endsWith", "str.left", "str.right", "str.fill", "uuid.parse", "set.union", "set.minus",
 		"ts.date", "dur.seconds", "date.addDays", "ts.addDays", "date.between", "ts.between",
 	)
 	for _, coll := range []string{"list", "set"} {
@@ -104,6 +104,8 @@ func buildSigs() []Sig {
 		"str.contains":   {Args: []model.Kind{model.KindString, model.KindString}},
 		"str.matches":    {Args: []model.Kind{model.KindString, model.KindString}},
 		"str.replace":    {Args: []model.Kind{model.KindString, model.KindString, model.KindString}},
+		"str.endsWith":   {Args: []model.Kind{model.KindString, model.KindString}},
+		"str.left":       {Args: []model.Kind{model.KindString, any}}, "str.right": {Args: []model.Kind{model.KindString, any}},
 		"str.fill":       {Args: []model.Kind{model.KindString, model.KindMap}},
 		"uuid.parse":     {Args: []model.Kind{model.KindString}},
 		"set.union":      {Args: []model.Kind{model.KindSet, model.KindSet}},
