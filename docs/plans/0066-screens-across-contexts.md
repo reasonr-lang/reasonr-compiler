@@ -167,7 +167,7 @@ With the ACL alone, a settings page would be a screen in one context that import
 ## 7. As built
 
 - The language as §3 and §6 say: `screen Local(params) = Context.Screen(args)` and `section Local(params) = Context.Section(args)` in an ACL, `@exported`, `section Name(params) [reads T.Query] [= Primitive(args)]` in `src/sections/` or a context, `screen X(...) in Section(order: n)`, `@icon`, `binds(section)`; E0721 and E0722 with their explanations; the formatter.
-- The embedding primitive is **`EmbedScreen`**, not `Embed`: a project's app may be called Embed (AgenticOS has one), and a catalog name may not be redeclared.
+- The embedding primitive is **`EmbedScreen`**, not `Embed`: a project's app may be called Embed (a widget's often is), and a catalog name may not be redeclared.
 - The compiler puts a member's lines into its section's frame: the member's first node is the frame primitive, its binding the query the title reads, with the links to every member (`UINode.Section`, `frame`), not a place and keyed `Frame`, so moving a screen into a section changes none of its place names.
 - The engine says which members the caller sees (a frame's state `members`, a section's menu item hidden when none), translates an id 1:1 when a member of another context passes its own id of the record to the frame's query, and frames a member whose title's record it cannot read.
 - The runtimes: the core draws the frame (`SectionFrame`: the title with the record's fields, the members the user sees) and `EmbedScreen` (its own description and data, read again with the screen around it); std-ui and std-mobile have `SectionTabs`; a screen framed by its section leaves its title to the frame.
