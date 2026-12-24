@@ -14,11 +14,11 @@ import (
 func TestCallersTransitive(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
-		"contexts/Ident/user.rr": "actor User\n  id uuid\n",
-		"contexts/Staff/person.rr": "actor Person\n  id uuid\n",
+		"contexts/Ident/user.rr":      "actor User\n  id uuid\n",
+		"contexts/Staff/person.rr":    "actor Person\n  id uuid\n",
 		"contexts/Staff/ident.acl.rr": "acl Ident\n  actor Person = Ident.User\n",
-		"contexts/Desk/person.rr": "actor Person\n  id uuid\n\n  @mcp(hidden)\n  command(self) Hello()\n    said()\n\n  event said()\n",
-		"contexts/Desk/staff.acl.rr": "acl Staff\n  actor Person = Staff.Person\n",
+		"contexts/Desk/person.rr":     "actor Person\n  id uuid\n\n  @mcp(hidden)\n  command(self) Hello()\n    said()\n\n  event said()\n",
+		"contexts/Desk/staff.acl.rr":  "acl Staff\n  actor Person = Staff.Person\n",
 	}
 	for name, src := range files {
 		p := filepath.Join(dir, name)
