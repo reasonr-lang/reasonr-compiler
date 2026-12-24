@@ -36,6 +36,9 @@ const usage = `Usage:
   reasonr sensitive [--extension name] [--format text|json] [path]
   reasonr extract Context [path]
   reasonr map [--surface C,…] [--files C] [--find text] [--format text|json] [path]
+  reasonr stats [--by groups,parts,contexts,kinds] [--format text|json] [path]
+                                 the model's size as cloc counts it: by purpose (program, tests,
+                                 localization, interface), part, bounded context and construct
   reasonr mcp --dev [path]
   reasonr usage import report.json [path]
   reasonr scenarios [--context C] [--lang de] [--format md|gherkin|json] [--affected rev] [--strict] [path]
@@ -214,6 +217,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return newCmd(args[1:], stdout, stderr)
 	case "map":
 		return mapCmd(args[1:], stdout, stderr)
+	case "stats":
+		return statsCmd(args[1:], stdout, stderr)
 	case "mcp":
 		return mcpCmd(args[1:], os.Stdin, stdout, stderr)
 	case "usage":

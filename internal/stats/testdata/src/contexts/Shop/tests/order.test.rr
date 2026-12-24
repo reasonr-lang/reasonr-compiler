@@ -1,0 +1,3 @@
+test "An order is placed"
+  when
+    [new Order.Id].Place(sum: 3)

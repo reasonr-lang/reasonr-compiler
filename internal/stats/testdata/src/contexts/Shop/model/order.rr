@@ -1,0 +1,15 @@
+# contexts/Shop/model/order.rr
+
+## An order
+aggregate Order
+  id uuid
+  total int
+
+  command Place(sum int)
+    placed(sum: sum)
+
+  event placed(sum int)
+    total = sum
+
+value Line
+  qty int
