@@ -79,3 +79,20 @@ func TestIndexRefsShowRename(t *testing.T) {
 func itoa(n int) string {
 	return strconv.Itoa(n)
 }
+
+// TestIndexShowScreen: a screen's text is the screen alone, from its
+// annotations to its last node.
+func TestIndexShowScreen(t *testing.T) {
+	x, err := Open(copyModule(t, "screens"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ss := x.Lookup("ItemCard")
+	if len(ss) != 1 || ss[0].Kind != "screen" {
+		t.Fatalf("lookup ItemCard: %+v", ss)
+	}
+	_, from, lines := x.Source(ss[0])
+	if from != 11 || !strings.HasPrefix(lines[0], "screen ItemCard") || strings.Contains(strings.Join(lines, "\n"), "screen ItemList") {
+		t.Fatalf("source of ItemCard from %d: %q", from, lines)
+	}
+}

@@ -538,14 +538,16 @@ func partOf(f *module.File) string {
 // declaration's name names.
 func declaring(path []ast.Node) ast.Node {
 	for i := len(path) - 1; i >= 0; i-- {
-		switch n := path[i].(type) {
+		n := path[i]
+		switch n.(type) {
 		case *ast.EnumValue, *ast.Param:
 			return n
-		case ast.Member:
-			if memberIdent(n) != nil {
-				return n
-			}
-		case ast.Decl:
+		}
+		// A screen is both a declaration and a member: by its name.
+		if m, ok := n.(ast.Member); ok && memberIdent(m) != nil {
+			return n
+		}
+		if d, ok := n.(ast.Decl); ok && declIdent(d) != nil {
 			return n
 		}
 	}
