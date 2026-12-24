@@ -399,3 +399,16 @@ func TestFixMoveOwner(t *testing.T) {
 		t.Errorf("moved:\n%s", out.String())
 	}
 }
+
+// TestStatesFullName: reasonr states takes a type by its full name, and a
+// question's tool writes the model's errors, not its warnings.
+func TestStatesFullName(t *testing.T) {
+	taxi := filepath.Join("..", "..", "examples", "taxi")
+	var out, errOut bytes.Buffer
+	if code := run([]string{"states", "Dispatch.Trip", taxi}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "stateDiagram-v2") {
+		t.Fatalf("states Dispatch.Trip: %d %s%s", code, out.String(), errOut.String())
+	}
+	if strings.Contains(errOut.String(), "warning") {
+		t.Errorf("states wrote warnings:\n%s", errOut.String())
+	}
+}

@@ -24,7 +24,7 @@ func explainCmd(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return 2
 	}
-	m, code := loadModel(path, *ext, false, stderr)
+	m, code := loadModelQuiet(path, *ext, false, stderr)
 	if m == nil {
 		return code
 	}
@@ -57,7 +57,7 @@ func graphCmd(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return 2
 	}
-	m, code := loadModel(path, *ext, false, stderr)
+	m, code := loadModelQuiet(path, *ext, false, stderr)
 	if m == nil {
 		return code
 	}
@@ -106,7 +106,7 @@ func sensitiveCmd(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return 2
 	}
-	m, code := loadModel(path, *ext, false, stderr)
+	m, code := loadModelQuiet(path, *ext, false, stderr)
 	if m == nil {
 		return code
 	}
@@ -141,7 +141,7 @@ func extractCmd(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return 2
 	}
-	m, code := loadModel(path, "", false, stderr)
+	m, code := loadModelQuiet(path, "", false, stderr)
 	if m == nil {
 		return code
 	}

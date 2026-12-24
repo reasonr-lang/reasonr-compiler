@@ -32,7 +32,7 @@ func mapCmd(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return 2
 	}
-	m, code := loadModel(path, "", false, stderr)
+	m, code := loadModelQuiet(path, "", false, stderr)
 	if m == nil {
 		return code
 	}
