@@ -109,6 +109,10 @@ func (f *fn) call(x *ast.CallExpr) ir.Operand {
 	case sema.CallConvert:
 		v := f.expr(x.Args.Args[0].Value)
 		return f.value(irType(c.Decl.ID), ir.Instr{Op: ir.OpIDConv, Sym: c.Decl.Name, Args: []ir.Operand{v}})
+	case sema.CallIDParse:
+		// The uuid or none, then the identifier around it (none stays none)
+		u := f.value(ir.Optional(ir.Basic(ir.TUUID)), ir.Instr{Op: ir.OpIntrinsic, Sym: "uuid.parse", Args: []ir.Operand{f.expr(x.Args.Args[0].Value)}})
+		return f.value(ir.Optional(irType(c.Decl.ID)), ir.Instr{Op: ir.OpIDConv, Sym: c.Decl.Name, Args: []ir.Operand{u}})
 	case sema.CallBuiltin:
 		if c.Builtin == "schedule" {
 			return f.schedule(x)

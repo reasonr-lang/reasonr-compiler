@@ -79,6 +79,11 @@ func (b *body) call0(x *ast.CallExpr, want types.Type, stmt bool) types.Type {
 				return b.nativeCall(x, id.Name, nf)
 			}
 		}
+		if inner, ok := fun.X.(*ast.SelectorExpr); ok && fun.Sel.Name == "parse" && inner.Sel.Name == "Id" {
+			if d := b.idOwner(inner); d != nil {
+				return b.idParse(x, d)
+			}
+		}
 		if id, ok := fun.X.(*ast.Ident); ok && b.perf && fun.Sel.Name == "of" && (id.Name == "stats" || id.Name == "baseline") && b.lookupQuiet(id.Name) == nil {
 			b.expr(fun.X, nil)
 			return b.perfOf(x)
@@ -380,6 +385,38 @@ func (b *body) convert(x *ast.CallExpr, d *types.Decl) types.Type {
 		b.c.bag.Add(diag.E0216, rangeOf(arg), d.Name, allowed)
 	}
 	return d.ID
+}
+
+// idOwner is the type of T.Id in T.Id.parse: T by its name or full name.
+func (b *body) idOwner(sel *ast.SelectorExpr) *types.Decl {
+	if id, ok := sel.X.(*ast.Ident); ok && b.lookupQuiet(id.Name) == nil && !b.c.isNamespace(id, id.Name) {
+		if d := b.isTypeRef(id); d != nil {
+			return d
+		}
+	}
+	if p := path(sel); len(p) > 2 && b.lookupQuiet(p[0].Name) == nil && !b.fieldNamed(p[0].Name) {
+		if d, n := b.c.lookupPrefix(sel, names(p)); d != nil && n == len(p)-1 {
+			return d
+		}
+	}
+	return nil
+}
+
+// idParse is T.Id.parse(text): the identifier of an entity the engine
+// issues uuids for, from a uuid's text (an id a JSON payload or a setting
+// carries); none when the text is not one.
+func (b *body) idParse(x *ast.CallExpr, d *types.Decl) types.Type {
+	b.c.info.Calls[x] = &Call{Kind: CallIDParse, Decl: d}
+	if d.ID == nil || d.ID.Base != types.Basics["uuid"] || len(x.Args.Args) != 1 || x.Args.Args[0].Name != nil {
+		b.skipArgs(x.Args)
+		b.c.bag.Add(diag.E0214, rangeOf(x), diag.Message{Format: textConvertArity, Args: []any{d.Name}})
+		return optional(d.ID)
+	}
+	arg := x.Args.Args[0].Value
+	if t := b.expr(arg, tString); !types.IsInvalid(t) && !identical(t, tString) {
+		b.c.bag.Add(diag.E0202, rangeOf(arg), tString, t)
+	}
+	return optional(d.ID)
 }
 
 // keyed reports whether an identifier with this base is a key the caller

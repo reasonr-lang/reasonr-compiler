@@ -51,6 +51,7 @@ const (
 	CallFake                          // System.Command(...) in a test: a fake command
 	CallEnumConvert                   // Enum(x): an enum value of another bounded context by name (ACL)
 	CallValueWith                     // v.with(field: x, …): a copy of a value with the named fields changed
+	CallIDParse                       // T.Id.parse(text): the identifier a uuid's text names, or none
 )
 
 // Call is a resolved call.

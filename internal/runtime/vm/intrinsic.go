@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -109,6 +110,13 @@ func init() {
 			}
 			r.a.StringAppend(src)
 			return r.a.StringEnd(s), nil
+		},
+		"uuid.parse": func(r *run, x []model.Value) (model.Value, error) {
+			u, ok := parseUUID(strings.TrimSpace(r.a.Text(x[0])))
+			if !ok {
+				return model.None, nil
+			}
+			return model.UUID(u), nil
 		},
 		"str.concat": func(r *run, x []model.Value) (model.Value, error) {
 			s := r.a.StringStart()
@@ -572,4 +580,33 @@ func filePart(get func(model.File, *run) model.Value) func(*run, []model.Value) 
 		}
 		return get(f, r), nil
 	}
+}
+
+// parseUUID reads a uuid's canonical text (8-4-4-4-12 hex digits).
+func parseUUID(s string) ([16]byte, bool) {
+	var u [16]byte
+	if len(s) != 36 || s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-' {
+		return u, false
+	}
+	hex := strings.ReplaceAll(s, "-", "")
+	for i := 0; i < 16; i++ {
+		hi, lo := unhex(hex[2*i]), unhex(hex[2*i+1])
+		if hi < 0 || lo < 0 {
+			return u, false
+		}
+		u[i] = byte(hi<<4 | lo)
+	}
+	return u, true
+}
+
+func unhex(c byte) int {
+	switch {
+	case c >= '0' && c <= '9':
+		return int(c - '0')
+	case c >= 'a' && c <= 'f':
+		return int(c-'a') + 10
+	case c >= 'A' && c <= 'F':
+		return int(c-'A') + 10
+	}
+	return -1
 }

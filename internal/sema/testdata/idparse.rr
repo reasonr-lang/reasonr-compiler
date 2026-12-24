@@ -1,0 +1,17 @@
+role admin
+
+value Out
+  a A.Id?
+
+aggregate A
+  id uuid
+
+aggregate K
+  id string
+
+  @mcp(hidden)
+  query(admin) Q(n int) Out
+    let ok = A.Id.parse("0190a2b3-c4d5-7e6f-8a9b-0c1d2e3f4a5b")
+    let keyed = K.Id.parse("main")  # want "E0214"
+    let notText = A.Id.parse(n)  # want "E0202"
+    return Out(a: ok)

@@ -349,3 +349,14 @@ func TestValueWith(t *testing.T) {
 		t.Fatalf("the copy: %s", got)
 	}
 }
+
+func TestIDParse(t *testing.T) {
+	f := load(t, filepath.Join("testdata", "idparse"), "")
+	out, err := f.query("A", "Q", role("admin"), f.env.a.String("0190a2b3-c4d5-7e6f-8a9b-0c1d2e3f4a5b"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.show(out); got != "Parsed(got: 0190a2b3-c4d5-7e6f-8a9b-0c1d2e3f4a5b, bad: none)" {
+		t.Fatalf("parsed: %s", got)
+	}
+}
