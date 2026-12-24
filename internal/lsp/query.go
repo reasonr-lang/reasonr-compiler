@@ -449,6 +449,8 @@ func declKeyword(d ast.Decl) string {
 		return "app"
 	case *ast.ScreenDecl:
 		return "screen"
+	case *ast.SectionDecl:
+		return "section"
 	case *ast.PrimitiveDecl:
 		return "primitive"
 	case *ast.RoleDecl:

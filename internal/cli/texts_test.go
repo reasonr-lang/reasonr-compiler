@@ -166,3 +166,21 @@ func TestTextsLanguageTag(t *testing.T) {
 		t.Fatal("no texts zh-Hant written")
 	}
 }
+
+// TestTextsSectionTitle: a section's title names its record's field
+// ({name}), and so may its translation.
+func TestTextsSectionTitle(t *testing.T) {
+	dir := t.TempDir()
+	for name, src := range map[string]string{
+		"contexts/Shop/model.rr": "role user\n\nvalue CartCard\n  name string\n\naggregate Cart\n  id uuid\n  name string\n\n  @create\n  @mcp(hidden)\n  command(user) Open(named string)\n    opened(named: named)\n\n  event opened(named string)\n    name = named\n\n  @mcp(hidden)\n  query(user) Card(cartId Cart.Id) CartCard\n    let c = [cartId]\n    if c == none\n      return CartCard(name: \"\")\n    return CartCard(name: c.name)\n\n@title(\"{name}\")\nsection CartPage(cartId Cart.Id) reads Cart.Card\n\n@title(\"Items\")\nscreen CartItems(cartId Cart.Id) in CartPage(order: 10)\n  Card(Cart.Card)\n    name\n",
+		"contexts/Shop/i18n/texts.de.rr": "texts de\n  Shop.CartPage \"{name}\"\n",
+	} {
+		p := filepath.Join(dir, name)
+		_ = os.MkdirAll(filepath.Dir(p), 0o755)
+		_ = os.WriteFile(p, []byte(src), 0o644)
+	}
+	var out, errOut bytes.Buffer
+	if code := Run([]string{"check", dir}, &out, &errOut); code != 0 || strings.Contains(out.String()+errOut.String(), "E0714") {
+		t.Fatalf("a section title's placeholder in its translation:\n%s%s", out.String(), errOut.String())
+	}
+}

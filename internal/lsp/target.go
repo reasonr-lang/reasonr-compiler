@@ -576,6 +576,8 @@ func declIdent(d ast.Decl) *ast.Ident {
 		return d.Name
 	case *ast.ScreenDecl:
 		return d.Name
+	case *ast.SectionDecl:
+		return d.Name
 	case *ast.PrimitiveDecl:
 		return d.Name
 	case *ast.RoleDecl:
