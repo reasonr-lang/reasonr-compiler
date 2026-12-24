@@ -75,6 +75,41 @@ func init() {
 			r.a.StringAppend(out)
 			return r.a.StringEnd(s), nil
 		},
+		"str.fill": func(r *run, x []model.Value) (model.Value, error) {
+			src := r.a.Data(x[0])
+			if !bytes.Contains(src, []byte("{{")) {
+				return x[0], nil
+			}
+			kv := r.a.Elems(x[1])
+			s := r.a.StringStart()
+			for {
+				i := bytes.Index(src, []byte("{{"))
+				if i < 0 {
+					break
+				}
+				j := bytes.Index(src[i+2:], []byte("}}"))
+				if j < 0 {
+					break
+				}
+				name, hit := bytes.TrimSpace(src[i+2:i+2+j]), -1
+				for k := 0; k+1 < len(kv); k += 2 {
+					if bytes.Equal(r.a.Data(kv[k]), name) {
+						hit = k
+						break
+					}
+				}
+				if hit < 0 {
+					r.a.StringAppend(src[:i+2])
+					src = src[i+2:]
+					continue
+				}
+				r.a.StringAppend(src[:i])
+				r.a.StringAppend(r.a.Data(kv[hit+1]))
+				src = src[i+2+j+2:]
+			}
+			r.a.StringAppend(src)
+			return r.a.StringEnd(s), nil
+		},
 		"str.concat": func(r *run, x []model.Value) (model.Value, error) {
 			s := r.a.StringStart()
 			for _, p := range x {
@@ -143,6 +178,12 @@ func init() {
 		},
 		"date.weekday": func(_ *run, x []model.Value) (model.Value, error) {
 			return model.Int(isoWeekday(x[0].Date().Weekday())), nil
+		},
+		"time.hour": func(_ *run, x []model.Value) (model.Value, error) {
+			return model.Int(int64(time.Duration(x[0].Lo) / time.Hour)), nil
+		},
+		"time.minute": func(_ *run, x []model.Value) (model.Value, error) {
+			return model.Int(int64(time.Duration(x[0].Lo) % time.Hour / time.Minute)), nil
 		},
 		"ts.between": between,
 		"list.at": func(r *run, x []model.Value) (model.Value, error) {

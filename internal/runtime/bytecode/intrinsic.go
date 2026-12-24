@@ -30,7 +30,7 @@ func buildIntrinsics() []string {
 		}
 	}
 	out = append(out,
-		"str.length", "str.trim", "str.lower", "str.upper", "str.startsWith", "str.contains", "str.matches", "str.concat", "str.replace",
+		"str.length", "str.trim", "str.lower", "str.upper", "str.startsWith", "str.contains", "str.matches", "str.concat", "str.replace", "str.fill",
 		"ts.date", "dur.seconds", "date.addDays", "ts.addDays", "date.between", "ts.between",
 	)
 	for _, coll := range []string{"list", "set"} {
@@ -51,7 +51,7 @@ func buildIntrinsics() []string {
 		out = append(out, "faker."+f)
 	}
 	// Time zones (plan 0028).
-	out = append(out, "ts.dateIn", "ts.timeIn", "ts.weekdayIn", "ts.hourIn", "date.at", "date.addMonths", "date.month", "date.weekday")
+	out = append(out, "ts.dateIn", "ts.timeIn", "ts.weekdayIn", "ts.hourIn", "date.at", "date.addMonths", "date.month", "date.weekday", "time.hour", "time.minute")
 	// Aggregate history (plan 0028).
 	out = append(out, "history")
 	// Page totals (plan 0026).
@@ -104,6 +104,7 @@ func buildSigs() []Sig {
 		"str.contains":   {Args: []model.Kind{model.KindString, model.KindString}},
 		"str.matches":    {Args: []model.Kind{model.KindString, model.KindString}},
 		"str.replace":    {Args: []model.Kind{model.KindString, model.KindString, model.KindString}},
+		"str.fill":       {Args: []model.Kind{model.KindString, model.KindMap}},
 		"str.concat":     {Args: []model.Kind{model.KindString}, Variadic: true},
 		"ts.date":        {Args: []model.Kind{ts}}, "dur.seconds": {Args: []model.Kind{model.KindDuration}},
 		"date.addDays": {Args: []model.Kind{date, any}}, "ts.addDays": {Args: []model.Kind{ts, any}},
@@ -113,6 +114,7 @@ func buildSigs() []Sig {
 		"date.at":        {Args: []model.Kind{date, model.KindTime, model.KindString}},
 		"date.addMonths": {Args: []model.Kind{date, any}},
 		"date.month":     {Args: []model.Kind{date}}, "date.weekday": {Args: []model.Kind{date}},
+		"time.hour": {Args: []model.Kind{model.KindTime}}, "time.minute": {Args: []model.Kind{model.KindTime}},
 		"history":     {Args: []model.Kind{model.KindID, any}}, // a page request or a limit
 		"page.totals": {Args: []model.Kind{model.KindPage}},
 		"ts.weekIn":   {Args: []model.Kind{ts, model.KindString}}, "ts.monthIn": {Args: []model.Kind{ts, model.KindString}},

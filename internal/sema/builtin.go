@@ -206,6 +206,8 @@ func builtinProperty(recv types.Type, name string) types.Type {
 			return tDate
 		case r.Kind == types.Date && name == "weekday":
 			return tInt
+		case r.Kind == types.Time && (name == "hour" || name == "minute"):
+			return tInt
 		}
 	case *types.List, *types.Set:
 		elem := elemOf(r)
@@ -279,6 +281,10 @@ func builtinMethodSig(recv types.Type, name string) *builtinSig {
 			case "replace":
 				// Every occurrence of the first text by the second (an agent's {{variables}}).
 				s = &sig{[]types.Type{tString, tString}, tString}
+			case "fill":
+				// Each {{name}} by its text in one pass; a name the map lacks
+				// stays as it is, a text is not filled again (an agent's variables).
+				s = &sig{[]types.Type{&types.Map{Key: tString, Elem: tString}}, tString}
 			}
 		case types.Date, types.Timestamp:
 			switch name {
@@ -337,9 +343,9 @@ func builtinMethodSig(recv types.Type, name string) *builtinSig {
 var builtinMemberNames = []string{
 	"length", "date", "seconds", "count", "isEmpty", "first", "last", "sum", "keys", "values",
 	"items", "next", "totals", "size", "cursor", "roles",
-	"trim", "lower", "upper", "startsWith", "contains", "matches", "replace", "addDays", "between",
+	"trim", "lower", "upper", "startsWith", "contains", "matches", "replace", "fill", "addDays", "between",
 	"media", "month", "weekday", "dateIn", "timeIn", "weekdayIn", "hourIn", "weekIn", "monthIn", "addMonths",
-	"with", "without", "at", "get", "put",
+	"with", "without", "at", "get", "put", "hour", "minute",
 }
 
 // BuiltinMember is a built-in property or method of a value.
