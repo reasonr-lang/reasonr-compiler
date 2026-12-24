@@ -42,6 +42,7 @@ func (c *checker) checkACLs() {
 		for _, b := range bys {
 			c.actorAs(b.ctx, b.src, b.m)
 		}
+		c.closeCallers()
 	}()
 	for _, a := range c.aclDecls {
 		if a.Source == nil {
@@ -106,6 +107,31 @@ func (c *checker) aclOn(a *ast.ACLDecl, on *ast.OnDecl) {
 		b.declare(&Object{Kind: ObjParam, Name: p.Name, Type: p.Type, Node: p.Node, Var: p})
 	}
 	b.fnBody(on.Body, on.Event)
+}
+
+// closeCallers makes acting as an actor transitive: Auth.User acts as
+// Organization.Person, Organization.Person as Conversations.Person, so a
+// person signed in as Auth.User acts as Conversations.Person too — all
+// three have the same identifier. The callers by a field (CallersBy)
+// have another identifier and are not followed.
+func (c *checker) closeCallers() {
+	for _, d := range c.info.DeclList {
+		if d.Kind != types.ActorDecl || len(d.Callers) == 0 {
+			continue
+		}
+		seen := map[*types.Decl]bool{d: true}
+		for _, x := range d.Callers {
+			seen[x] = true
+		}
+		for i := 0; i < len(d.Callers); i++ {
+			for _, x := range d.Callers[i].Callers {
+				if !seen[x] {
+					seen[x] = true
+					d.Callers = append(d.Callers, x)
+				}
+			}
+		}
+	}
 }
 
 // actorAs checks actor Source.Actor as Actor: on the left an actor of the
