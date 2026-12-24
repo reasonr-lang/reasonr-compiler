@@ -96,3 +96,30 @@ func TestIndexShowScreen(t *testing.T) {
 		t.Fatalf("source of ItemCard from %d: %q", from, lines)
 	}
 }
+
+// A rename renames the texts' keys that name the declaration, and the
+// lock's.
+func TestRenameTextKeys(t *testing.T) {
+	dir := copyModule(t, "shop")
+	if err := os.WriteFile(filepath.Join(dir, "texts.de.rr"), []byte("texts de\n  Order.cancelled.why \"Grund\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "texts.lock"), []byte(`{"de": {"Order.cancelled.why": "abc"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	x, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	why := x.Lookup("Order.cancelled.why")
+	files, _, err := x.Rename(why[0], "because")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(files[filepath.Join(dir, "texts.de.rr")]); !strings.Contains(got, "Order.cancelled.because \"Grund\"") {
+		t.Fatalf("the texts' key:\n%s", got)
+	}
+	if got := string(files[filepath.Join(dir, "texts.lock")]); !strings.Contains(got, `"Order.cancelled.because"`) {
+		t.Fatalf("the lock: %s", got)
+	}
+}

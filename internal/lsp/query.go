@@ -228,6 +228,10 @@ func (x *Index) Rename(s Symbol, to string) (map[string][]byte, int, error) {
 		f := x.snap.mod.FileSet.File(r.id.Pos())
 		edits[f.Name()] = append(edits[f.Name()], source.Range{Start: r.id.Pos(), End: r.id.End()})
 	}
+	// The texts' keys name it: Agents.Agent.SetDelegates.externalIds "…"
+	for _, f := range x.files() {
+		textKeys(f, s.Name, old, x.snap.mod.FileSet, edits)
+	}
 	// A title names the parameters of its member: @title("Shared with {to}").
 	if s.Kind == "param" {
 		for _, f := range x.files() {
@@ -244,7 +248,10 @@ func (x *Index) Rename(s Symbol, to string) (map[string][]byte, int, error) {
 		src := append([]byte(nil), sf.Src.Source()...)
 		sort.Slice(rs, func(i, j int) bool { return rs[i].Start > rs[j].Start })
 		base := x.snap.mod.FileSet.File(rs[0].Start)
-		for _, r := range rs {
+		for k, r := range rs {
+			if k > 0 && rs[k-1].Start == r.Start {
+				continue // named twice (a key the references hold too)
+			}
 			a, b := base.Offset(r.Start), base.Offset(r.End)
 			src = append(src[:a], append([]byte(to), src[b:]...)...)
 			n++
@@ -265,7 +272,57 @@ func (x *Index) Rename(s Symbol, to string) (map[string][]byte, int, error) {
 		_ = diag.WriteText(&b, snap.mod.FileSet, after)
 		return nil, 0, fmt.Errorf("the rename leaves %d errors (%d before):\n%s", len(after), before, b.String())
 	}
+	// The texts' lock keeps the base text's hash by the same keys
+	lock := filepath.Join(x.dir, "texts.lock")
+	if lb, err := os.ReadFile(lock); err == nil {
+		renamed := strings.TrimSuffix(s.Name, old) + to
+		t := strings.ReplaceAll(string(lb), `"`+s.Name+`"`, `"`+renamed+`"`)
+		t = strings.ReplaceAll(t, `"`+s.Name+`.`, `"`+renamed+`.`)
+		if t != string(lb) {
+			out[lock] = []byte(t)
+		}
+	}
 	return out, n, nil
+}
+
+// textKeys adds the keys of the texts that name the declaration — by its
+// full name, or without its context inside the context's texts — and the
+// layout keys whose node names it (Screen:Agent.SetDelegates).
+func textKeys(f *module.File, full, old string, fset *source.FileSet, edits map[string][]source.Range) {
+	parts := strings.Split(full, ".")
+	at := func(p *ast.Path) {
+		if p == nil {
+			return
+		}
+		for _, skip := range []int{0, 1} {
+			want := parts[skip:]
+			if len(want) == 0 || len(p.Elems) < len(want) {
+				continue
+			}
+			same := true
+			for i, w := range want {
+				if p.Elems[i].Name != w {
+					same = false
+					break
+				}
+			}
+			if same {
+				id := p.Elems[len(want)-1]
+				if id.Name == old {
+					name := fset.File(id.Pos()).Name()
+					edits[name] = append(edits[name], source.Range{Start: id.Pos(), End: id.End()})
+				}
+				return
+			}
+		}
+	}
+	ast.Inspect(f.AST, func(n ast.Node) bool {
+		if e, ok := n.(*ast.TextEntry); ok && e.Key != nil {
+			at(e.Key.Path)
+			at(e.Key.Node)
+		}
+		return n != nil
+	})
 }
 
 // placeholders adds the {name} of the parameter's or field's member titles.
