@@ -345,7 +345,7 @@ func (t *testRun) stepCtx(ctx context.Context) context.Context {
 func (t *testRun) fail(f Failure) {
 	// A then check that fails after a when step the UI could not take
 	// fails because of it: the cause goes first, once.
-	if t.section == Then && t.unavailable != "" && !t.unavailableOK && f.Kind != FailUI {
+	if t.section == Then && t.unavailable != "" && !t.unavailableOK {
 		t.unavailableOK = true
 		file, line := t.prog.Position(t.f, t.whenPC)
 		t.res.Failures = append(t.res.Failures, Failure{Kind: FailUI, Section: When, Says: t.whenSays,
