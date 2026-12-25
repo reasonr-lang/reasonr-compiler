@@ -313,7 +313,7 @@ projection RideMart
 - **Projection** (§16): `[martId]`, `[RideMart]` in its queries; upsert from a command `RideMart(id: RideMart.Id(id), rider: rider, status: status)` passing every non-optional field (E0305); `delete(martId)`.
 - **Inner entity** (§10.7): `entity Trip.Offer` in its aggregate's context; private commands, events, errors, rules only; addressed inside the aggregate as `[offer]`, `[Offer]`, `[new Offer.Id].open(…)`. No machine or timeout of its own: the aggregate schedules a timer that names the inner id (`schedule(at: now + 31s, run: offerExpired(offerId: o))`).
 - **Identifier strategies**: `id uuid`, `id sequence`, `id string`, `id KeyValue` (composite, made as `Shift.Id(ShiftKey(…))`). A `uuid`/`sequence` id comes from `new` or `@create`, never from a key (E0216).
-- **Rule**: `rule perKm(cls RideStatus) decimal` — a pure function of the entity an extension may override.
+- **Rule**: `rule perKm(cls RideStatus) decimal` — a pure function of the entity an extension may override, once (E1012).
 - **Prepare** (§15.5): the first statement of a command; typed `let`s read by id, own-context queries and ACL queries, external queries; the body sees them read-only.
 
 ```rr

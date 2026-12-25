@@ -377,6 +377,9 @@ type extType struct {
 	base    map[string]ast.Member // members of the base declaration by name
 	members *[]ast.Member         // members of the copy
 	ons     []*ast.OnDecl         // reactions from the extension
+	// overrides are the extension's rules by name: a second one is an
+	// error, or the rule would be the file that comes last in path order.
+	overrides map[string]*ast.RuleDecl
 }
 
 func newMerger(p *Program) *merger {
@@ -504,6 +507,14 @@ func (mg *merger) member(t *extType, m ast.Member) {
 				Note(source.Range{Start: baseRule.Rule, End: baseRule.Result.End()}, "base rule")
 			return
 		}
+		if first := t.overrides[name]; first != nil {
+			mg.bag.Add(diag.E1012, rangeOf(m.Name), name).Note(rangeOf(first.Name), "the other override")
+			return
+		}
+		if t.overrides == nil {
+			t.overrides = map[string]*ast.RuleDecl{}
+		}
+		t.overrides[name] = m
 		// An override takes the place of the base rule.
 		for i, x := range *t.members {
 			if memberName(x) == name {

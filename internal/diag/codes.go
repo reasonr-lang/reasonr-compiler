@@ -494,6 +494,9 @@ var (
 	E1010 = errorSpec("E1010",
 		"projection extension",
 		"projection %q cannot be extended: the base model writes its rows whole and would reset the extension's fields; declare a projection of your own")
+	E1012 = errorSpec("E1012",
+		"rule overridden twice",
+		"rule %q is overridden twice in this extension: keep one override")
 )
 
 // E11xx — model version compatibility (reasonr check --against).

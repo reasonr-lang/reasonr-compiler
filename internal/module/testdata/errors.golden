@@ -16,7 +16,7 @@
     ID id
     Field status
     Event placed
-    Rule rate (1 instr.)
+  + Rule rate (1 instr.)
     Command place
   + On placed
   + Field extra

@@ -1,0 +1,3 @@
+extend Order
+  rule rate(c string) decimal
+    return 2
