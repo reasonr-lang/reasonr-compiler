@@ -3,4 +3,7 @@
 # the fast checks, no service (git config core.hooksPath .githooks). A
 # release's own branches are checked by the release's stages.
 case "$(git rev-parse --abbrev-ref HEAD)" in release-*) exit 0 ;; esac
+# Git gives a hook its index (GIT_INDEX_FILE): the tests' own git
+# repositories would write the commit's index.
+unset GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE GIT_PREFIX
 exec make commit

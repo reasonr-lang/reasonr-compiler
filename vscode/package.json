@@ -2,7 +2,7 @@
   "name": "reasonr",
   "displayName": "ReasonR",
   "description": "The ReasonR business logic language: highlighting (the Markdown preview too), diagnostics, formatting, hover, completion, symbol search, the test explorer and the debugger",
-  "version": "0.1.8",
+  "version": "0.8.1",
   "publisher": "reasonr",
   "license": "Apache-2.0",
   "homepage": "https://reasonr.dev/docs/",
