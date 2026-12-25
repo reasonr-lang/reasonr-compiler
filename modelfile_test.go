@@ -99,6 +99,28 @@ func TestModelFileInParts(t *testing.T) {
 	}
 }
 
+// TestModelFileOfProject: build -o of a project's root writes the model of
+// its src (reasonr.yaml), as the build without -o does; it wrote an empty
+// model, 0 functions, with no error.
+func TestModelFileOfProject(t *testing.T) {
+	built, err := reasonr.Build(filepath.Join("examples", "taxi", "src"), reasonr.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "taxi.rrm")
+	var out, errOut strings.Builder
+	if code := reasonr.Command([]string{"build", "-o", path, filepath.Join("examples", "taxi")}, &out, &errOut); code != 0 {
+		t.Fatalf("build -o: %d %s", code, errOut.String())
+	}
+	opened, err := reasonr.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opened.ProgramHash() != built.ProgramHash() {
+		t.Errorf("the model file of the project's root is not the model of its src: %s", out.String())
+	}
+}
+
 // TestUsageScreens: the apps' screens and places are usage units the app
 // API marks by name (plan 0057, T3); a node that is no place marks nothing.
 func TestUsageScreens(t *testing.T) {

@@ -47,6 +47,12 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return 2
 	}
+	// The model file and the Go are written from the module the other
+	// outputs load: a project's root is its src.
+	path, code := moduleDir(path, stderr)
+	if path == "" {
+		return code
+	}
 	if *dumpImpact {
 		// The graph is built from the test model: tests are its functions.
 		tm, code := loadModel(path, *ext, false, stderr)

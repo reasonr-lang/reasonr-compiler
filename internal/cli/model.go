@@ -25,23 +25,33 @@ func loadModelQuiet(path, ext string, production bool, stderr io.Writer) (*pipel
 	return loadModelWith(path, ext, production, false, stderr)
 }
 
-func loadModelWith(path, ext string, production, warnings bool, stderr io.Writer) (*pipeline.Model, int) {
+// moduleDir is the one module of path: a project's root gives its src
+// (reasonr.yaml); "" and the exit code when path holds none or several.
+func moduleDir(path string, stderr io.Writer) (string, int) {
 	dirs, err := module.Find(path)
 	if err != nil {
 		fmt.Fprintf(stderr, "reasonr: %v\n", err)
-		return nil, 2
+		return "", 2
 	}
 	switch len(dirs) {
 	case 0:
 		fmt.Fprintf(stderr, "reasonr: %s has no *.rr files\n", path)
-		return nil, 2
+		return "", 2
 	case 1:
+		return dirs[0], 0
 	default:
 		fmt.Fprintf(stderr, "reasonr: %s holds several modules, name one: %v\n", path, dirs)
-		return nil, 2
+		return "", 2
+	}
+}
+
+func loadModelWith(path, ext string, production, warnings bool, stderr io.Writer) (*pipeline.Model, int) {
+	dir, code := moduleDir(path, stderr)
+	if dir == "" {
+		return nil, code
 	}
 	fset := source.NewFileSet()
-	mod, err := pipeline.Open(fset, dirs[0])
+	mod, err := pipeline.Open(fset, dir)
 	if err != nil {
 		fmt.Fprintf(stderr, "reasonr: %v\n", err)
 		return nil, 2
