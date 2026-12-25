@@ -211,3 +211,60 @@ func nodesContext(nodes []*sema.Node) string {
 	}
 	return ""
 }
+
+// TestAutoCreate: a creation command (@create) makes a record no card shows
+// yet, so the automatic UI gives it a form of its own in the menu, with a
+// new identifier, and leaves it off the record's card (a walk from the
+// app's start could not reach it there: the template's Desk in 0.8.1).
+func TestAutoCreate(t *testing.T) {
+	fsys := fstest.MapFS{
+		"apps/Desk/app.rr": &fstest.MapFile{Data: []byte("@title(\"Desk\") @language(en) @auto\napp(staff) Desk\n")},
+		"contexts/Support/ticket.rr": &fstest.MapFile{Data: []byte(`role staff
+
+value TicketRow
+  ticketId Ticket.Id
+  subject string
+
+value TicketCard
+  subject string
+
+aggregate Ticket
+  id uuid
+  subject string
+  closed bool
+
+  @create
+  command(staff) Open(about string)
+    opened(about: about)
+
+  command(staff) Close()
+    closedNow()
+
+  event opened(about string)
+    subject = about
+
+  event closedNow()
+    closed = true
+
+  query(staff) List() list<TicketRow>
+    return [Ticket]
+      .limit(20)
+      .select(TicketRow(ticketId: id, subject: subject))
+
+  query(staff) Card(ticketId Ticket.Id) TicketCard
+    let t = [ticketId]
+    return TicketCard(subject: t?.subject ?? "")
+`)},
+	}
+	m := load(t, fsys)
+	src := string(m.Info.UI.App("Desk").AutoSource)
+	if !strings.Contains(src, "Form([new Ticket.Id].Open)") {
+		t.Errorf("no form of the creation command in the menu:\n%s", src)
+	}
+	if strings.Contains(src, "(Ticket.Open") {
+		t.Errorf("the creation command is on the card:\n%s", src)
+	}
+	if !strings.Contains(src, "Button(Ticket.Close)") {
+		t.Errorf("the record's own command is not on its card:\n%s", src)
+	}
+}
