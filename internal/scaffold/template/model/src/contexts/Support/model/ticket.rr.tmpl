@@ -19,9 +19,9 @@ aggregate Ticket
   index byStatus(status, subject)
 
   ## Opens a ticket and tells the team's chat
+  @create
   @title("Open a ticket: {about}")
   @mcp("Opens a ticket with a short subject; the team's chat hears of it.")
-  @create
   command(staff) Open(about string)
     if about.trim() == ""
       subjectRequired()
