@@ -21,9 +21,8 @@ aggregate Ticket
   ## Opens a ticket and tells the team's chat
   @title("Open a ticket: {about}")
   @mcp("Opens a ticket with a short subject; the team's chat hears of it.")
+  @create
   command(staff) Open(about string)
-    if [id]
-      alreadyOpen()
     if about.trim() == ""
       subjectRequired()
     if hasErrors
@@ -53,7 +52,6 @@ aggregate Ticket
   event closed()
     status = closed
 
-  error alreadyOpen
   error subjectRequired
   error notFound
 

@@ -35,6 +35,7 @@ test "Closed tickets leave the open list"
     Ticket.List(withStatus: open).as(staff).excludes(ticketId: t1)
     Ticket.List().as(staff).contains(ticketId: t1, status: closed)
 
+## The engine refuses a creation command's identifier that is taken
 test "A ticket is opened once"
   let t1 = new Ticket.Id
   given
@@ -42,7 +43,7 @@ test "A ticket is opened once"
   when
     [t1].Open(about: "The printer again").as(staff)
   then
-    error(alreadyOpen())
+    error(alreadyExists())
 
 test "An unknown ticket has no card"
   let t1 = new Ticket.Id

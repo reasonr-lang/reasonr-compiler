@@ -25,7 +25,8 @@ import (
 //     in Actions.
 //  4. Rows with an X.Id field open the card of X.
 //  5. Commands targeting me go into the Actions of the app actor's value;
-//     commands whose target cannot be taken from a scope become a Form in
+//     creation commands (@create), and commands whose target cannot be
+//     taken from a scope, become a Form in
 //     the menu: the target is a form field if the identifier has a default,
 //     otherwise new (creation).
 //  6. A command that has no place does not go into the app.
@@ -260,8 +261,8 @@ func (g *autoGen) cardScreen(v *autoTypeView) string {
 func (g *autoGen) actions(b *strings.Builder, v *autoTypeView, indent string) {
 	var lines []string
 	for _, m := range v.commands {
-		if g.placed[m] {
-			continue
+		if g.placed[m] || isCreate(m) {
+			continue // a creation command makes a record no card shows yet: its form is in the menu
 		}
 		args, ok := g.idArgs(m, nil)
 		if !ok {
