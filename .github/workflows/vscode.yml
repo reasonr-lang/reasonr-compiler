@@ -5,12 +5,19 @@
 # starts this workflow; nothing is built again here. To the Visual Studio
 # Marketplace by trusted publishing — the Marketplace's policy names this
 # repository and this workflow, so no token is kept — and to Open VSX
-# with the organization's OVSX_TOKEN.
+# with the organization's OVSX_TOKEN. A version a store already has is
+# left there, so a run started again by hand (workflow_dispatch with the
+# tag) publishes only where it is missing.
 name: vscode
 
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: the release's tag, vX.Y.Z
+        required: true
 
 permissions:
   contents: read
@@ -18,11 +25,11 @@ permissions:
 
 jobs:
   publish:
-    if: startsWith(github.event.release.tag_name, 'v') && !contains(github.event.release.tag_name, '-rc.')
+    if: startsWith(github.event.release.tag_name || inputs.tag, 'v') && !contains(github.event.release.tag_name || inputs.tag, '-rc.')
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.event.release.tag_name }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - uses: actions/setup-node@v7
         with:
@@ -30,8 +37,9 @@ jobs:
       - name: the release's extension, as built
         run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'reasonr-*.vsix'
       - name: the Visual Studio Marketplace
-        run: npx --yes @vscode/vsce@^4 publish --oidc --packagePath "reasonr-${TAG#v}.vsix"
+        run: npx --yes @vscode/vsce@^4 publish --oidc --skip-duplicate --packagePath "reasonr-${TAG#v}.vsix"
       - name: Open VSX
+        if: ${{ !cancelled() }}
         env:
           OVSX_PAT: ${{ secrets.OVSX_TOKEN }}
-        run: npx --yes ovsx publish "reasonr-${TAG#v}.vsix"
+        run: npx --yes ovsx publish --skip-duplicate "reasonr-${TAG#v}.vsix"
