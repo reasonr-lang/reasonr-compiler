@@ -101,9 +101,18 @@ func (m *Module) ModelWith(ext string, real []string) (*Model, error) {
 }
 
 // ModelCompare builds a test model like ModelWith with the base tests the
-// extension excludes kept: a run compares them (plan 0068).
+// extension excludes kept: a run compares them (plan 0068). When they do
+// not build with the extension, the model is ModelWith's: they are listed,
+// not run.
 func (m *Module) ModelCompare(ext string, real []string) (*Model, error) {
-	return m.model(m.ProgramCompare(baseName(ext), real))
+	cm, err := m.model(m.ProgramCompare(baseName(ext), real))
+	if err != nil || !cm.HasErrors() || len(cm.Program.Excluded) == 0 {
+		return cm, err
+	}
+	if wm, err := m.ModelWith(ext, real); err == nil && !wm.HasErrors() {
+		return wm, nil
+	}
+	return cm, nil
 }
 
 // ProductionModel builds and checks a production model with an extension,

@@ -273,14 +273,22 @@ type Exclusion struct {
 	Line      int
 }
 
+// HasSources reports whether the model was built from its sources; a
+// model read from a model file has none (plan 0068: a run shows a failed
+// test's scenario in words, not its code).
+func (m *Model) HasSources() bool { return m.pm != nil }
+
 // Words are the steps of the test name in words by their lines — what
 // reasonr scenarios says of them, in the base language (plan 0057, T4):
-// the manual driver's checklist shows them. nil — no such test, or a model
-// read from a model file, which has no sources to word.
+// the manual driver's checklist shows them, and a run of a model file shows
+// a failed test's (plan 0068). nil — no such test. A model file keeps them.
 func (m *Model) Words(name string) map[int]string {
+	if m.pm == nil && m.words == nil {
+		return nil
+	}
 	m.wordsOnce.Do(func() {
 		if m.pm == nil || m.pm.Info == nil {
-			return
+			return // a model file's are its own
 		}
 		scs, _ := tools.Scenarios(m.pm.Program, m.pm.Info, m.UI(), "")
 		m.words = map[string]map[int]string{}

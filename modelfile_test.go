@@ -45,6 +45,7 @@ func TestModelFile(t *testing.T) {
 		{"reads", opened.CommandReads(), built.CommandReads()},
 		{"primitives", opened.Primitives("web"), built.Primitives("web")},
 		{"manifest", opened.Manifest("Admin", "en", "web"), built.Manifest("Admin", "en", "web")},
+		{"words", opened.Words(built.Scenarios()[0].Name), built.Words(built.Scenarios()[0].Name)},
 	} {
 		if !reflect.DeepEqual(c.got, c.want) {
 			t.Errorf("%s differs after the model file", c.name)
@@ -52,6 +53,9 @@ func TestModelFile(t *testing.T) {
 	}
 	if len(opened.Scenarios()) == 0 {
 		t.Fatal("no scenarios")
+	}
+	if len(opened.Words(opened.Scenarios()[0].Name)) == 0 {
+		t.Error("no words of a scenario in the model file")
 	}
 	if opened.Compatible(built.Schema()) != nil {
 		t.Error("the model is incompatible with its own schema")
