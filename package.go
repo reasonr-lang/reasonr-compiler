@@ -8,6 +8,7 @@ import (
 	"io"
 
 	"github.com/reasonr-lang/reasonr-compiler/internal/cli"
+	"github.com/reasonr-lang/reasonr-compiler/internal/contract"
 	"github.com/reasonr-lang/reasonr-compiler/internal/ir"
 	"github.com/reasonr-lang/reasonr-compiler/internal/lower"
 	"github.com/reasonr-lang/reasonr-compiler/internal/pipeline"
@@ -140,4 +141,39 @@ func (m *Model) withPackage(f *pkgfile.File) error {
 	m.wordsOnce.Do(func() {})
 	m.words = words
 	return nil
+}
+
+// AddContracts adds the contracts in directory dir to the module (compiler
+// plan 0068): each consumer's contract tests as an extension
+// contract-<consumer> of the base, which a test run builds and runs. It
+// returns the extensions' names and the contracts' problems: the surface
+// items a contract uses that the base no longer has.
+func (m *Module) AddContracts(dir string) (names, problems []string, err error) {
+	cs, err := contract.Dir(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	base, err := m.mod.Model(pipeline.Base)
+	if err != nil {
+		return nil, nil, err
+	}
+	s := surface.Of(base.Program, base.Info)
+	for _, c := range cs {
+		for _, u := range c.Uses {
+			if !s.Has(u) {
+				problems = append(problems, c.Consumer+": uses "+u+", which is gone from the surface")
+			}
+		}
+		if len(c.Tests) == 0 {
+			continue
+		}
+		files := map[string]string{"trust.rr": "trust(customer)\n"}
+		for _, t := range c.Tests {
+			files[t.Rel] = t.Text
+		}
+		name := contract.ExtensionName(c.Consumer)
+		m.mod.Diagnostics = append(m.mod.Diagnostics, m.mod.AddExtension(name, files)...)
+		names = append(names, name)
+	}
+	return names, problems, nil
 }

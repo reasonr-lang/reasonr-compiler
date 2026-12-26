@@ -205,6 +205,9 @@ func (m *Module) model(p *module.Program, diags []*diag.Diagnostic, err error) (
 		// A customer's extension names only the base's surface (plan 0068).
 		all = append(all, surface.Check(p, info, surface.Of(p, info))...)
 	}
+	if p.Extension != "" {
+		all = append(all, surface.CheckContracts(p, info)...)
+	}
 	res := check.Analyze(p, info, check.All)
 	all = append(all, res.Diagnostics...)
 	if p.FromPackage() {

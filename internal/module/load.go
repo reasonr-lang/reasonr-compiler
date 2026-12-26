@@ -72,7 +72,10 @@ type File struct {
 	// Course: *.course.rr, the courses of lessons (compiler plan 0045).
 	Course bool
 	Perf   bool // *.perf.rr: performance tests (RFC §27.6)
-	Fake   bool // *.fake.rr
+	// Contract: *.contract.rr, a customer's expectations of the base
+	// (compiler plan 0068): tests that name only the base's surface.
+	Contract bool
+	Fake     bool // *.fake.rr
 	// The project part: a bounded context ("Taxi.Ordering"), an app,
 	// primitives, traits; Outside is a file outside the parts (error E1401).
 	// A flat module and extensions have no parts.
@@ -479,9 +482,10 @@ func (c *Cache) loadAll(fset *source.FileSet, fsys fs.FS, dir string, names []st
 		}
 		ast, diags := parser.Parse(it.sf)
 		name := names[i]
-		it.file = &File{Name: it.display, Rel: name, Test: strings.HasSuffix(name, ".test.rr") || strings.HasSuffix(name, ".demo.rr") || strings.HasSuffix(name, ".perf.rr") || strings.HasSuffix(name, ".course.rr"),
-			Course: strings.HasSuffix(name, ".course.rr"),
-			Demo:   strings.HasSuffix(name, ".demo.rr"), Perf: strings.HasSuffix(name, ".perf.rr"), Fake: strings.HasSuffix(name, ".fake.rr"), Src: it.sf, AST: ast}
+		it.file = &File{Name: it.display, Rel: name, Test: strings.HasSuffix(name, ".test.rr") || strings.HasSuffix(name, ".demo.rr") || strings.HasSuffix(name, ".perf.rr") || strings.HasSuffix(name, ".course.rr") || strings.HasSuffix(name, ".contract.rr"),
+			Contract: strings.HasSuffix(name, ".contract.rr"),
+			Course:   strings.HasSuffix(name, ".course.rr"),
+			Demo:     strings.HasSuffix(name, ".demo.rr"), Perf: strings.HasSuffix(name, ".perf.rr"), Fake: strings.HasSuffix(name, ".fake.rr"), Src: it.sf, AST: ast}
 		it.diags = diags
 	})
 	files := make([]*File, len(names))
@@ -681,4 +685,32 @@ func FileModule(file string) (dir, ext string) {
 		return up(dir, 2), filepath.Base(dir)
 	}
 	return dir, ""
+}
+
+// AddExtension adds an extension from texts by path inside it
+// ("contexts/Hiring/x.contract.rr"): a contract's tests built beside the
+// base (plan 0068). Its files are tests; one in contexts/<C>/ is that
+// bounded context's.
+func (m *Module) AddExtension(name string, files map[string]string) []*diag.Diagnostic {
+	var bag diag.Bag
+	t := &Extension{Name: name}
+	rels := make([]string, 0, len(files))
+	for rel := range files {
+		rels = append(rels, rel)
+	}
+	sort.Strings(rels)
+	for _, rel := range rels {
+		full := path.Join(ExtensionsDir, name, rel)
+		src := m.fset.AddFile(path.Join(m.Dir, full), []byte(files[rel]))
+		file, diags := parser.Parse(src)
+		bag.Append(diags...)
+		f := &File{Name: src.Name(), Rel: full, Test: strings.HasSuffix(rel, ".test.rr") || strings.HasSuffix(rel, ".contract.rr"),
+			Contract: strings.HasSuffix(rel, ".contract.rr"), Src: src, AST: file}
+		if parts := strings.Split(rel, "/"); len(parts) > 2 && parts[0] == ContextsDir {
+			f.Context = parts[1]
+		}
+		t.Files = append(t.Files, f)
+	}
+	m.Extensions = append(m.Extensions, t)
+	return bag.List()
 }

@@ -39,6 +39,7 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 	dumpImpact := fl.Bool("dump-impact", false, "print the test impact analysis graph as JSON: nodes with hashes, the nodes of each test")
 	out := fl.String("o", "", "write the model file the engine runs (reasonrd --model file)")
 	test := fl.Bool("test", false, "-o, --go: the test program, with tests, scenarios and fakes")
+	contractOut := fl.Bool("contract", false, "-o: write the contract of the extension (--extension) with the base: the surface items it uses, its *.contract.rr tests, its exclusions (plan 0068)")
 	pkg := fl.Bool("package", false, "-o: write the base model's package, which customers' extensions build and test against without the sources (plan 0068): the surface, the declarations without bodies, the programs, the scenarios")
 	goDir := fl.String("go", "", "write the programs compiled to Go into this directory (reasonr-build --compiled links them): the base model's and each extension's, or --extension's; with -o the model file carries no code for the interpreter")
 	if err := fl.Parse(args); err != nil {
@@ -53,6 +54,13 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 	path, code := moduleDir(path, stderr)
 	if path == "" {
 		return code
+	}
+	if *contractOut {
+		if *out == "" {
+			fmt.Fprintln(stderr, "reasonr: --contract writes a file: give -o")
+			return 2
+		}
+		return writeContract(path, *ext, *out, stdout, stderr)
 	}
 	if *pkg {
 		if *out == "" {

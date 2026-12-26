@@ -50,6 +50,37 @@ type checker struct {
 	s    *Surface
 	bag  diag.Bag
 	seen map[source.Pos]bool
+	used map[string]bool // the surface items the extension names
+}
+
+// has reports whether item key is in the surface, and records its use.
+func (c *checker) has(key string) bool {
+	if !c.s.Has(key) {
+		return false
+	}
+	if c.used != nil {
+		c.used[key] = true
+	}
+	return true
+}
+
+// Used are the surface items a customer's extension names, sorted: what its
+// contract says it uses (plan 0068).
+func Used(p *module.Program, info *sema.Info, s *Surface) []string {
+	c := &checker{p: p, info: info, s: s, seen: map[source.Pos]bool{}, used: map[string]bool{}}
+	for _, f := range p.Files {
+		if strings.HasPrefix(f.Rel, module.ExtensionsDir+"/") {
+			for _, d := range f.AST.Decls {
+				c.decl(d)
+			}
+		}
+	}
+	out := make([]string, 0, len(c.used))
+	for k := range c.used {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }
 
 // base reports whether a declaration or a member is the base's.
@@ -65,27 +96,47 @@ func (c *checker) report(n ast.Node, what, advice string) {
 
 func (c *checker) decl(d ast.Decl) {
 	switch d := d.(type) {
+	case *ast.ACLDecl:
+		for _, m := range d.Members {
+			if on, ok := m.(*ast.OnDecl); ok && c.info.On[on] != nil {
+				c.has(c.info.On[on].Model.Name + "." + on.Event.Name)
+			}
+		}
 	case *ast.ExtendDecl:
 		if d.IsScreen() {
 			screen := c.screenName(d)
 			for _, in := range d.Ins {
-				if screen != "" && !c.s.Has("slot "+screen+"."+in.Part.Name) {
+				if screen != "" && !c.has("slot "+screen+"."+in.Part.Name) {
 					c.report(in.Part, "part "+in.Part.Name+" of screen "+screen, sprintf(adviceSlot, c.slots(screen)))
 				}
 			}
 		} else if td := c.typeNamed(d, d.Name.Name); td != nil && c.base(td.Node) {
 			switch {
 			case td.Kind == types.ScreenDecl:
-				if !c.s.Has("screen " + td.Name) {
+				if !c.has("screen " + td.Name) {
 					c.report(d.Name, "screen "+td.Name, adviceType)
 				}
-			case !c.s.Has(td.Name):
+			case !c.has(td.Name):
 				c.report(d.Name, td.Name, adviceType)
 			}
 		}
+		td := c.typeNamed(d, d.Name.Name)
 		for _, m := range d.Members {
-			if ix, ok := m.(*ast.IndexDecl); ok {
-				c.index(d, ix)
+			switch m := m.(type) {
+			case *ast.IndexDecl:
+				c.index(d, m)
+			case *ast.OnDecl:
+				if td != nil && len(m.Path) == 0 {
+					c.has(td.Name + "." + m.Event.Name)
+				}
+			case *ast.RuleDecl:
+				if td != nil {
+					c.has(td.Name + "." + m.Name.Name)
+				}
+			case *ast.InDecl:
+				if td != nil {
+					c.has(td.Name + "." + m.Name.Name)
+				}
 			}
 		}
 	}
@@ -97,10 +148,19 @@ func (c *checker) decl(d ast.Decl) {
 			c.selector(n)
 		case *ast.CallExpr:
 			c.call(n)
+		case *ast.TestCall:
+			if a, ok := c.info.TestAs[n]; ok && a.Kind == sema.AccessRole && a.Role != nil {
+				c.has("role " + c.info.RoleNames[a.Role])
+			}
 		case *ast.AccessList:
 			for _, id := range n.Names {
+				if a, ok := c.info.Access[id]; ok && a.Kind == sema.AccessRole && a.Role != nil {
+					c.has("role " + c.info.RoleNames[a.Role])
+				}
+			}
+			for _, id := range n.Names {
 				if a, ok := c.info.Access[id]; ok && a.Kind == sema.AccessField && a.Field != nil && c.base(a.Field.Node) {
-					if owner := c.info.Owner[a.Field.Node.(*ast.FieldDecl)]; owner != nil && !c.s.Has(owner.Name+"."+a.Field.Name) {
+					if owner := c.info.Owner[a.Field.Node.(*ast.FieldDecl)]; owner != nil && !c.has(owner.Name+"."+a.Field.Name) {
 						c.report(id, "field "+owner.Name+"."+a.Field.Name, adviceAccess)
 					}
 				}
@@ -108,6 +168,14 @@ func (c *checker) decl(d ast.Decl) {
 		}
 		if te, ok := n.(ast.TypeExpr); ok {
 			c.typeExpr(te)
+		}
+		if ti, ok := n.(ast.ThenItem); ok {
+			// A test's expected notification or error is the base's.
+			if m := c.info.Then[ti]; m != nil {
+				if owner := c.info.Owner[m.Node]; owner != nil {
+					c.has(owner.Name + "." + m.Name)
+				}
+			}
 		}
 		return true
 	})
@@ -127,7 +195,7 @@ func (c *checker) ident(id *ast.Ident) {
 		}
 		c.field(id, v)
 	case sema.ObjEnumValue:
-		if o.Enum != nil && c.base(o.Enum.Node) && !c.s.Has(o.Enum.Name) {
+		if o.Enum != nil && c.base(o.Enum.Node) && !c.has(o.Enum.Name) {
 			c.report(id, o.Enum.Name, adviceType)
 		}
 	}
@@ -140,7 +208,7 @@ func (c *checker) field(n ast.Node, v *types.Var) {
 		return
 	}
 	owner := c.info.Owner[fd]
-	if owner == nil || c.s.Has(owner.Name+"."+v.Name) {
+	if owner == nil || c.has(owner.Name+"."+v.Name) {
 		return
 	}
 	c.report(n, "field "+owner.Name+"."+v.Name, adviceField)
@@ -166,12 +234,18 @@ func (c *checker) call(x *ast.CallExpr) {
 	}
 	if k.Method != nil && c.base(k.Method.Node) && k.Decl != nil {
 		name := k.Decl.Name + "." + k.Method.Name
+		if k.Method.Kind == types.Query && c.s.Has(name) {
+			// The rows it gives are the extension's to read.
+			if v, ok := types.Unwrap(rowType(k.Method.Result)).(*types.Value); ok {
+				c.has(v.Decl.Name)
+			}
+		}
 		switch {
 		case k.Kind == sema.CallRequest:
 			c.report(x.Fun, "request "+name, adviceSystem)
 		case k.Method.Kind == types.Event:
 			c.report(x.Fun, "event "+name, adviceEvent)
-		case (k.Method.Kind == types.Command || k.Method.Kind == types.Query) && !c.s.Has(name):
+		case (k.Method.Kind == types.Command || k.Method.Kind == types.Query) && !c.has(name):
 			format, what := adviceCommand, "command "
 			if k.Method.Kind == types.Query {
 				format, what = adviceQuery, "query "
@@ -183,7 +257,7 @@ func (c *checker) call(x *ast.CallExpr) {
 				first, list = via[0], strings.Join(via, ", ")+" reach it"
 			}
 			c.report(x.Fun, what+name, strings.Replace(strings.Replace(format, "%s", list, 1), "%s", first, 1))
-		case !c.s.Has(name):
+		case !c.has(name):
 			c.report(x.Fun, name, adviceType)
 		}
 		return
@@ -195,7 +269,7 @@ func (c *checker) call(x *ast.CallExpr) {
 	case sema.CallUpsert:
 		c.report(x.Fun, "projection "+k.Decl.Name, adviceProj)
 	case sema.CallConstruct, sema.CallConvert, sema.CallIDParse:
-		if !c.s.Has(k.Decl.Name) {
+		if !c.has(k.Decl.Name) {
 			c.report(x.Fun, k.Decl.Name, adviceType)
 		}
 	}
@@ -215,7 +289,7 @@ func (c *checker) typeExpr(te ast.TypeExpr) {
 	case *types.Record:
 		d = t.Owner
 	}
-	if d == nil || !c.base(d.Node) || c.s.Has(d.Name) {
+	if d == nil || !c.base(d.Node) || c.has(d.Name) {
 		return
 	}
 	what, advice := d.Name, adviceType
@@ -319,3 +393,70 @@ func publicName(name string) string {
 }
 
 func sprintf(format, arg string) string { return strings.Replace(format, "%s", arg, 1) }
+
+// CheckContracts reports, in a customer's contract tests (*.contract.rr),
+// every name of the extension's own (E1020): a contract states what the
+// extension expects of the base, so it runs against the base alone.
+func CheckContracts(p *module.Program, info *sema.Info) []*diag.Diagnostic {
+	var bag diag.Bag
+	seen := map[source.Pos]bool{}
+	own := func(n ast.Node, at ast.Node, what string) {
+		if n == nil || !p.FromExtension(n) || seen[at.Pos()] {
+			return
+		}
+		seen[at.Pos()] = true
+		bag.Add(diag.E1020, source.Range{Start: at.Pos(), End: at.End()}, what)
+	}
+	for _, f := range p.Files {
+		if !f.Contract {
+			continue
+		}
+		for _, d := range f.AST.Decls {
+			ast.Inspect(d, func(n ast.Node) bool {
+				switch x := n.(type) {
+				case *ast.CallExpr:
+					if k := info.Calls[x]; k != nil {
+						if k.Method != nil {
+							own(k.Method.Node, x.Fun, k.Method.Name)
+						} else if k.Decl != nil {
+							own(k.Decl.Node, x.Fun, k.Decl.Name)
+						}
+					}
+				case *ast.Ident:
+					if o := info.Uses[x]; o != nil && o.Kind == sema.ObjField && o.Var != nil {
+						if fd, ok := o.Var.Node.(*ast.FieldDecl); ok {
+							own(fd, x, o.Name)
+						}
+					}
+				}
+				if te, ok := n.(ast.TypeExpr); ok {
+					var d *types.Decl
+					switch t := types.Unwrap(info.TypeExprs[te]).(type) {
+					case *types.Value:
+						d = t.Decl
+					case *types.Enum:
+						d = t.Decl
+					case *types.ID:
+						d = t.Owner
+					}
+					if d != nil {
+						own(d.Node, te, d.Name)
+					}
+				}
+				return true
+			})
+		}
+	}
+	return bag.List()
+}
+
+// rowType is a query's row: V of page<V> or list<V>, or the result itself.
+func rowType(t types.Type) types.Type {
+	switch t := t.(type) {
+	case *types.Page:
+		return t.Elem
+	case *types.List:
+		return t.Elem
+	}
+	return t
+}

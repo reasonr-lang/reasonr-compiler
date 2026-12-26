@@ -184,3 +184,61 @@ func schemaOf(t *testing.T, m *Module, test, linked bool) map[string]string {
 	}
 	return out
 }
+
+// TestContracts: a customer's contract says what its extension uses of the
+// surface and holds its contract tests; the owner's check passes on the
+// base and names the consumer when the base drops what it uses (compiler
+// plan 0068).
+func TestContracts(t *testing.T) {
+	dir := t.TempDir()
+	contracts := filepath.Join(dir, "contracts")
+	if err := os.Mkdir(contracts, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	src := filepath.Join("testdata", "hire")
+	var out, errOut strings.Builder
+	file := filepath.Join(contracts, "acme.contract")
+	if code := Command([]string{"build", "--contract", "--extension", "acme", "-o", file, src}, &out, &errOut); code != 0 {
+		t.Fatalf("build --contract: %d %s", code, errOut.String())
+	}
+	data, _ := os.ReadFile(file)
+	for _, want := range []string{`"Hiring.Application.RejectFromHris"`, `"role recruiter"`, `"slot Hiring.Applications.columns"`, `expect.contract.rr`, `"acme asks a justification after an interview"`} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("no %s in the contract:\n%s", want, data)
+		}
+	}
+	out.Reset()
+	if code := Command([]string{"contracts", "verify", "--contracts", contracts, src}, &out, &errOut); code != 0 {
+		t.Fatalf("verify: %d %s %s", code, out.String(), errOut.String())
+	}
+	changed := filepath.Join(dir, "changed")
+	if err := os.CopyFS(changed, os.DirFS(filepath.Join(src, "contexts"))); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.CopyFS(filepath.Join(dir, "changed-root", "apps"), os.DirFS(filepath.Join(src, "apps"))); err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Join(dir, "changed-root")
+	if err := os.Rename(changed, filepath.Join(root, "contexts")); err != nil {
+		t.Fatal(err)
+	}
+	app := filepath.Join(root, "contexts", "Hiring", "application.rr")
+	text, _ := os.ReadFile(app)
+	if err := os.WriteFile(app, []byte(strings.ReplaceAll(string(text), "RejectFromHris", "RejectFromHr")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	test := filepath.Join(root, "contexts", "Hiring", "application.test.rr")
+	text, _ = os.ReadFile(test)
+	_ = os.WriteFile(test, []byte(strings.ReplaceAll(string(text), "RejectFromHris", "RejectFromHr")), 0o644)
+	out.Reset()
+	if code := Command([]string{"contracts", "verify", "--contracts", contracts, root}, &out, &errOut); code != 1 {
+		t.Fatalf("verify of a changed base: %d %s %s", code, out.String(), errOut.String())
+	}
+	if !strings.Contains(out.String(), "acme: uses Hiring.Application.RejectFromHris, which is gone from the surface") {
+		t.Errorf("verify does not name the consumer:\n%s", out.String())
+	}
+	out.Reset()
+	if code := Command([]string{"contracts", "usage", "--contracts", contracts, src}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "Hiring.Application.Offer") {
+		t.Errorf("usage: %d %s", code, out.String())
+	}
+}

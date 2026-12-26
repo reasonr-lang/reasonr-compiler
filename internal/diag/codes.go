@@ -512,6 +512,9 @@ var (
 	E1019 = errorSpec("E1019",
 		"a required input nobody fills",
 		"readonly(%s): %s needs it and nothing on the screen gives its value, so the role that may run it cannot: keep it an input, or let the data give it")
+	E1020 = errorSpec("E1020",
+		"a contract names the extension",
+		"%s is the extension's: a contract test (*.contract.rr) states what the extension expects of the base and runs against the base alone, so it names only the base's surface")
 	E1015 = errorSpec("E1015",
 		"trust level",
 		"trust(%s): an extension is the owner's (trust(owner), the default) or a customer's (trust(customer)), once for the whole extension")
