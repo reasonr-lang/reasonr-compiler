@@ -34,6 +34,9 @@ type Program struct {
 	ExcludedTests map[*ast.ExcludeDecl]*ast.TestDecl
 	// Compare: the excluded base tests stay in Decls.
 	Compare bool
+	// Trust is the extension's trust level (plan 0068): TrustOwner sees
+	// the whole base, TrustCustomer only its surface.
+	Trust Trust
 	// Production: the production program, without tests and fakes.
 	Production bool
 	// Std holds the declarations of the standard UI catalog: primitives and
@@ -180,6 +183,14 @@ func (p *Program) key(d ast.Node, name string) string { return p.Context(d) + "\
 // FromExtension reports whether a declaration or member came from an extension.
 func (p *Program) FromExtension(n ast.Node) bool { return p.origin[n] }
 
+// copied marks a copy an expansion makes of a declaration or a member as
+// coming from where the original came from.
+func (p *Program) copied(from, to ast.Node) {
+	if p.origin[from] {
+		p.origin[to] = true
+	}
+}
+
 // MemberOrigin reports where a member of a type comes from: generated —
 // the compiler wrote it (a generated file other than a trait copy); trait —
 // the file and line of the trait member it was copied from.
@@ -268,7 +279,7 @@ func (m *Module) programOf(name string, production bool, real []string, compare 
 		p.Files = append(p.Files, f)
 		for _, d := range f.AST.Decls {
 			switch d := d.(type) {
-			case *ast.ExtendDecl, *ast.ExcludeDecl:
+			case *ast.ExtendDecl, *ast.ExcludeDecl, *ast.TrustDecl:
 				// Error E1009 was reported on load.
 			case *ast.FakeDecl:
 				if f.Fake {
@@ -296,6 +307,7 @@ func (m *Module) programOf(name string, production bool, real []string, compare 
 		p.expandMachines(&bag)
 		return p, bag.List(), nil
 	}
+	p.Trust = TrustOwner
 	mg := newMerger(p)
 	for _, f := range ext.Files {
 		if production && f.Test {
@@ -386,7 +398,25 @@ type merger struct {
 	screens map[string]*ast.ScreenDecl
 	// Excluded tests.
 	excluded map[int]bool
+	// trust is the extension's trust declaration, or nil.
+	trust *ast.TrustDecl
 }
+
+// Trust is an extension's trust level (plan 0068).
+type Trust string
+
+const (
+	// TrustOwner is an extension of the base's owner: it sees the whole
+	// base, as the base's own code does; the owner mends it when the base
+	// changes.
+	TrustOwner Trust = "owner"
+	// TrustCustomer is a customer's extension: it names only the base's
+	// surface, so the base may change its inside freely.
+	TrustCustomer Trust = "customer"
+)
+
+// Customer reports whether the program is a customer's extension.
+func (p *Program) Customer() bool { return p.Trust == TrustCustomer }
 
 type extType struct {
 	decl    ast.Decl // a copy of *ast.EntityDecl
@@ -431,6 +461,17 @@ func (mg *merger) decl(d ast.Decl) {
 			mg.extendScreen(d)
 		} else {
 			mg.extendType(d)
+		}
+	case *ast.TrustDecl:
+		level := Trust(d.Level.Name)
+		switch {
+		case level != TrustOwner && level != TrustCustomer:
+			mg.bag.Add(diag.E1015, rangeOf(d), d.Level.Name)
+		case mg.trust != nil && Trust(mg.trust.Level.Name) != level:
+			mg.bag.Add(diag.E1015, rangeOf(d), d.Level.Name).Note(rangeOf(mg.trust), "the other trust level")
+		default:
+			mg.trust = d
+			mg.p.Trust = level
 		}
 	case *ast.ExcludeDecl:
 		i, ok := mg.tests[d.Test.Value]
@@ -607,7 +648,7 @@ func addToPart(nodes []ast.UINode, part string, add []ast.UINode) ([]ast.UINode,
 	for i, n := range nodes {
 		switch n := n.(type) {
 		case *ast.PrimNode:
-			if n.Name.Name == part {
+			if n.Name.Name == part || slotOf(n) == part {
 				cp := *n
 				cp.Children = append(append([]ast.UINode(nil), n.Children...), add...)
 				set(i, &cp)
@@ -639,6 +680,19 @@ func addToPart(nodes []ast.UINode, part string, add []ast.UINode) ([]ast.UINode,
 		}
 	}
 	return out, found
+}
+
+// slotOf is the slot a layout line names, Actions(slot: approval), or "".
+func slotOf(n *ast.PrimNode) string {
+	if n.Args == nil {
+		return ""
+	}
+	for _, a := range n.Args.Args {
+		if id, ok := a.Value.(*ast.Ident); ok && a.Name != nil && a.Name.Name == "slot" {
+			return id.Name
+		}
+	}
+	return ""
 }
 
 // finish checks reactions and removes excluded tests.

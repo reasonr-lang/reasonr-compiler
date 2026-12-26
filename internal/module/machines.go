@@ -270,6 +270,7 @@ func (p *Program) expandEntity(e *ast.EntityDecl, enums map[string]*ast.EnumDecl
 	}
 	out := *e
 	out.Members = nil
+	p.copied(e, &out)
 	whenN := 0
 	nested := p.ownCallsOnly(e)
 	for _, m := range rest {
@@ -302,6 +303,7 @@ func (p *Program) expandEntity(e *ast.EntityDecl, enums map[string]*ast.EnumDecl
 			delete(p.Prepares, c)
 			p.Prepares[&cp] = q
 		}
+		p.copied(c, &cp)
 		out.Members = append(out.Members, &cp)
 	}
 	out.Members = append(out.Members, genMembers...)

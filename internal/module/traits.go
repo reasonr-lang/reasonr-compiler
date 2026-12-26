@@ -116,6 +116,7 @@ func (p *Program) includeTraits(e *ast.EntityDecl, traits map[string]*ast.TraitD
 	}
 	out := *e
 	out.Members = nil
+	p.copied(e, &out)
 	seen := map[string]bool{}
 	for _, m := range included {
 		n := memberName(m)

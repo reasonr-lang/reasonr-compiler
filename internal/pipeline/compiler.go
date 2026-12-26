@@ -15,6 +15,7 @@ import (
 	"github.com/reasonr-lang/reasonr-compiler/internal/schemagen"
 	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
 	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/surface"
 )
 
 // Module is a loaded module: models with extensions are built from it.
@@ -136,6 +137,10 @@ func (m *Module) model(p *module.Program, diags []*diag.Diagnostic, err error) (
 	all := append(append([]*diag.Diagnostic(nil), m.Diagnostics...), diags...)
 	info, d := sema.Check(p)
 	all = append(all, d...)
+	if p.Customer() {
+		// A customer's extension names only the base's surface (plan 0068).
+		all = append(all, surface.Check(p, info, surface.Of(p, info))...)
+	}
 	res := check.Analyze(p, info, check.All)
 	all = append(all, res.Diagnostics...)
 	if src := p.API(); src != nil && !diag.HasErrors(all) {

@@ -185,6 +185,7 @@ func (p *Program) expandScope(sd *ast.ScopeDecl, types map[string]int, bag *diag
 		cp.Members = append(append([]ast.Member(nil), t.Members...), q)
 		target = &cp
 	}
+	p.copied(p.Decls[ti], target)
 	p.Decls[ti] = target
 	p.Decls = append(p.Decls, vd)
 	full := func(n string) string {

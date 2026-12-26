@@ -116,6 +116,8 @@ func (p *printer) decl(d ast.Decl) doc {
 		return p.typeDecl("extend ", d.Name, d.Members)
 	case *ast.ExcludeDecl:
 		return cat(text("exclude(test: "), p.lit(d.Test), text(", reason: "), p.lit(d.Reason), text(")"))
+	case *ast.TrustDecl:
+		return cat(text("trust("), p.ident(d.Level), text(")"))
 	case *ast.LetDecl:
 		return p.stmt(d.Let)
 	}

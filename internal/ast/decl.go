@@ -333,6 +333,15 @@ type ExcludeDecl struct {
 	Reason  *BasicLit
 }
 
+// TrustDecl is trust(customer) in an extension: the extension sees only
+// the base's surface (plan 0068); without it an extension in the base's
+// module is the owner's and sees everything.
+type TrustDecl struct {
+	Trust  source.Pos
+	Level  *Ident // customer or owner
+	Rparen source.Pos
+}
+
 // LetDecl is a top-level let (shared test fixtures).
 type LetDecl struct {
 	Doc *CommentGroup
@@ -366,6 +375,9 @@ func (*PermissionsDecl) declNode()         {}
 func (d *TestDecl) Pos() source.Pos        { return annStart(d.AnnPos, d.Test) }
 func (d *ExtendDecl) Pos() source.Pos      { return d.Extend }
 func (d *ExcludeDecl) Pos() source.Pos     { return d.Exclude }
+func (d *TrustDecl) Pos() source.Pos       { return d.Trust }
+func (d *TrustDecl) End() source.Pos       { return d.Rparen + 1 }
+func (*TrustDecl) declNode()               {}
 func (d *LetDecl) Pos() source.Pos         { return d.Let.Pos() }
 func (d *BadDecl) Pos() source.Pos         { return d.From }
 

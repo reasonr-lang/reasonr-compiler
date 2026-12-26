@@ -1,0 +1,35 @@
+trust(customer)
+
+extend Application
+  score int?
+
+  index byScore(stage, candidate, desc(score))  # want "E1014"
+
+  @mcp(hidden)
+  command(recruiter) Rate(points int)
+    if candidate == ""  # want "E1014"
+      refuse(why: skills)  # want "E1014"
+    scored(points: points)
+    rejected(why: skills, at: now)  # want "E1014"
+
+  event scored(points int)
+    score = points
+
+  ## acme asks a score before a refusal
+  on rejected
+    if reason == salary  # want "E1014"
+      tooLate()
+    if after.stage == rejected && after.score == none
+      tooLate()
+
+  error tooLate
+
+  @mcp(hidden)
+  query(recruiter) Scores(pageReq PageRequest) page<ApplicationRow>
+    return [Application]
+      .where(stage == interviewed)
+      .page(pageReq)
+      .select(ApplicationRow(applicationId: id, candidate: candidate, stage: stage))  # want "E1014"
+
+extend ApplicationPage.Card  # want "E1011" "E1014"
+  score

@@ -36,6 +36,9 @@ const usage = `Usage:
   reasonr sensitive [--extension name] [--format text|json] [path]
   reasonr extract Context [path]
   reasonr map [--surface C,…] [--files C] [--find text] [--format text|json] [path]
+  reasonr surface [--format text|json] [--against old.json] [path]
+                                 what a customer's extension may name in the base (plan 0068);
+                                 with --against, the changes that break the extensions built on old
   reasonr stats [--by groups,parts,contexts,kinds] [--format text|json] [path]
                                  the model's size as cloc counts it: by purpose (program, tests,
                                  localization, interface), part, bounded context and construct
@@ -215,6 +218,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return modCmd(args[1:], stdout, stderr)
 	case "new":
 		return newCmd(args[1:], stdout, stderr)
+	case "surface":
+		return surfaceCmd(args[1:], stdout, stderr)
 	case "map":
 		return mapCmd(args[1:], stdout, stderr)
 	case "stats":

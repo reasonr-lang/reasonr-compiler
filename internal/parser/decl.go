@@ -183,6 +183,16 @@ func (p *parser) parseDecl() ast.Decl {
 	if p.atWord("exclude") && (p.peek(1).Kind == token.LPAREN || p.peek(1).Kind == token.TEST) {
 		return p.parseExclude()
 	}
+	if p.atWord("trust") && p.peek(1).Kind == token.LPAREN {
+		d := &ast.TrustDecl{Trust: p.tok.Pos}
+		p.next()
+		p.next() // (
+		d.Level = p.parseIdent()
+		d.Rparen = p.tok.Pos
+		p.expectClose(token.RPAREN)
+		p.expectNewline()
+		return d
+	}
 	if p.atWord("fake") && p.peek(1).Kind == token.IDENT {
 		d := &ast.FakeDecl{Doc: doc, Fake: p.tok.Pos}
 		p.next()

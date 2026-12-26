@@ -1,0 +1,81 @@
+role manager
+role recruiter
+role sync
+
+## A candidate's application from the first contact to an offer or a refusal
+aggregate Hiring.Application
+  id uuid
+  stage Hiring.Stage
+  # machine(stage): applied, interviewed, offered, rejected
+
+  @create
+  command(recruiter) Apply(name string)
+    # errors: wrongTransition
+
+  @when(applied)
+  command(recruiter) Interview()
+    # errors: wrongState, wrongTransition
+    # on screens: Hiring.ApplicationPage
+
+  @when(interviewed)
+  command(recruiter) Offer()
+    # errors: wrongState, wrongTransition
+    # on screens: Hiring.ApplicationPage
+
+  ## A recruiter refuses the candidate; the candidate gets a letter
+  @when(applied, interviewed)
+  command(recruiter, manager) Reject(why Hiring.RejectReason)
+    # errors: wrongState, wrongTransition
+    # on screens: Hiring.ApplicationPage
+
+  ## An external system refuses the candidate
+  @when(applied, interviewed)
+  command(sync) RejectFromHris(why Hiring.RejectReason)
+    # errors: wrongState, wrongTransition
+
+  query(recruiter, manager) Board(pageReq PageRequest) page<Hiring.ApplicationRow>
+    # on screens: Hiring.Applications
+
+  query(recruiter, manager) Card(applicationId Hiring.Application.Id) Hiring.ApplicationCard
+    # on screens: Hiring.ApplicationPage
+
+  event applied(name string)
+
+  event interviewed
+
+  event offered
+
+  event rejected(why Hiring.RejectReason, at timestamp)
+
+  error notFound
+
+  error wrongState(machine string, current string)
+
+  error wrongTransition(machine string, from string, next string)
+
+  notification rejectionLetter(applicationId Hiring.Application.Id)
+
+value Hiring.ApplicationCard
+  candidate string
+  stage Hiring.Stage
+  reason Hiring.RejectReason?
+
+value Hiring.ApplicationRow
+  applicationId Hiring.Application.Id
+  candidate string
+  stage Hiring.Stage
+
+enum Hiring.RejectReason
+  skills
+  salary
+  noShow
+
+enum Hiring.Stage
+  applied
+  interviewed
+  offered
+  rejected
+
+screen Hiring.ApplicationPage(applicationId Hiring.Application.Id)  # slots: approval
+screen Hiring.Applications
+app Office

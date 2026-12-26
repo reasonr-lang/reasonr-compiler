@@ -210,6 +210,8 @@ func LoadDeps(fset *source.FileSet, fsys fs.FS, dir string, deps []Dep, cache *C
 				bag.Add(diag.E1009, source.Range{Start: d.Extend, End: d.Name.End()}, "extend")
 			case *ast.ExcludeDecl:
 				bag.Add(diag.E1009, source.Range{Start: d.Exclude, End: d.Test.End()}, "exclude")
+			case *ast.TrustDecl:
+				bag.Add(diag.E1009, source.Range{Start: d.Trust, End: d.End()}, "trust")
 			}
 		}
 		checkFakes(f, &bag)

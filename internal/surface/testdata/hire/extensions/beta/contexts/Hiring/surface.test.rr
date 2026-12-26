@@ -1,0 +1,10 @@
+let b1 = new Application.Id
+
+test "A score after the interview"
+  given
+    [b1].Apply(name: "Emma").as(recruiter)
+    [b1].Interview().as(recruiter)
+  when
+    [b1].Rate(points: 0).as(recruiter)
+  then
+    error(badScore())

@@ -47,7 +47,8 @@ Not in the surface: the aggregates' fields, private commands and queries, indexe
 
 - **Own fields** an extension declares on a base entity are stored with the record. The base's code does not see them; the extension reads and writes only them.
 - **Access no wider than the base** follows: the extension gets the base's data only through its public queries, and they check the caller.
-- **The surface is printed and versioned.** `reasonr surface [--format text|json]` prints it with the `##` texts, the callers, the errors and the channels an operation starts from (the list `callers` builds, plan 0065). `reasonr check --against` compares it with a released version: removing or changing an item is an incompatible change, as the API's E1104–E1108 are today.
+- **The surface is printed and versioned.** `reasonr surface [--format text|json]` prints it with the `##` texts, the errors a command raises and the screens an operation is on. `reasonr surface --against old.json` compares it with a released version: removing or changing an item is an incompatible change, as the API's E1104–E1108 are today.
+- **The check** is E1014: a customer's extension that names an item inside the base; the message says what to use instead (the public commands that reach a private one, `in Command`, a public query).
 
 ## 4. The language
 

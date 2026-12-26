@@ -1,0 +1,35 @@
+trust(customer)
+
+extend Application
+  score int?
+
+  index byScore(stage, desc(score))
+
+  @mcp(hidden)
+  @when(interviewed)
+  command(recruiter) Rate(points int)
+    if points < 1
+      badScore()
+      return
+    scored(points: points)
+
+  event scored(points int)
+    score = points
+
+  ## beta asks a score before a refusal after the interview
+  on rejected
+    if why == salary && after.score == none
+      badScore()
+
+  error badScore
+
+  @mcp(hidden)
+  query(recruiter) Scores(pageReq PageRequest) page<ApplicationRow>
+    return [Application]
+      .where(stage == interviewed)
+      .sort(desc(score))
+      .page(pageReq)
+      .select(ApplicationRow(applicationId: id, candidate: "", stage: stage))
+
+extend ApplicationPage.approval
+  Edit(Application.Rate)

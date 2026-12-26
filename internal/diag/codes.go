@@ -497,6 +497,12 @@ var (
 	E1012 = errorSpec("E1012",
 		"rule overridden twice",
 		"rule %q is overridden twice in this extension: keep one override")
+	E1014 = errorSpec("E1014",
+		"inside the base",
+		"%s is inside the base: %s")
+	E1015 = errorSpec("E1015",
+		"trust level",
+		"trust(%s): an extension is the owner's (trust(owner), the default) or a customer's (trust(customer)), once for the whole extension")
 	E1013 = errorSpec("E1013",
 		"excluding a required test",
 		"test %q is @required: tenant isolation and access hold for every extension, so no extension excludes it")

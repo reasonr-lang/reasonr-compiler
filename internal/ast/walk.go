@@ -417,6 +417,8 @@ func walkChildren(v Visitor, node Node) {
 	case *ExcludeDecl:
 		walkExpr(v, n.Test)
 		walkExpr(v, n.Reason)
+	case *TrustDecl:
+		walkIdent(v, n.Level)
 	case *LetDecl:
 		walkDoc(v, n.Doc)
 		Walk(v, n.Let)
