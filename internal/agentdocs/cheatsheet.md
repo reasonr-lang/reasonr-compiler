@@ -375,6 +375,49 @@ acl Organization
 - Translate an id 1:1 as `Ride.Id(id)` (only in ACLs and tests), a value with an own constructor, an enum by value names `CarClass(cls)`.
 - **Screens across contexts** (plan 0066): an ACL imports another context's `@exported` screen under a local name, its parameters translated — a local parameter as is, an id or an enum 1:1, a constant: `screen BasePage(baseId Base.Id) = Knowledge.BasePage(baseId: Knowledge.KnowledgeBase.Id(baseId))`. The local name works in `Link`, `onOpen:`, `onDone:`, `Tabs`, `EmbedScreen`. A context's section joins the same way: `section AgentPage(agentId Agent.Id) = Agents.AgentPage(agentId: Agents.Agent.Id(agentId))`. E0721: not exported, a parameter not given or not a translation, a screen embedding itself, an app that cannot show the screen (none of its nodes open to the app's members).
 
+### Extensions (RFC §21, plan 0068)
+
+`src/extensions/<name>/` changes the base for a customer: `extend Type` adds fields, commands, events, errors, queries, overrides a `rule` once (E1012), reacts with `on event`; `exclude(test: "…", reason: "…")` drops a base test (not a `@required` one, E1013). An extension in the base's module is the owner's and sees everything; `trust(customer)` in one of its files, or a build against a package, makes it a customer's: it names only the base's surface (`reasonr surface`) — public commands and queries, events, errors, notifications, rules, machine fields, the types they name, screens and their slots — E1014 for the rest.
+
+```rr
+# extensions/acme/contexts/Hiring/application.rr
+trust(customer)
+
+extend Application
+  score int?
+  justification string?
+
+  ## Only the candidates scored at least this
+  @sorts(score: [desc(score)])
+  in Board(minScore int?)
+    .where(score >= minScore?)
+    .select(score)
+
+  ## After an interview a refusal needs a justification
+  in Reject(text string?)
+    if stage == interviewed && text == none
+      justificationRequired()
+      return
+    justified(text: text)
+
+  event justified(text string?)
+    justification = text
+
+  error justificationRequired
+
+extend Applications.columns
+  score
+
+extend ApplicationPage
+  hide(Offer)
+  move(reason, before: candidate)
+  label(Reject, "Reject with a reason")
+```
+
+- `in Command(p T?)` runs its lines before the base's body (a `return` skips it); `in Query(p T?)` adds conditions that compare a field with a parameter or a constant, `@sorts` orders (the compiler builds each one's index) and `.select` columns. Added parameters are optional (E1017); E1016 when there is nothing to add to.
+- `extend Screen.slot` adds lines to a part the base names `Actions(slot: approval)` (a customer: only to slots); `extend Screen` holds `hide`, `move`, `label`, `readonly` of elements named by the model (E1018; E1019 a `readonly` of a required input nothing fills).
+- **Without the sources:** the owner `reasonr build --package -o base.pkg`; the customer's project says `base: base.pkg` in `reasonr.yaml` and checks, builds, tests as usual. Contracts: `*.contract.rr` tests name only the surface (E1020), `reasonr build --contract`, the owner's `reasonr contracts verify|usage`, `reasonrd test --contracts`. Upgrades: `reasonr upgrade check new.pkg`, `reasonrd test --compare --upgrade new.pkg`; a base field `@was(acme.score)` takes an extension's field.
+
 ## 7. Interface
 
 ```rr
