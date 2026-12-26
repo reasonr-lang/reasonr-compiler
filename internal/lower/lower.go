@@ -69,6 +69,7 @@ func program(p *module.Program, info *sema.Info, checks *check.Result, release b
 			}
 		}
 	}
+	l.queryExts()
 	l.rollups()
 	l.uiFuncs()
 	return l.out

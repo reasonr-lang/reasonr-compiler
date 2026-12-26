@@ -8,6 +8,7 @@ import (
 
 	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
 	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
 	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
 	"github.com/reasonr-lang/reasonr-compiler/internal/source"
 	"github.com/reasonr-lang/reasonr-compiler/internal/token"
@@ -19,7 +20,7 @@ import (
 var Queries = &Analyzer{
 	Name:  "queries",
 	Doc:   "search only by indexes, page or limit, the result is a value object, reading records of own type only",
-	Codes: []diag.Code{"E0501", "E0502", "E0503", "W1240", "E0505", "E0506", "E0509", "E0510", "E0905"},
+	Codes: []diag.Code{"E0501", "E0502", "E0503", "W1240", "E0505", "E0506", "E0509", "E0510", "E0905", "E1016"},
 	Run:   runQueries,
 }
 
@@ -97,7 +98,65 @@ func runQueries(pass *Pass) any {
 			personalKeys(pass, d, ix.Node)
 		}
 	}
+	for _, iq := range pass.Program.InQueries {
+		if sr := inSearch(pass, iq); sr != nil {
+			chosen[iq.Search] = sr
+		}
+	}
 	return chosen
+}
+
+// inSearch parses the conditions of an extension's addition to a list
+// (plan 0068) as a search's: each compares a field with a parameter of
+// the query or a constant, so they join the base's search unchanged.
+func inSearch(pass *Pass, iq *module.InQuery) *Search {
+	sr := &Search{}
+	if iq.Decl.Where == nil {
+		return sr
+	}
+	var conds []cond
+	if !decompose(pass, iq.Decl.Where, &conds) {
+		return nil
+	}
+	ok := true
+	for _, c := range conds {
+		if c.match {
+			pass.Report(diag.E1016, rangeOf(c.node), iq.Type.Name.Name, iq.Decl.Name.Name, "a text search is the base's own index: compare a field instead")
+			ok = false
+			continue
+		}
+		if c.value != nil && !plainValue(pass, c.value) {
+			pass.Report(diag.E1016, rangeOf(c.value), iq.Type.Name.Name, iq.Decl.Name.Name, "a condition compares a field with a parameter of the list or a constant")
+			ok = false
+			continue
+		}
+		sr.Conds = append(sr.Conds, Cond{Path: strings.Split(c.path, "."), Op: c.op, Value: c.value, Optional: c.optional})
+	}
+	if !ok {
+		return nil
+	}
+	return sr
+}
+
+// plainValue reports whether a condition's value is a parameter or a
+// constant: nothing computed before the search.
+func plainValue(pass *Pass, x ast.Expr) bool {
+	switch e := x.(type) {
+	case *ast.ParenExpr:
+		return plainValue(pass, e.X)
+	case *ast.BasicLit:
+		return true
+	case *ast.Ident:
+		o := pass.Info.Uses[e]
+		return o != nil && (o.Kind == sema.ObjParam || o.Kind == sema.ObjEnumValue)
+	case *ast.SelectorExpr:
+		o := pass.Info.Uses[e.Sel]
+		return o != nil && o.Kind == sema.ObjEnumValue
+	case *ast.UnaryExpr:
+		_, lit := e.X.(*ast.BasicLit)
+		return lit
+	}
+	return false
 }
 
 // checkResult: a query result is a value object, page<V> or list<V> (E0509).

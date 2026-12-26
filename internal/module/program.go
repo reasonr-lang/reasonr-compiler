@@ -37,6 +37,12 @@ type Program struct {
 	// Trust is the extension's trust level (plan 0068): TrustOwner sees
 	// the whole base, TrustCustomer only its surface.
 	Trust Trust
+	// InQueries are the extension's additions to the base's lists, and
+	// Wraps the base's public commands an addition wraps, by full name
+	// ("Hiring\x00Application.Reject"): the extension's command replaces
+	// the base's at linking, and the base's body is <name>$base (plan 0068).
+	InQueries []*InQuery
+	Wraps     []string
 	// Production: the production program, without tests and fakes.
 	Production bool
 	// Std holds the declarations of the standard UI catalog: primitives and
@@ -400,6 +406,10 @@ type merger struct {
 	excluded map[int]bool
 	// trust is the extension's trust declaration, or nil.
 	trust *ast.TrustDecl
+	// ins are the additions by the member they add to; rows the copies of
+	// the rows' value types the additions add columns to.
+	ins  map[string]*ast.InDecl
+	rows map[string]*ast.ValueDecl
 }
 
 // Trust is an extension's trust level (plan 0068).
@@ -474,6 +484,9 @@ func (mg *merger) decl(d ast.Decl) {
 			mg.p.Trust = level
 		}
 	case *ast.ExcludeDecl:
+		if mg.p.Production {
+			return // a production program has no tests to exclude
+		}
 		i, ok := mg.tests[d.Test.Value]
 		if !ok {
 			mg.bag.Add(diag.E1007, rangeOf(d.Test), d.Test.Value)
@@ -557,6 +570,9 @@ func (mg *merger) member(t *extType, m ast.Member) {
 	name := memberName(m)
 	b := t.base[name]
 	switch m := m.(type) {
+	case *ast.InDecl:
+		mg.in(t, m)
+		return
 	case *ast.OnDecl:
 		// The event is checked in finish: it may be declared further down in the extension.
 		t.ons = append(t.ons, m)

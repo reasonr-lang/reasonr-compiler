@@ -31,6 +31,15 @@ func Encode(p *Program) []byte {
 		e.str(r.Event)
 		e.strs(r.Funcs)
 	}
+	// The additions to the base's lists come last, only when there are
+	// some: the bytes, and the hash, of the programs without them stay.
+	if len(p.Extends) > 0 {
+		e.byte(extendsTag)
+		e.uint(uint64(len(p.Extends)))
+		for _, x := range p.Extends {
+			e.queryExt(x)
+		}
+	}
 	return e.buf
 }
 
@@ -198,6 +207,13 @@ func Decode(data []byte) (p *Program, err error) {
 	n = d.count()
 	for i := 0; i < n; i++ {
 		p.Reactions = append(p.Reactions, &Reaction{Event: d.str(), Funcs: d.strs()})
+	}
+	if d.off < len(d.buf) && d.buf[d.off] == extendsTag {
+		d.off++
+		n = d.count()
+		for i := 0; i < n; i++ {
+			p.Extends = append(p.Extends, d.queryExt())
+		}
 	}
 	if d.off != len(d.buf) {
 		return nil, errors.New("ir: extra bytes at the end")
@@ -406,6 +422,9 @@ func (d *decoder) instr() Instr {
 	in.File, in.Line = int(file), int(line)
 	return in
 }
+
+// extendsTag starts the additions to the base's lists after the reactions.
+const extendsTag = 0xEE
 
 // optionalCond marks an optional condition in the encoded operator.
 const optionalCond = 0x80

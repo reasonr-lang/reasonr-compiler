@@ -500,6 +500,12 @@ var (
 	E1014 = errorSpec("E1014",
 		"inside the base",
 		"%s is inside the base: %s")
+	E1016 = errorSpec("E1016",
+		"nothing to add to",
+		"%s.%s: %s")
+	E1017 = errorSpec("E1017",
+		"a required parameter of an addition",
+		"parameter %s of in %s is required: a caller that does not know the extension leaves it out, so make it optional (T?) or give it a default")
 	E1015 = errorSpec("E1015",
 		"trust level",
 		"trust(%s): an extension is the owner's (trust(owner), the default) or a customer's (trust(customer)), once for the whole extension")

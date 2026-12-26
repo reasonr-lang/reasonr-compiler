@@ -1,0 +1,18 @@
+extend Order
+  in Nothing(x int?)  # want "E1016"
+    placed()
+
+  in place(x int?)  # want "E1016"
+    placed()
+
+  in Place(note string, x int?)  # want "E1017"
+    placed()
+
+  in Place(y int?)  # want "E1016"
+    placed()
+
+  in List(minTotal int?)  # want "E1016"
+    placed()
+
+  in Place2(z int?)  # want "E1016"
+    .where(status == z?)

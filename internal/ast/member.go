@@ -138,6 +138,10 @@ type QueryDecl struct {
 	// Sorts is @sorts(name: [keys], …) (plan 0026): the orders a parameter
 	// of the generated enumeration <Type><Query>Sort chooses; nil when none.
 	Sorts *Annotation
+	// Shape is @shape(status, …) of a package's list without its body: the
+	// fields its search always compares with ==, which the index of an
+	// extension's order begins with (plan 0068); nil otherwise.
+	Shape *Annotation
 }
 
 // RuleDecl is a rule (an extension point).
@@ -149,6 +153,40 @@ type RuleDecl struct {
 	Result TypeExpr
 	Body   *Block
 }
+
+// InDecl is an addition of an extension to a base's public command or
+// query (plan 0068), a member of extend:
+//
+//	in Reject(text string?)      a command: its body runs before the base's
+//	  if text == none
+//	    justificationRequired()
+//
+//	@sorts(best: [desc(score)])  a list: conditions, orders and columns
+//	in Board(minScore int?)
+//	  .where(score >= minScore?)
+//	  .select(score)
+type InDecl struct {
+	Doc    *CommentGroup
+	AnnPos source.Pos  // the first annotation above it, or NoPos
+	Sorts  *Annotation // @sorts: the list's new orders, or nil
+	In     source.Pos
+	Name   *Ident
+	Params *ParamList
+	// Body is a command's: statements before the base's body. nil for a
+	// list.
+	Body *Block
+	// Where is a list's conditions, its .where lines joined with &&; nil
+	// when none.
+	WherePos source.Pos
+	Where    Expr
+	// Select are the own fields a list's rows get: .select(score).
+	SelectPos source.Pos
+	Select    []*Ident
+	EndPos    source.Pos
+}
+
+// IsQuery reports whether the addition is to a list: a chain, not statements.
+func (m *InDecl) IsQuery() bool { return m.Body == nil }
 
 // OnDecl is a reaction to an event: on placed (extensions) or
 // on Ordering.Order.placed (an event of an entity model in another bounded context).
@@ -228,6 +266,9 @@ func (m *ErrorDecl) Pos() source.Pos        { return m.Error }
 func (m *QueryDecl) Pos() source.Pos        { return annStart(m.AnnPos, m.Query) }
 func (m *RuleDecl) Pos() source.Pos         { return m.Rule }
 func (m *OnDecl) Pos() source.Pos           { return m.On }
+func (m *InDecl) Pos() source.Pos           { return m.In }
+func (m *InDecl) End() source.Pos           { return m.EndPos }
+func (*InDecl) memberNode()                 {}
 func (m *CheckDecl) Pos() source.Pos        { return m.Check }
 func (m *ActorAsDecl) Pos() source.Pos      { return m.Actor }
 func (m *MethodDecl) Pos() source.Pos       { return m.Name.Pos() }

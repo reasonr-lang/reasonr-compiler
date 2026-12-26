@@ -318,6 +318,8 @@ func (p *parser) parseEntityMember() ast.Member {
 		return m
 	case token.QUERY:
 		return p.parseQuery(doc, anns)
+	case token.IN:
+		return p.parseIn(doc, anns)
 	case token.RULE:
 		m := &ast.RuleDecl{Doc: doc, Rule: p.tok.Pos}
 		p.next()
@@ -635,7 +637,7 @@ func (p *parser) parseEvent(doc *ast.CommentGroup) *ast.EventDecl {
 }
 
 func (p *parser) parseQuery(doc *ast.CommentGroup, anns *annotations) *ast.QueryDecl {
-	m := &ast.QueryDecl{AnnPos: anns.pos(), Doc: doc, Query: p.tok.Pos, Sorts: anns.take("sorts"), MCP: p.mcpOf(anns), SLO: p.sloOf(anns), Rarely: anns.take("rarely")}
+	m := &ast.QueryDecl{AnnPos: anns.pos(), Doc: doc, Query: p.tok.Pos, Sorts: anns.take("sorts"), MCP: p.mcpOf(anns), SLO: p.sloOf(anns), Rarely: anns.take("rarely"), Shape: anns.take("shape")}
 	p.next()
 	m.Access = p.parseAccess()
 	m.Name = p.parseIdent()
@@ -654,6 +656,61 @@ func (p *parser) parseQuery(doc *ast.CommentGroup, anns *annotations) *ast.Query
 
 // ---------------------------------------------------------------------------
 // Extensions
+
+// parseIn parses an addition to a base's command or query (plan 0068): in
+// Name(params) with statements, or with a chain of .where and .select
+// lines for a list.
+func (p *parser) parseIn(doc *ast.CommentGroup, anns *annotations) *ast.InDecl {
+	m := &ast.InDecl{Doc: doc, AnnPos: anns.pos(), Sorts: anns.take("sorts"), In: p.tok.Pos}
+	p.next()
+	m.Name = p.parseIdent()
+	m.Params = p.parseParams()
+	p.expectNewline()
+	if !(p.at(token.INDENT) && p.peek(1).Kind == token.DOT) {
+		m.Body = p.parseBlock(headerRange(m.In, m.Name), whatIn)
+		m.EndPos = p.prevEnd
+		return m
+	}
+	p.next() // INDENT
+	p.blockLoop(func() {
+		for p.at(token.DOT) {
+			dot := p.tok.Pos
+			p.next()
+			switch {
+			case p.atWord("where"):
+				p.next()
+				p.expect(token.LPAREN)
+				x := p.parseExpr()
+				if m.Where == nil {
+					m.WherePos, m.Where = dot, x
+				} else {
+					m.Where = &ast.BinaryExpr{X: m.Where, OpPos: dot, Op: token.AND, Y: x}
+				}
+				p.expectClose(token.RPAREN)
+			case p.atWord("select"):
+				p.next()
+				p.expect(token.LPAREN)
+				m.SelectPos = dot
+				for p.at(token.IDENT) {
+					m.Select = append(m.Select, p.parseIdent())
+					if !p.at(token.COMMA) {
+						break
+					}
+					p.next()
+				}
+				p.expectClose(token.RPAREN)
+			default:
+				p.errorExpected(wantInClause)
+				p.skipToNewline()
+				return
+			}
+		}
+		p.expectNewline()
+	})
+	m.EndPos = p.prevEnd
+	p.expectDedent()
+	return m
+}
 
 func (p *parser) parseExtend(doc *ast.CommentGroup) *ast.ExtendDecl {
 	d := &ast.ExtendDecl{Doc: doc, Extend: p.tok.Pos}
