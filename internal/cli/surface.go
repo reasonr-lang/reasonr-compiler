@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
+	"github.com/reasonr-lang/reasonr-compiler/internal/pkgfile"
 	"github.com/reasonr-lang/reasonr-compiler/internal/surface"
 )
 
 // surfaceCmd is reasonr surface [--format text|json] [--against old.json]
-// [path]: the base model's surface, what a customer's extension may name
+// [path | base.pkg]: the base model's surface, what a customer's extension may name
 // (plan 0068); with --against, the changes that break the extensions built
 // against a previous surface.
 func surfaceCmd(args []string, stdout, stderr io.Writer) int {
@@ -25,11 +27,31 @@ func surfaceCmd(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return 2
 	}
-	m, code := loadModelQuiet(path, "", false, stderr)
-	if m == nil {
-		return code
+	var s *surface.Surface
+	if info, err := os.Stat(path); err == nil && !info.IsDir() && !strings.HasSuffix(path, ".rr") {
+		// A package (reasonr build --package): the surface it holds.
+		f, err := pkgfile.Read(path)
+		if err == nil {
+			s, err = surface.Parse(f.Surface)
+		}
+		if err != nil {
+			fmt.Fprintf(stderr, "reasonr: %v\n", err)
+			return 2
+		}
+	} else {
+		m, code := loadModelQuiet(path, "", false, stderr)
+		if m == nil {
+			return code
+		}
+		s = surface.Of(m.Program, m.Info)
+		if f := m.Module.PackageFile; f != nil {
+			// A customer's project: its package's surface, made with the
+			// base's bodies (a command's errors).
+			if ps, err := surface.Parse(f.Surface); err == nil {
+				s = ps
+			}
+		}
 	}
-	s := surface.Of(m.Program, m.Info)
 	if *against != "" {
 		data, err := os.ReadFile(*against)
 		if err != nil {

@@ -4,9 +4,18 @@
 package pipeline
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
+
+	"github.com/reasonr-lang/reasonr-compiler/internal/pkgfile"
+	"github.com/reasonr-lang/reasonr-compiler/internal/project"
+
+	"github.com/reasonr-lang/reasonr-compiler/internal/ir"
+	"github.com/reasonr-lang/reasonr-compiler/internal/model"
 
 	"github.com/reasonr-lang/reasonr-compiler/internal/check"
 	"github.com/reasonr-lang/reasonr-compiler/internal/compat"
@@ -24,6 +33,56 @@ type Module struct {
 	FileSet *source.FileSet
 	// Diagnostics are the errors of loading and parsing files.
 	Diagnostics []*diag.Diagnostic
+	// Package is a package's base program when the module's base is a
+	// package's declarations (plan 0068): its programs link with it;
+	// PackageFile is the package.
+	Package     *PackageBase
+	PackageFile *pkgfile.File
+}
+
+// PackageBase is a package's base program: the production one and the
+// test one.
+type PackageBase struct {
+	Prod, Test BaseProgram
+}
+
+// BaseProgram is a base's program and its schema.
+type BaseProgram struct {
+	IR     *ir.Program
+	Schema *model.Schema
+}
+
+// OpenPackage loads the extensions of directory dir against the base of
+// the package at pkg (plan 0068): its declarations, without bodies, and
+// its programs, which the extensions' programs link with.
+func OpenPackage(fset *source.FileSet, dir, pkg string) (*Module, error) {
+	f, err := pkgfile.Read(pkg)
+	if err != nil {
+		return nil, err
+	}
+	base := &PackageBase{}
+	for _, x := range []struct {
+		in  pkgfile.Program
+		out *BaseProgram
+	}{{f.Prod, &base.Prod}, {f.Test, &base.Test}} {
+		if x.out.IR, err = ir.Decode(x.in.IR); err != nil {
+			return nil, fmt.Errorf("%s: %w", pkg, err)
+		}
+		if x.out.Schema, err = model.ParseSchema(x.in.Schema); err != nil {
+			return nil, fmt.Errorf("%s: %w", pkg, err)
+		}
+	}
+	m, diags, err := module.LoadWithBase(fset, os.DirFS(dir), dir, filepath.Base(pkg), f.Test.Decls, f.Tests)
+	if err != nil {
+		return nil, err
+	}
+	return &Module{Module: m, FileSet: fset, Diagnostics: diags, Package: base, PackageFile: f}, nil
+}
+
+// PackageModel builds and checks the base program a package holds (plan
+// 0068): the test one with test.
+func (m *Module) PackageModel(test bool) (*Model, error) {
+	return m.model(m.PackageProgram(test))
 }
 
 // Model is a checked model: the base one or one with an extension.
@@ -57,6 +116,11 @@ func OpenFS(fset *source.FileSet, fsys fs.FS, dir string) (*Module, error) {
 // (module.LoadCached), with the dependency modules of the project of
 // directory dir. All loads with one cache share one fset.
 func OpenCached(fset *source.FileSet, fsys fs.FS, dir string, cache *module.Cache) (*Module, error) {
+	if pkg, err := project.BaseOf(dir); err != nil {
+		return nil, err
+	} else if pkg != "" {
+		return OpenPackage(fset, dir, pkg) // a customer's project: the base is a package
+	}
 	ds, err := module.DepsOf(dir)
 	if err != nil {
 		return nil, err
@@ -143,12 +207,32 @@ func (m *Module) model(p *module.Program, diags []*diag.Diagnostic, err error) (
 	}
 	res := check.Analyze(p, info, check.All)
 	all = append(all, res.Diagnostics...)
+	if p.FromPackage() {
+		all = ownWarnings(p, all)
+	}
 	if src := p.API(); src != nil && !diag.HasErrors(all) {
 		// External API contract: the model against released versions (RFC §31.3.1).
 		all = append(all, compat.API(src, schemagen.Generate(p, info), info, time.Now().Format(time.DateOnly))...)
 	}
 	diag.Sort(all)
 	return &Model{Module: m, Program: p, Info: info, Checks: res, Diagnostics: all}, nil
+}
+
+// ownWarnings drops the warnings of an extension built against a package
+// that are not in the extension's files (plan 0068): the base's are its
+// owner's, and its declarations have no bodies to read.
+func ownWarnings(p *module.Program, list []*diag.Diagnostic) []*diag.Diagnostic {
+	out := list[:0:0]
+	for _, d := range list {
+		if d.Severity() == diag.Warning {
+			f := p.FileAt(d.Range.Start)
+			if f == nil || !strings.HasPrefix(f.Rel, module.ExtensionsDir+"/") {
+				continue
+			}
+		}
+		out = append(out, d)
+	}
+	return out
 }
 
 // Load loads a module and builds a model with an extension.

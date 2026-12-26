@@ -56,6 +56,11 @@ type Module struct {
 
 	fset  *source.FileSet
 	cache *Cache
+	// packaging: the programs are built for a package (PackageProgram).
+	packaging bool
+	// BaseTests are a package's base tests by name, true for @required
+	// (plan 0068): an extension excludes them by name.
+	BaseTests map[string]bool
 }
 
 // File is a parsed module file.
@@ -80,8 +85,11 @@ type File struct {
 	Outside    bool
 	// Dep is the dependency module the file comes from: the module path; "" for the project.
 	Dep string
-	Src *source.File
-	AST *ast.File
+	// Decl: a package's declarations of the base, without bodies (plan
+	// 0068): the base's program has them.
+	Decl bool
+	Src  *source.File
+	AST  *ast.File
 }
 
 // Extension is an extension: the files from extensions/<name>/.
@@ -219,10 +227,41 @@ func LoadDeps(fset *source.FileSet, fsys fs.FS, dir string, deps []Dep, cache *C
 	}
 
 	checkFakeSystems(m.Base, &bag)
+	if err := m.loadExtensions(fsys, dir, parts, &bag); err != nil {
+		return nil, nil, err
+	}
+	cache.prune(m)
+	return m, bag.List(), nil
+}
 
+// LoadWithBase loads the extensions of directory dir against a package's
+// base (plan 0068): the base's files are its declarations, without bodies.
+func LoadWithBase(fset *source.FileSet, fsys fs.FS, dir, pkgName string, base []DeclFile, tests map[string]bool) (*Module, []*diag.Diagnostic, error) {
+	m := &Module{Dir: dir, fset: fset, BaseTests: tests}
+	var bag diag.Bag
+	m.Std = m.cache.loadStd(fset, &bag)
+	parts := false
+	for _, d := range base {
+		src := fset.AddFile(pkgName+":"+d.Rel, []byte(d.Text))
+		file, diags := parser.ParseDecls(src)
+		bag.Append(diags...)
+		f := &File{Name: src.Name(), Rel: d.Rel, Context: d.Context, App: d.App, Dep: d.Dep, Primitives: d.Primitives,
+			Traits: d.Traits, Texts: d.Texts, Sections: d.Sections, Fake: d.Fake, Decl: true, Src: src, AST: file}
+		parts = parts || d.Context != "" || d.App != "" || d.Primitives || d.Traits
+		m.Base = append(m.Base, f)
+	}
+	if err := m.loadExtensions(fsys, dir, parts, &bag); err != nil {
+		return nil, nil, err
+	}
+	return m, bag.List(), nil
+}
+
+// loadExtensions loads the extensions of a module: extensions/<name>/.
+func (m *Module) loadExtensions(fsys fs.FS, dir string, parts bool, bag *diag.Bag) error {
+	cache := m.cache
 	exts, err := fs.ReadDir(fsys, ExtensionsDir)
 	if err != nil && !os.IsNotExist(err) {
-		return nil, nil, err
+		return err
 	}
 	for _, e := range exts {
 		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
@@ -231,30 +270,29 @@ func LoadDeps(fset *source.FileSet, fsys fs.FS, dir string, deps []Dep, cache *C
 		t := &Extension{Name: e.Name()}
 		if parts {
 			// An extension of a laid-out project repeats its parts (M4).
-			if t.Files, err = m.loadParts(fsys, dir, path.Join(ExtensionsDir, t.Name), &bag); err != nil {
-				return nil, nil, err
+			if t.Files, err = m.loadParts(fsys, dir, path.Join(ExtensionsDir, t.Name), bag); err != nil {
+				return err
 			}
 		} else {
 			names, err := rrFiles(fsys, path.Join(ExtensionsDir, t.Name))
 			if err != nil {
-				return nil, nil, err
+				return err
 			}
 			for _, name := range names {
-				f, err := cache.load(fset, fsys, dir, name, &bag)
+				f, err := cache.load(m.fset, fsys, dir, name, bag)
 				if err != nil {
-					return nil, nil, err
+					return err
 				}
 				t.Files = append(t.Files, f)
 			}
 		}
 		for _, f := range t.Files {
-			checkFakes(f, &bag)
-			checkACLFile(f, &bag)
+			checkFakes(f, bag)
+			checkACLFile(f, bag)
 		}
 		m.Extensions = append(m.Extensions, t)
 	}
-	cache.prune(m)
-	return m, bag.List(), nil
+	return nil
 }
 
 // loadFlat loads the base files of a flat module: *.rr at the root.

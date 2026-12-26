@@ -94,6 +94,9 @@ func (m *Model) index() {
 	excluded := map[*ast.TestDecl]*Exclusion{}
 	for _, x := range p.Excluded {
 		t := p.ExcludedTests[x]
+		if t == nil {
+			continue // a package's base test (withPackage)
+		}
 		pos := fset.Position(x.Pos())
 		excluded[t] = &Exclusion{Reason: x.Reason.Value, Extension: p.Extension, File: pos.Filename, Line: pos.Line}
 		if !p.Compare {

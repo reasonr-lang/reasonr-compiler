@@ -131,7 +131,11 @@ func (m *Module) Build(opts Options) (*Model, error) {
 	if pm.HasErrors() {
 		return nil, render(m.mod.FileSet, pm.Diagnostics)
 	}
-	return newModel(pm)
+	mm, err := newModel(pm)
+	if err == nil && m.mod.PackageFile != nil && opts.Test {
+		err = mm.withPackage(m.mod.PackageFile)
+	}
+	return mm, err
 }
 
 func (m *Module) has(ext string) bool {

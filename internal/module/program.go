@@ -255,6 +255,29 @@ func (m *Module) ProgramCompare(name string, real []string) (*Program, []*diag.D
 	return m.programOf(name, false, real, true)
 }
 
+// PackageProgram builds the base program a package holds (plan 0068): the
+// test one with test, with a private <name>$base copy of each public
+// command's body, which an extension's addition to the command calls.
+func (m *Module) PackageProgram(test bool) (*Program, []*diag.Diagnostic, error) {
+	m.packaging = true
+	defer func() { m.packaging = false }()
+	if test {
+		return m.programOf("", false, nil, true)
+	}
+	return m.programOf("", true, nil, false)
+}
+
+// FromPackage reports whether the program's base is a package's
+// declarations: its bodies are in the package's program (plan 0068).
+func (p *Program) FromPackage() bool {
+	for _, f := range p.Files {
+		if f.Decl {
+			return true
+		}
+	}
+	return false
+}
+
 // Production builds the production program with extension name: the model
 // without tests and fakes, which the engine runs outside test mode.
 func (m *Module) Production(name string) (*Program, []*diag.Diagnostic, error) {
@@ -301,6 +324,9 @@ func (m *Module) programOf(name string, production bool, real []string, compare 
 	var bag diag.Bag
 	p.mergeFakes(fakes, real)
 	p.mergeParts()
+	if m.packaging {
+		p.addBaseCopies()
+	}
 	if ext == nil {
 		p.expandPatterns(&bag)
 		p.expandTraits(&bag)
@@ -314,6 +340,9 @@ func (m *Module) programOf(name string, production bool, real []string, compare 
 		return p, bag.List(), nil
 	}
 	p.Trust = TrustOwner
+	if p.FromPackage() {
+		p.Trust = TrustCustomer // a package's base has only its surface to name
+	}
 	mg := newMerger(p)
 	for _, f := range ext.Files {
 		if production && f.Test {
@@ -338,6 +367,38 @@ func (m *Module) programOf(name string, production bool, real []string, compare 
 	p.expandScopes(&bag)
 	p.expandMachines(&bag)
 	return p, bag.List(), nil
+}
+
+// addBaseCopies adds a private copy of each public command's body to its
+// aggregate or actor (BaseCopy): a package's program has every one an
+// extension's addition may call.
+func (p *Program) addBaseCopies() {
+	for i, d := range p.Decls {
+		e, ok := d.(*ast.EntityDecl)
+		if !ok || e.Owner != nil || !e.IsAggregate && !e.IsActor {
+			continue
+		}
+		var copies []ast.Member
+		for _, m := range e.Members {
+			if c, ok := m.(*ast.CommandDecl); ok && c.Body != nil && isPublic(c.Name.Name) {
+				if len(c.Body.List) > 0 {
+					if _, prep := c.Body.List[0].(*ast.PrepareStmt); prep {
+						continue // an addition does not add to it (E1016)
+					}
+				}
+				copies = append(copies, BaseCopy(c))
+			}
+		}
+		if len(copies) > 0 {
+			cp := *e
+			cp.Members = append(append([]ast.Member(nil), e.Members...), copies...)
+			p.Decls[i] = &cp
+			if ps := p.parts[e]; ps != nil {
+				delete(p.parts, e)
+				p.parts[&cp] = ps
+			}
+		}
+	}
 }
 
 // mergeFakes adds the members of fakes to copies of their external systems.
@@ -488,6 +549,15 @@ func (mg *merger) decl(d ast.Decl) {
 			return // a production program has no tests to exclude
 		}
 		i, ok := mg.tests[d.Test.Value]
+		if required, inPackage := mg.p.mod.BaseTests[d.Test.Value]; !ok && inPackage {
+			// A package's base test: its program has it (plan 0068).
+			if required {
+				mg.bag.Add(diag.E1013, rangeOf(d.Test), d.Test.Value)
+				return
+			}
+			mg.p.Excluded = append(mg.p.Excluded, d)
+			return
+		}
 		if !ok {
 			mg.bag.Add(diag.E1007, rangeOf(d.Test), d.Test.Value)
 			return

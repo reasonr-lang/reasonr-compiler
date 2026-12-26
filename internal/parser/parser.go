@@ -26,7 +26,13 @@ func ParseFile(fset *source.FileSet, name string, src []byte) (*ast.File, []*dia
 
 // Parse parses a file already added to the set. It returns the tree (never
 // nil) and the lexer and parser diagnostics.
-func Parse(f *source.File) (*ast.File, []*diag.Diagnostic) {
+func Parse(f *source.File) (*ast.File, []*diag.Diagnostic) { return parse(f, false) }
+
+// ParseDecls parses a file of a package's declarations (compiler plan
+// 0068): a command, a query, a rule, an event or a method may have no body.
+func ParseDecls(f *source.File) (*ast.File, []*diag.Diagnostic) { return parse(f, true) }
+
+func parse(f *source.File, decls bool) (*ast.File, []*diag.Diagnostic) {
 	toks, comments, lexDiags := lexer.Scan(f)
 	errs := &errorState{file: f, lines: map[int]bool{}}
 	for _, d := range lexDiags {
@@ -34,7 +40,7 @@ func Parse(f *source.File) (*ast.File, []*diag.Diagnostic) {
 	}
 	errs.bag.Append(lexDiags...)
 
-	p := &parser{file: f, toks: toks, errs: errs}
+	p := &parser{file: f, toks: toks, errs: errs, decls: decls}
 	p.collectDocs(comments)
 	p.tok = toks[0]
 	p.prevEnd = f.Pos(0)
@@ -75,6 +81,9 @@ type parser struct {
 	// uiTypes: primitive types are being parsed; the constraints id, enum,
 	// value and screen are types too.
 	uiTypes bool
+
+	// decls: a package's declarations, whose members have no bodies.
+	decls bool
 
 	leadDocs map[int]*ast.CommentGroup // declaration line → "##" above it
 	lineDocs map[int]*ast.CommentGroup // line → "##" at the end of that line
@@ -543,6 +552,9 @@ func (p *parser) parseType() ast.TypeExpr {
 // parseBlock reads an indented body after a heading. what names the
 // heading (for an error message).
 func (p *parser) parseBlock(header source.Range, what string) *ast.Block {
+	if !p.at(token.INDENT) && p.decls {
+		return nil // a package's declaration: the body is in its program
+	}
 	if !p.at(token.INDENT) {
 		p.missingBody(header, what)
 		return &ast.Block{Start: p.prevEnd, EndPos: p.prevEnd}

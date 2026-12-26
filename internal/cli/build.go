@@ -39,6 +39,7 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 	dumpImpact := fl.Bool("dump-impact", false, "print the test impact analysis graph as JSON: nodes with hashes, the nodes of each test")
 	out := fl.String("o", "", "write the model file the engine runs (reasonrd --model file)")
 	test := fl.Bool("test", false, "-o, --go: the test program, with tests, scenarios and fakes")
+	pkg := fl.Bool("package", false, "-o: write the base model's package, which customers' extensions build and test against without the sources (plan 0068): the surface, the declarations without bodies, the programs, the scenarios")
 	goDir := fl.String("go", "", "write the programs compiled to Go into this directory (reasonr-build --compiled links them): the base model's and each extension's, or --extension's; with -o the model file carries no code for the interpreter")
 	if err := fl.Parse(args); err != nil {
 		return 2
@@ -52,6 +53,13 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 	path, code := moduleDir(path, stderr)
 	if path == "" {
 		return code
+	}
+	if *pkg {
+		if *out == "" {
+			fmt.Fprintln(stderr, "reasonr: --package writes a file: give -o")
+			return 2
+		}
+		return writePackage(path, *out, stdout, stderr)
 	}
 	if *dumpImpact {
 		// The graph is built from the test model: tests are its functions.
@@ -87,8 +95,12 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	p, info := m.Program, m.Info
 
-	prog := lower.Program(p, info, m.Checks)
-	if err := ir.Verify(prog); err != nil {
+	// A customer's extension links with its package's base (plan 0068).
+	prog, schema, err := pipeline.Linked(m, lower.Program(p, info, m.Checks), schemagen.Generate(p, info))
+	if err == nil {
+		err = ir.Verify(prog)
+	}
+	if err != nil {
 		fmt.Fprintf(stderr, "reasonr: compiler failure: %v\n", err)
 		return 2
 	}
@@ -98,7 +110,6 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 			return 2
 		}
 	}
-	schema := schemagen.Generate(p, info)
 	bc, err := codegen.Generate(prog, schema)
 	if err == nil {
 		err = bytecode.Verify(bc)
@@ -185,6 +196,12 @@ var EncodeModel = func(dir, ext string, test, strip bool, w io.Writer) (Built, e
 	return Built{}, errors.New("no model builder")
 }
 
+// EncodePackage writes the package of a module's base model to w
+// (reasonr build --package, plan 0068); the public package sets it.
+var EncodePackage = func(dir string, w io.Writer) (Built, error) {
+	return Built{}, errors.New("no package builder")
+}
+
 // GenerateGo writes the Go code of a module's programs into a directory
 // (reasonr build --go): the base model's and each extension's, or ext's;
 // it returns the files' count.
@@ -228,6 +245,34 @@ func writeModel(path, ext string, test, strip bool, out string, stdout, stderr i
 		return 2
 	}
 	fmt.Fprintf(stdout, "%s: %d functions, IR sha256 %s\n", path, b.Funcs, hex.EncodeToString(b.IRHash[:]))
+	return 0
+}
+
+// writePackage is reasonr build --package -o file.
+func writePackage(path, out string, stdout, stderr io.Writer) int {
+	f, err := os.Create(out)
+	if err != nil {
+		fmt.Fprintf(stderr, "reasonr: %v\n", err)
+		return 2
+	}
+	w := bufio.NewWriterSize(f, 1<<20)
+	b, err := EncodePackage(path, w)
+	if err == nil {
+		err = w.Flush()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	_, _ = stderr.Write(b.Diagnostics)
+	if err != nil || b.HasErrors {
+		os.Remove(out)
+		if err == nil {
+			return 1
+		}
+		fmt.Fprintf(stderr, "reasonr: %v\n", err)
+		return 2
+	}
+	fmt.Fprintf(stdout, "%s: package %s, %d functions in the test program, IR sha256 %s\n", path, out, b.Funcs, hex.EncodeToString(b.IRHash[:]))
 	return 0
 }
 

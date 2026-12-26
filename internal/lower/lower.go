@@ -57,6 +57,9 @@ func program(p *module.Program, info *sema.Info, checks *check.Result, release b
 	for _, d := range p.Decls {
 		switch d := d.(type) {
 		case *ast.MigrationDecl:
+			if d.Body == nil {
+				continue
+			}
 			f := l.newFn(ir.FuncMigration, "migration."+d.Name.Name, nil, nil)
 			f.prologue(d.Body)
 			f.block(d.Body)
@@ -206,6 +209,9 @@ func (l *lowerer) decl(d *types.Decl) {
 	for _, m := range members(d) {
 		switch m := m.(type) {
 		case *ast.CommandDecl:
+			if m.Body == nil {
+				continue // a package's declaration: the base's program has it
+			}
 			l.method(d, m.Name, ir.FuncCommand, m.Access, m.Body)
 		case *ast.EventDecl:
 			if m.Body != nil {
@@ -216,9 +222,13 @@ func (l *lowerer) decl(d *types.Decl) {
 				l.method(d, m.Name, ir.FuncQuery, m.Access, m.Body)
 			}
 		case *ast.RuleDecl:
-			l.method(d, m.Name, ir.FuncRule, nil, m.Body)
+			if m.Body != nil {
+				l.method(d, m.Name, ir.FuncRule, nil, m.Body)
+			}
 		case *ast.MethodDecl:
-			l.method(d, m.Name, ir.FuncMethod, nil, m.Body)
+			if m.Body != nil {
+				l.method(d, m.Name, ir.FuncMethod, nil, m.Body)
+			}
 		case *ast.OnDecl:
 			ev := d.Method(m.Event.Name)
 			f := l.newFn(ir.FuncReaction, l.onNames[m], d, ev.Params)
