@@ -36,6 +36,9 @@ const usage = `Usage:
   reasonr sensitive [--extension name] [--format text|json] [path]
   reasonr extract Context [path]
   reasonr map [--surface C,…] [--files C] [--find text] [--format text|json] [path]
+  reasonr upgrade check [--extension name] new.pkg [path]
+                                 what a new base package changes for a customer's extension (plan
+                                 0068): the surface it uses, its build, the data, a downgrade
   reasonr contracts verify|usage|show [--contracts dir] [path]
                                  the owner's checks of its consumers' contracts (plan 0068): what
                                  they use of the surface and whether their tests build; usage lists
@@ -226,6 +229,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return surfaceCmd(args[1:], stdout, stderr)
 	case "contracts":
 		return contractsCmd(args[1:], stdout, stderr)
+	case "upgrade":
+		return upgradeCmd(args[1:], stdout, stderr)
 	case "map":
 		return mapCmd(args[1:], stdout, stderr)
 	case "stats":

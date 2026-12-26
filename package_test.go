@@ -242,3 +242,58 @@ func TestContracts(t *testing.T) {
 		t.Errorf("usage: %d %s", code, out.String())
 	}
 }
+
+// TestUpgradeCheck: reasonr upgrade check says what a new base package
+// changes for a customer's extension: a surface item it uses gone, its
+// build, a field the base took from it (compiler plan 0068).
+func TestUpgradeCheck(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join("testdata", "hire")
+	pkg := func(base, name string) string {
+		var b bytes.Buffer
+		built, err := encodePackage(base, &b)
+		if err != nil || built.HasErrors {
+			t.Fatalf("package: %v %s", err, built.Diagnostics)
+		}
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, b.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	pkg(src, "hire.pkg")
+	proj := filepath.Join(dir, "acme")
+	if err := os.CopyFS(filepath.Join(proj, "src", "extensions"), os.DirFS(filepath.Join(src, "extensions"))); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(proj, "reasonr.yaml"), []byte("src: src\nbase: ../hire.pkg\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	v2 := filepath.Join(dir, "v2")
+	for _, part := range []string{"contexts", "apps"} {
+		if err := os.CopyFS(filepath.Join(v2, part), os.DirFS(filepath.Join(src, part))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	app := filepath.Join(v2, "contexts", "Hiring", "application.rr")
+	text, _ := os.ReadFile(app)
+	changed := strings.Replace(string(text), "  rejectedAt timestamp?\n", "  rejectedAt timestamp?\n  @was(acme.justification)\n  justification string?\n", 1)
+	if err := os.WriteFile(app, []byte(changed), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	newPkg := pkg(v2, "hire-v2.pkg")
+	var out, errOut strings.Builder
+	code := Command([]string{"upgrade", "check", newPkg, filepath.Join(proj, "src")}, &out, &errOut)
+	if code != 1 {
+		t.Fatalf("upgrade check: %d\n%s\n%s", code, out.String(), errOut.String())
+	}
+	for _, want := range []string{"it does not build against the new base", "the base took it from the extension (@was(acme.justification))", "reasonrd test --compare --upgrade"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("no %q in:\n%s", want, out.String())
+		}
+	}
+	out.Reset()
+	if code := Command([]string{"upgrade", "check", filepath.Join(dir, "hire.pkg"), filepath.Join(proj, "src")}, &out, &errOut); code != 0 {
+		t.Errorf("upgrade check to the same base: %d\n%s", code, out.String())
+	}
+}

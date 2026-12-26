@@ -211,6 +211,10 @@ func (c *checker) field(n ast.Node, v *types.Var) {
 	if owner == nil || c.has(owner.Name+"."+v.Name) {
 		return
 	}
+	if fd.Was != nil && fd.Was.Name == c.p.Extension+"."+v.Name {
+		c.report(n, "field "+owner.Name+"."+v.Name, "the base took it from the extension (@was("+fd.Was.Name+")) and its values are the base's now: drop the extension's field and its writes, and read it through a public query")
+		return
+	}
 	c.report(n, "field "+owner.Name+"."+v.Name, adviceField)
 }
 

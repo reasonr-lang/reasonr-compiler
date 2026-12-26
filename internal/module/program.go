@@ -686,6 +686,11 @@ func (mg *merger) member(t *extType, m ast.Member) {
 		}
 		return
 	default:
+		if bf, ok := b.(*ast.FieldDecl); ok && bf.Was != nil && bf.Was.Name == mg.p.Extension+"."+name {
+			// The base took the extension's field (@was(acme.name), plan
+			// 0068): its values are the base's now.
+			return
+		}
 		if b != nil {
 			mg.bag.Add(diag.E1003, memberRange(m), name).Note(memberRange(b), noteHere)
 			return

@@ -537,7 +537,8 @@ func (p *parser) parseField(doc *ast.CommentGroup, anns *annotations) *ast.Field
 	}
 	if w := anns.take("was"); w != nil {
 		m.WasPos = w.Name.Pos()
-		m.Was = p.annIdent(w, 0)
+		// @was(acme.justification): the field an extension had (plan 0068).
+		m.Was = p.annMethod(w)
 	}
 	p.expectNewline()
 	return m
