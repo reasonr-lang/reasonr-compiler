@@ -1,0 +1,11 @@
+extend OrderPage
+  hide(Nothing)  # want "E1018"
+  label(Toolbar, "Tools")
+  x int  # want "E1018"
+
+extend Twice
+  hide(Actions)  # want "E1018"
+  move(Toolbar, after: Missing)  # want "E1018"
+
+extend Order
+  hide(status)  # want "E1018"

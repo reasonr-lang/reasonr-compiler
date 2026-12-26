@@ -244,7 +244,10 @@ func (b *Binding) IsScreen() bool { return b.Method == nil }
 // FieldNode is a layout line starting with a lowercase letter: a data field
 // or a parameter input; the primitive is optional.
 type FieldNode struct {
-	Hint     *BasicLit // @hint("…") above the line (compiler plan 0059), or nil
+	Hint *BasicLit // @hint("…") above the line (compiler plan 0059), or nil
+	// ReadOnly is the position of an extension's readonly(field) (compiler
+	// plan 0068): an input shows its value and is not edited; NoPos otherwise.
+	ReadOnly source.Pos
 	Name     *Ident
 	Prim     *Ident   // or nil for the type's default primitive
 	PrimArgs *ArgList // or nil

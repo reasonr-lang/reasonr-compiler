@@ -73,8 +73,15 @@ func (c *checker) decl(d ast.Decl) {
 					c.report(in.Part, "part "+in.Part.Name+" of screen "+screen, sprintf(adviceSlot, c.slots(screen)))
 				}
 			}
-		} else if td := c.typeNamed(d, d.Name.Name); td != nil && c.base(td.Node) && !c.s.Has(td.Name) {
-			c.report(d.Name, td.Name, adviceType)
+		} else if td := c.typeNamed(d, d.Name.Name); td != nil && c.base(td.Node) {
+			switch {
+			case td.Kind == types.ScreenDecl:
+				if !c.s.Has("screen " + td.Name) {
+					c.report(d.Name, "screen "+td.Name, adviceType)
+				}
+			case !c.s.Has(td.Name):
+				c.report(d.Name, td.Name, adviceType)
+			}
 		}
 		for _, m := range d.Members {
 			if ix, ok := m.(*ast.IndexDecl); ok {

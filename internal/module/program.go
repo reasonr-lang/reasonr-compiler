@@ -542,6 +542,9 @@ func (mg *merger) extendType(d *ast.ExtendDecl) {
 			// decision 21): it would drop the extension's fields.
 			mg.bag.Add(diag.E1010, rangeOf(d.Name), d.Name.Name).Note(rangeOf(b.Name), noteHere)
 			return
+		case *ast.ScreenDecl:
+			mg.screenOps(d, b)
+			return
 		case nil:
 			mg.bag.Add(diag.E1002, rangeOf(d.Name), kindType, d.Name.Name)
 			return
@@ -570,6 +573,9 @@ func (mg *merger) member(t *extType, m ast.Member) {
 	name := memberName(m)
 	b := t.base[name]
 	switch m := m.(type) {
+	case *ast.ScreenOp:
+		mg.bag.Add(diag.E1018, rangeOf(m.Op), t.name.Name, m.Op.Name+" is an operation on a screen's element, and "+t.name.Name+" is not a screen")
+		return
 	case *ast.InDecl:
 		mg.in(t, m)
 		return

@@ -741,9 +741,51 @@ func (p *parser) parseExtend(doc *ast.CommentGroup) *ast.ExtendDecl {
 		d.EndPos = p.prevEnd
 		return d
 	}
-	d.Members = p.parseMemberBlock(d.Extend, d.Name, whatExtend, p.parseEntityMember)
+	d.Members = p.parseMemberBlock(d.Extend, d.Name, whatExtend, p.parseExtendMember)
 	d.EndPos = p.prevEnd
 	return d
+}
+
+// parseExtendMember parses a member of extend: an entity's member, or an
+// operation on a screen's element (plan 0068).
+func (p *parser) parseExtendMember() ast.Member {
+	if p.at(token.IDENT) && ast.ScreenOps[p.tok.Text] && p.peek(1).Kind == token.LPAREN {
+		return p.parseScreenOp()
+	}
+	return p.parseEntityMember()
+}
+
+// parseScreenOp parses hide(X), move(X, before: Y), label(X, "text") or
+// readonly(X); X is a name or Part.name.
+func (p *parser) parseScreenOp() *ast.ScreenOp {
+	m := &ast.ScreenOp{Op: p.parseIdent()}
+	p.expect(token.LPAREN)
+	path := func() []*ast.Ident {
+		out := []*ast.Ident{p.parseIdent()}
+		for p.at(token.DOT) {
+			p.next()
+			out = append(out, p.parseIdent())
+		}
+		return out
+	}
+	m.Target = path()
+	switch m.Op.Name {
+	case "move":
+		p.expect(token.COMMA)
+		if !p.atWord("before") && !p.atWord("after") {
+			p.errorExpected(quote("before:") + " or " + quote("after:"))
+		}
+		m.Where = p.parseIdent()
+		p.expect(token.COLON)
+		m.Other = path()
+	case "label":
+		p.expect(token.COMMA)
+		m.Label = p.parseStringLit()
+	}
+	m.Rparen = p.tok.Pos
+	p.expectClose(token.RPAREN)
+	p.expectNewline()
+	return m
 }
 
 // parseExclude reads exclude(test: "name", reason: "why").

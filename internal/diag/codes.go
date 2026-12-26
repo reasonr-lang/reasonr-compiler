@@ -506,6 +506,12 @@ var (
 	E1017 = errorSpec("E1017",
 		"a required parameter of an addition",
 		"parameter %s of in %s is required: a caller that does not know the extension leaves it out, so make it optional (T?) or give it a default")
+	E1018 = errorSpec("E1018",
+		"no such element of a screen",
+		"screen %s: %s")
+	E1019 = errorSpec("E1019",
+		"a required input nobody fills",
+		"readonly(%s): %s needs it and nothing on the screen gives its value, so the role that may run it cannot: keep it an input, or let the data give it")
 	E1015 = errorSpec("E1015",
 		"trust level",
 		"trust(%s): an extension is the owner's (trust(owner), the default) or a customer's (trust(customer)), once for the whole extension")

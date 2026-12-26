@@ -483,6 +483,17 @@ func walkChildren(v Visitor, node Node) {
 		walkParams(v, n.Params)
 		walkType(v, n.Result)
 		walkBlock(v, n.Body)
+	case *ScreenOp:
+		walkIdent(v, n.Op)
+		for _, id := range n.Target {
+			walkIdent(v, id)
+		}
+		for _, id := range n.Other {
+			walkIdent(v, id)
+		}
+		if n.Label != nil {
+			walkExpr(v, n.Label)
+		}
 	case *InDecl:
 		walkDoc(v, n.Doc)
 		walkIdent(v, n.Name)

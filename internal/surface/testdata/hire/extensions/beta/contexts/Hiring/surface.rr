@@ -33,3 +33,8 @@ extend Application
 
 extend ApplicationPage.approval
   Edit(Application.Rate)
+
+extend ApplicationPage
+  label(Reject, "Reject with a reason")
+  readonly(Reject.why)  # want "E1019"
+  hide(Interview)

@@ -271,6 +271,25 @@ func (p *printer) member(m ast.Member) doc {
 	case *ast.RuleDecl:
 		head := cat(text("rule "), p.ident(m.Name), p.params(m.Params), text(" "), p.typ(m.Result))
 		return cat(head, p.trailing(m.Result.End()), p.stmts(m.Body))
+	case *ast.ScreenOp:
+		path := func(ids []*ast.Ident) doc {
+			var parts concat
+			for i, id := range ids {
+				if i > 0 {
+					parts = append(parts, text("."))
+				}
+				parts = append(parts, p.ident(id))
+			}
+			return parts
+		}
+		d := cat(p.ident(m.Op), text("("), path(m.Target))
+		switch {
+		case m.Where != nil:
+			d = cat(d, text(", "), p.ident(m.Where), text(": "), path(m.Other))
+		case m.Label != nil:
+			d = cat(d, text(", "), p.lit(m.Label))
+		}
+		return cat(d, text(")"))
 	case *ast.InDecl:
 		var anns doc
 		if m.Sorts != nil {

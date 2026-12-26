@@ -339,6 +339,12 @@ func (l *layout) field(x *uiCtx, n *ast.FieldNode, parent *Node) *Node {
 		node.FieldType = arg.Type
 		node.Role = RoleInput
 		node.TextKey = what + "." + name
+		if n.ReadOnly.IsValid() && arg.Source == SrcInput && !arg.Default && !isOptional(arg.Type) {
+			// An extension's readonly of a required input nothing fills
+			// (plan 0068): the role that may run the command cannot.
+			l.c.bag.Add(diag.E1019, source.Range{Start: n.ReadOnly, End: n.ReadOnly + source.Pos(len("readonly"))}, name, what).
+				Note(rangeOf(n.Name), "the input")
+		}
 	default:
 		l.c.bag.Add(diag.E0704, rangeOf(n.Name), diag.Message{Format: textUIFieldHere, Args: []any{name, x.where}})
 		return nil

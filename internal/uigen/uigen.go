@@ -159,6 +159,9 @@ func (b *builder) node(n *sema.Node) model.UINode {
 	if n.Kind == sema.NodeField {
 		out.FieldType = n.FieldType.String()
 		out.Input = n.Role == sema.RoleInput
+		if f, ok := n.AST.(*ast.FieldNode); ok && f.ReadOnly.IsValid() && out.Input {
+			out.ReadOnly = true // an extension's readonly(field) (plan 0068)
+		}
 	}
 	out.Hint = b.hint(n)
 	if n.Method != nil {

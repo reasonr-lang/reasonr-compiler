@@ -188,6 +188,29 @@ type InDecl struct {
 // IsQuery reports whether the addition is to a list: a chain, not statements.
 func (m *InDecl) IsQuery() bool { return m.Body == nil }
 
+// ScreenOp is an extension's operation on an element of a base's screen
+// (plan 0068), a member of extend Screen:
+//
+//	hide(Offer)                       the element is not shown
+//	move(reason, before: stage)       the element goes before or after another
+//	label(Reject, "Reject with a reason")
+//	readonly(reason)                  an input shows its value, not edited
+//
+// An element is named by the model: a command a line calls or reads, a
+// field; Actions.Offer names one inside a part or a slot.
+type ScreenOp struct {
+	Op     *Ident // hide, move, label, readonly
+	Target []*Ident
+	// Before or After is move's other element; Label is label's text.
+	Where  *Ident // before or after; nil otherwise
+	Other  []*Ident
+	Label  *BasicLit
+	Rparen source.Pos
+}
+
+// ScreenOps are the operations' names.
+var ScreenOps = map[string]bool{"hide": true, "move": true, "label": true, "readonly": true}
+
 // OnDecl is a reaction to an event: on placed (extensions) or
 // on Ordering.Order.placed (an event of an entity model in another bounded context).
 type OnDecl struct {
@@ -267,6 +290,9 @@ func (m *QueryDecl) Pos() source.Pos        { return annStart(m.AnnPos, m.Query)
 func (m *RuleDecl) Pos() source.Pos         { return m.Rule }
 func (m *OnDecl) Pos() source.Pos           { return m.On }
 func (m *InDecl) Pos() source.Pos           { return m.In }
+func (m *ScreenOp) Pos() source.Pos         { return m.Op.Pos() }
+func (m *ScreenOp) End() source.Pos         { return m.Rparen + 1 }
+func (*ScreenOp) memberNode()               {}
 func (m *InDecl) End() source.Pos           { return m.EndPos }
 func (*InDecl) memberNode()                 {}
 func (m *CheckDecl) Pos() source.Pos        { return m.Check }
