@@ -127,6 +127,7 @@ func (mg *merger) inCommand(t *extType, m *ast.InDecl, b *ast.CommandDecl) {
 	w := *b
 	w.Params = &ast.ParamList{Lparen: b.Params.Lparen, Rparen: b.Params.Rparen,
 		List: append(append([]*ast.Param(nil), b.Params.List...), m.Params.List...)}
+	mg.p.addedParams(m.Params)
 	at := m.Body.End()
 	call := &ast.CallExpr{Fun: &ast.Ident{NamePos: at, Name: raw.Name.Name}, Args: &ast.ArgList{Lparen: at, Rparen: at}}
 	for _, p := range b.Params.List {
@@ -142,6 +143,17 @@ func (mg *merger) inCommand(t *extType, m *ast.InDecl, b *ast.CommandDecl) {
 	}
 	*t.members = append(*t.members, raw)
 	mg.p.Wraps = append(mg.p.Wraps, mg.p.key(t.decl, t.name.Name)+"."+b.Name.Name)
+}
+
+// addedParams records the parameters an addition gives a base's method:
+// a form that lists its inputs gets theirs too (AddedParams).
+func (p *Program) addedParams(l *ast.ParamList) {
+	if p.AddedParams == nil {
+		p.AddedParams = map[ast.Node]bool{}
+	}
+	for _, x := range l.List {
+		p.AddedParams[x] = true
+	}
 }
 
 // BaseCopy is a public command's body as a private command <name>$base:
@@ -171,6 +183,7 @@ func (mg *merger) inQuery(t *extType, m *ast.InDecl, b *ast.QueryDecl) {
 	q := *b
 	q.Params = &ast.ParamList{Lparen: b.Params.Lparen, Rparen: b.Params.Rparen,
 		List: append(append([]*ast.Param(nil), b.Params.List...), m.Params.List...)}
+	mg.p.addedParams(m.Params)
 	iq := &InQuery{Decl: m, Type: t.decl.(*ast.EntityDecl), Query: &q, Base: len(b.Params.List), Row: row,
 		Search: &ast.SearchExpr{Lbrack: m.In, Type: &ast.Ident{NamePos: m.Name.NamePos, Name: t.name.Name}, Rbrack: m.In,
 			WherePos: m.WherePos, Where: m.Where, EndPos: m.EndPos}}

@@ -43,6 +43,10 @@ type Program struct {
 	// the base's at linking, and the base's body is <name>$base (plan 0068).
 	InQueries []*InQuery
 	Wraps     []string
+	// AddedParams are the parameters the additions give the base's
+	// commands and queries (*ast.Param): a base's form that lists its
+	// inputs gets theirs, a list its filters.
+	AddedParams map[ast.Node]bool
 	// Production: the production program, without tests and fakes.
 	Production bool
 	// Std holds the declarations of the standard UI catalog: primitives and

@@ -83,6 +83,9 @@ type Info struct {
 	UI *UI
 	// TestAs is on whose behalf a call in a test is made.
 	TestAs map[*ast.TestCall]Access
+	// Added are the parameters an extension's additions give the base's
+	// methods (plan 0068), by declaration.
+	Added map[ast.Node]bool
 	// TestQueries are a test's queries in expressions with their caller:
 	// let rows = Ride.Days().as(admin) is the step Ride.Days() as admin.
 	TestQueries map[*ast.CallExpr]*ast.TestCall
@@ -200,6 +203,7 @@ func Check(p *module.Program) (*Info, []*diag.Diagnostic) {
 		Names:        map[ast.Expr]string{},
 	}}
 	c.prog = p
+	c.info.Added = p.AddedParams
 	c.orphans = map[ast.Member]*types.Method{}
 	c.std = map[ast.Node]bool{}
 	for _, d := range p.Std {
