@@ -11,6 +11,7 @@
   Screen OrderPage
   Screen Twice
   Test "Base"
+  Test "Required"
 == acme
   Entity Order
     ID id
@@ -26,6 +27,7 @@
   Screen OrderPage
   Screen Twice
   Test "Base"
+  Test "Required"
 == beta
   Entity Order
     ID id
@@ -39,6 +41,7 @@
   Screen OrderPage
   Screen Twice
   Test "Base"
+  Test "Required"
 + Entity B
   + Field x
 == gamma
@@ -54,5 +57,6 @@
   Screen OrderPage
   Screen Twice
   Test "Base"
+  Test "Required"
 + Entity C
   + Field x

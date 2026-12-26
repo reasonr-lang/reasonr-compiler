@@ -472,6 +472,9 @@ func (p *printer) test(d *ast.TestDecl) doc {
 	if d.Lesson != nil {
 		anns = cat(text("@lesson("), p.lit(d.Lesson), text(")"), hardline, anns)
 	}
+	if d.Required.IsValid() {
+		anns = cat(text("@required"), hardline, anns)
+	}
 	if d.Demo {
 		var steps []ast.TestStep
 		if d.Given != nil {

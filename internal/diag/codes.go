@@ -497,6 +497,9 @@ var (
 	E1012 = errorSpec("E1012",
 		"rule overridden twice",
 		"rule %q is overridden twice in this extension: keep one override")
+	E1013 = errorSpec("E1013",
+		"excluding a required test",
+		"test %q is @required: tenant isolation and access hold for every extension, so no extension excludes it")
 )
 
 // E11xx — model version compatibility (reasonr check --against).

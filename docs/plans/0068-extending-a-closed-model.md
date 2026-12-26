@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Basis** | A model's owner ships it to companies that run it as their own. Each company's developers change it for their work: their own fields, an extra check in an existing action, one more filter in a list, a hidden button, an approval step. They do it without the owner's sources and without asking the owner each time; the other tenants keep the base behavior. Today an extension (RFC §21) compiles only together with the base's sources and sees everything in it: every field, private commands, any access. The author (2026-12-26): the aggregates' private fields must not become the contract; with many companies such a contract makes the base rigid, which is what information hiding and encapsulation are for |
-| **Status** | Draft (2026-12-26): the author's decisions in §9.1, the open questions in §9.2. Done before it: E1012 (an extension overrides a rule once) and `reasonr build -o` of a project's root (670fa80) |
+| **Status** | Approved (2026-12-26): the author's decisions in §9, in work stage by stage (§10). Done before it: E1012 (an extension overrides a rule once) and `reasonr build -o` of a project's root (670fa80) |
 | **Repositories** | `reasonr-compiler` (the surface, its checks, `in` members, the package, linking), `reasonr-engine` (tests from a test model, statuses, several programs per deployment, import), `reasonr-postgres` and `reasonr-mongodb` (extension fields and their indexes), `reasonr-web` and `reasonr-mobile` (slots and screen operations), `reasonr-dist` (the offline bundle), `reasonr-docs` |
 
 ---
@@ -12,8 +12,8 @@
 
 - **The base** is the owner's model. **An extension** is a company's change of it, `extensions/<name>/` (RFC §21). The effective model of a tenant is the base plus its extension.
 - **The surface** is what the base publishes to extensions (§3). Everything else is **inside** the base.
-- **One trust level** is proposed (§9.2): every extension sees only the surface. What needs more is a change of the base, which the owner makes.
-- **The package** is the base compiled for extension developers: the surface, the bytecode, the test model, no source text.
+- **Two trust levels** (§9.1, 9): an **owner's** extension lives in the base's module and sees everything, as today; the owner mends it when the base changes. A **customer's** extension sees only the surface: every extension built against a package is one, and an extension in the base's module is one when it says so, `trust(customer)` in any of its files.
+- **The package** is the base compiled for extension developers: the surface, the declarations without their bodies, the base's IR, the test model's scenarios, no source text.
 
 ## 2. The cases
 
@@ -130,9 +130,9 @@ A process the base does not have (an approval with a deputy and a history) is th
 
 ## 5. The package and linking
 
-1. `reasonr build --package -o base.pkg`: the surface, the bytecode, the screen descriptions, the test model (§6), the hash. No source text, no inside declarations by name.
+1. `reasonr build --package -o base.pkg`: the surface (the text a developer reads), the declarations without their bodies (types, fields, signatures, screens: what the schema of the stored data names already; the compiler reads them, a developer is not shown them), the base's IR with the tests compiled, the scenarios (§6), the hash. No source text: no body of a command, a query, a rule, a reaction or a test.
 2. `reasonr check|build|test --base base.pkg [path]`: an extension is checked against the surface only.
-3. Linking: the extension's bytecode with the base's. An overridden rule replaces a function, `on` adds a handler, `in` members wrap a command or a query. The program is the same as compiling together; a test compares the hashes of both ways.
+3. Linking, in IR: the extension's functions with the base's. An overridden rule replaces a function, `on` adds a reaction (and the base's commands that raise its event call it), `in Command` takes the command's name and calls the base's body after its own, `in Query` adds conditions, orders and columns to the base's search. What the schema learns from bodies (the reads of a query, the callers of a type) comes from the base's. The program is the same as compiling together; a test compares both ways.
 4. The engine: several model files in one deployment, a program per extension chosen by the tenant, as it does today for sources.
 5. Optionally the owner signs a package and an extension's build.
 6. **Offline.** The package and the tools work with no network: the compiler, the engine, the test drivers and their stands, the UI catalogs with their npm packages, the images, the documentation and an offline license, in one bundle per version (`reasonr-dist`).
@@ -197,12 +197,13 @@ Proposed: reconstructed facts where the source has the dates, a start entry othe
 7. **Consumer-driven contracts** between the base and the extensions (§7.1).
 8. **Moving old data is one-time.**
 
-### 9.2. Open
+### 9.2. The open questions, decided (2026-12-26)
 
-1. **Trust levels.** Proposed: one; an owner's deep change goes into the base, not into an extension with full access.
-2. **The states of public machines in the surface.** Proposed yes (§3); the alternative is a field the base marks `@exported`.
-3. **Who accepts an exclusion of a base test.** Proposed: the company's developer, as self-reliance is full; `@required` tests cannot be excluded, and the exclusions are in the contract the owner sees (§7.1).
-4. **The history boundary** of a source with only the last state (§7.2). Proposed: reconstructed facts where the source has the dates.
+9. **Trust levels: two** (§1): the owner's extensions see everything, the customers' the surface.
+10. **The indexes are the compiler's** (§4.1).
+11. **The states of public machines are in the surface** (§3).
+12. **A company's developer accepts an exclusion of a base test**; `@required` tests cannot be excluded, and the exclusions are in the contract the owner sees (§7.1).
+13. **The history boundary**: reconstructed facts where the source has the dates, a start entry otherwise (§7.2).
 
 ## 10. Stages
 
@@ -221,7 +222,7 @@ Proposed: reconstructed facts where the source has the dates, a start entry othe
 | 11 | The offline bundle: tools, images, npm packages, documentation, stands, an offline license | delivery | L |
 | 12 | Import: author, time moved, history boundary | data | S |
 
-Sizes: S days, M up to two weeks, L up to a month, XL more. Stage 2 does not depend on the open questions. Stage 4 comes before 5–10: the surface decides what may be added to, where slots go, what the package and a contract hold.
+Sizes: S days, M up to two weeks, L up to a month, XL more. Stage 4 comes before 5–10: the surface decides what may be added to, where slots go, what the package and a contract hold.
 
 ## 11. Not in this plan
 

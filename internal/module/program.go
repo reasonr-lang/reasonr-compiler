@@ -28,6 +28,12 @@ type Program struct {
 	Decls []ast.Decl
 	// Excluded lists the exclusions of base tests that found their test.
 	Excluded []*ast.ExcludeDecl
+	// ExcludedTests are the base tests the exclusions name, by exclusion:
+	// absent from Decls, unless the program is built to compare (Compare),
+	// when they stay and run beside the others (plan 0068).
+	ExcludedTests map[*ast.ExcludeDecl]*ast.TestDecl
+	// Compare: the excluded base tests stay in Decls.
+	Compare bool
 	// Production: the production program, without tests and fakes.
 	Production bool
 	// Std holds the declarations of the standard UI catalog: primitives and
@@ -226,6 +232,12 @@ func (m *Module) ProgramWith(name string, real []string) (*Program, []*diag.Diag
 	return m.program(name, false, real)
 }
 
+// ProgramCompare builds the test program like ProgramWith with the base
+// tests the extension excludes kept (plan 0068): a run compares them.
+func (m *Module) ProgramCompare(name string, real []string) (*Program, []*diag.Diagnostic, error) {
+	return m.programOf(name, false, real, true)
+}
+
 // Production builds the production program with extension name: the model
 // without tests and fakes, which the engine runs outside test mode.
 func (m *Module) Production(name string) (*Program, []*diag.Diagnostic, error) {
@@ -233,7 +245,12 @@ func (m *Module) Production(name string) (*Program, []*diag.Diagnostic, error) {
 }
 
 func (m *Module) program(name string, production bool, real []string) (*Program, []*diag.Diagnostic, error) {
-	p := &Program{Extension: name, Production: production, origin: map[ast.Node]bool{}, fakes: map[ast.Node]bool{}, mod: m}
+	return m.programOf(name, production, real, false)
+}
+
+func (m *Module) programOf(name string, production bool, real []string, compare bool) (*Program, []*diag.Diagnostic, error) {
+	p := &Program{Extension: name, Production: production, Compare: compare && !production,
+		origin: map[ast.Node]bool{}, fakes: map[ast.Node]bool{}, mod: m}
 	var ext *Extension
 	if name != "" {
 		if ext = m.Extension(name); ext == nil {
@@ -421,8 +438,17 @@ func (mg *merger) decl(d ast.Decl) {
 			mg.bag.Add(diag.E1007, rangeOf(d.Test), d.Test.Value)
 			return
 		}
+		t := mg.p.Decls[i].(*ast.TestDecl)
+		if t.Required.IsValid() {
+			mg.bag.Add(diag.E1013, rangeOf(d.Test), d.Test.Value).Note(rangeOf(t.Name), "marked @required here")
+			return
+		}
 		mg.excluded[i] = true
 		mg.p.Excluded = append(mg.p.Excluded, d)
+		if mg.p.ExcludedTests == nil {
+			mg.p.ExcludedTests = map[*ast.ExcludeDecl]*ast.TestDecl{}
+		}
+		mg.p.ExcludedTests[d] = t
 	default:
 		mg.p.Decls = append(mg.p.Decls, d)
 		mg.p.origin[d] = true
@@ -641,7 +667,7 @@ func (mg *merger) finish() {
 			*t.members = kept
 		}
 	}
-	if len(mg.excluded) > 0 {
+	if len(mg.excluded) > 0 && !mg.p.Compare {
 		decls := mg.p.Decls[:0:0]
 		for i, d := range mg.p.Decls {
 			if !mg.excluded[i] {

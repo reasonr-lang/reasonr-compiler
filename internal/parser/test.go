@@ -30,6 +30,9 @@ func (p *parser) parseTest(doc *ast.CommentGroup, anns *annotations) *ast.TestDe
 	if l := anns.take("lesson"); l != nil {
 		d.Lesson = p.annString(l)
 	}
+	if r := anns.take("required"); r != nil {
+		d.Required = r.Name.Pos()
+	}
 	anns.done()
 	p.next()
 	d.Name = p.parseStringLit()

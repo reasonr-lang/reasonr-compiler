@@ -35,6 +35,10 @@ type Options struct {
 	// queries a test program leaves to their integrations, without the
 	// fakes' answers: the engine connects them (reasonrd dev --integrations).
 	Real []string
+	// Compare keeps in a test program the base tests the extension
+	// excludes, so a run compares their results (plan 0068); without it
+	// they are only listed (Scenario.Excluded).
+	Compare bool
 }
 
 // Errors are the errors of a model, already rendered: the engine only
@@ -113,9 +117,12 @@ func (m *Module) Build(opts Options) (*Model, error) {
 		pm  *pipeline.Model
 		err error
 	)
-	if opts.Test {
+	switch {
+	case opts.Test && opts.Compare:
+		pm, err = m.mod.ModelCompare(opts.Extension, opts.Real)
+	case opts.Test:
 		pm, err = m.mod.ModelWith(opts.Extension, opts.Real)
-	} else {
+	default:
 		pm, err = m.mod.ProductionModel(opts.Extension)
 	}
 	if err != nil {

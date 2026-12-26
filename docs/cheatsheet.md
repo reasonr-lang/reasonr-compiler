@@ -33,6 +33,7 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 | `@language(en)`, `@platforms(web)`, `@auto` | apps |
 | `@feature(flag)` | tests |
 | `@lesson("…")` | tests: a lesson for a trainee, its steps' `##` the hints (plan 0045) |
+| `@required` | base tests no extension may exclude: tenant isolation, access (E1013, plan 0068) |
 | `@recent`, `@append`, `@large` | aggregates: hints for the store |
 | `@sharded(8)` | a counter only blind writes add to (`count = count + n` from the parameters): spread over n rows, summed on read (E1281, plan 0049); a command that reads the counter it adds to is no blind write (W1280) |
 

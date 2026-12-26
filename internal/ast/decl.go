@@ -255,11 +255,14 @@ type TestDecl struct {
 	// Lesson is @lesson("title"): the test is a lesson for a trainee
 	// (compiler plan 0045), its steps' ## texts the lesson's hints.
 	Lesson *BasicLit
-	Setup  []Stmt // let before the sections
-	Given  *GivenBlock
-	When   *WhenBlock
-	Then   *ThenBlock
-	EndPos source.Pos
+	// Required is @required: a base test no extension may exclude (tenant
+	// isolation, access; plan 0068); NoPos when absent.
+	Required source.Pos
+	Setup    []Stmt // let before the sections
+	Given    *GivenBlock
+	When     *WhenBlock
+	Then     *ThenBlock
+	EndPos   source.Pos
 }
 
 // CourseDecl is a course: a role's lessons in order (plan 0045), in a

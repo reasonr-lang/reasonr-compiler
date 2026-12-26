@@ -100,6 +100,12 @@ func (m *Module) ModelWith(ext string, real []string) (*Model, error) {
 	return m.model(m.ProgramWith(baseName(ext), real))
 }
 
+// ModelCompare builds a test model like ModelWith with the base tests the
+// extension excludes kept: a run compares them (plan 0068).
+func (m *Module) ModelCompare(ext string, real []string) (*Model, error) {
+	return m.model(m.ProgramCompare(baseName(ext), real))
+}
+
 // ProductionModel builds and checks a production model with an extension,
 // without tests and fakes: the engine runs it outside test mode, and its
 // schema is compared with the previous version.
