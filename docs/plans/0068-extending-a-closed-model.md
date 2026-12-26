@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Basis** | A model's owner ships it to companies that run it as their own. Each company's developers change it for their work: their own fields, an extra check in an existing action, one more filter in a list, a hidden button, an approval step. They do it without the owner's sources and without asking the owner each time; the other tenants keep the base behavior. Today an extension (RFC §21) compiles only together with the base's sources and sees everything in it: every field, private commands, any access. The author (2026-12-26): the aggregates' private fields must not become the contract; with many companies such a contract makes the base rigid, which is what information hiding and encapsulation are for |
-| **Status** | Draft (2026-12-26): awaiting the author's decisions (§9). Done before it: E1012 (an extension overrides a rule once) and `reasonr build -o` of a project's root (670fa80) |
-| **Repositories** | `reasonr-compiler` (the surface, its checks, `in` members, the package, linking), `reasonr-engine` (tests from a test model, statuses, several programs per deployment, import), `reasonr-postgres` and `reasonr-mongodb` (extension fields and their indexes), `reasonr-web` and `reasonr-mobile` (slots and screen operations), `reasonr-docs` |
+| **Status** | Draft (2026-12-26): the author's decisions in §9.1, the open questions in §9.2. Done before it: E1012 (an extension overrides a rule once) and `reasonr build -o` of a project's root (670fa80) |
+| **Repositories** | `reasonr-compiler` (the surface, its checks, `in` members, the package, linking), `reasonr-engine` (tests from a test model, statuses, several programs per deployment, import), `reasonr-postgres` and `reasonr-mongodb` (extension fields and their indexes), `reasonr-web` and `reasonr-mobile` (slots and screen operations), `reasonr-dist` (the offline bundle), `reasonr-docs` |
 
 ---
 
@@ -12,7 +12,7 @@
 
 - **The base** is the owner's model. **An extension** is a company's change of it, `extensions/<name>/` (RFC §21). The effective model of a tenant is the base plus its extension.
 - **The surface** is what the base publishes to extensions (§3). Everything else is **inside** the base.
-- **The trust level** of an extension: `owner` (the owner's own team, released with the base) or `customer` (a company's developers). An owner's extension keeps today's full access.
+- **One trust level** is proposed (§9.2): every extension sees only the surface. What needs more is a change of the base, which the owner makes.
 - **The package** is the base compiled for extension developers: the surface, the bytecode, the test model, no source text.
 
 ## 2. The cases
@@ -34,7 +34,7 @@
 
 The base publishes what its consumers already see. Most of it is public today for the screens, the API and MCP.
 
-| In the surface | What a customer extension may do with it |
+| In the surface | What an extension may do with it |
 |---|---|
 | Public commands | Call them; add optional parameters and a check (§4.2) |
 | Public queries, their parameters and rows | Call them; add filters, columns and orders to a list (§4.1) |
@@ -43,7 +43,7 @@ The base publishes what its consumers already see. Most of it is public today fo
 | Declared rules | Override once (E1012) |
 | Named slots of screens, `@exported` screens and sections | Add, hide, move, relabel, make read-only (§4.4) |
 
-Not in the surface: the aggregates' fields, private commands and queries, indexes, projections. A customer extension that names one is an error (a new code in E10xx with the element and the surface item to use instead).
+Not in the surface: the aggregates' fields, private commands and queries, indexes, projections. An extension that names one is an error (a new code in E10xx with the element and the surface item to use instead).
 
 - **Own fields** an extension declares on a base entity are stored with the record. The base's code does not see them; the extension reads and writes only them.
 - **Access no wider than the base** follows: the extension gets the base's data only through its public queries, and they check the caller.
@@ -80,7 +80,9 @@ extend screen Applications
 
 - The parameters join the base query's; a list's filters come from its optional parameters, so `minScore` shows beside the base's filters. `@sorts` adds orders to the base's sort enum.
 - `.where` reads own fields and the row's columns that are a record field as is. `.select` names own fields: the row gets them in this tenant's model.
-- **The index** is the compiler's: the index the planner picks for the base query, then the extension's keys. W1240 for an extension speaks of the query's parameters, not of the base's fields. The extension's developer never names a base field.
+- **The index** is the compiler's. A search is static: the base query's conditions, the extension's and every order are in the text, so the compiler knows every shape a caller can ask for, as the planner does today (W1240). For every order of the list it needs one index: the conditions always there (equalities without `?`), then the extension's equalities, then the order's keys. An own range condition (`score >= minScore?`) is in an index only when the order sorts by it; with another order the store reads the base's index in that order and drops the rows that fail, page by page.
+- An example. The base searches `status == booked` with the orders `newest` and `oldest`; the extension adds `minScore` and `best`. The compiler adds one index, `(status, desc(score))`, for `best`; `newest` with `minScore` reads the base's `(status, desc(bookedAt))`. The index names a base field, but it lives in the engine, not in the extension's code, and the compiler rebuilds it when the base changes (§8).
+- W1240 for an extension names the query's parameters and orders, never a base field: "Board(minScore) by newest reads every booked row: few rows pass minScore, offer the order best".
 - A base query that builds its page itself (`pageOf`) or whose source is not its own type cannot be extended (a new error).
 
 ### 4.2. A command: `in Command`
@@ -133,10 +135,14 @@ A process the base does not have (an approval with a deputy and a history) is th
 3. Linking: the extension's bytecode with the base's. An overridden rule replaces a function, `on` adds a handler, `in` members wrap a command or a query. The program is the same as compiling together; a test compares the hashes of both ways.
 4. The engine: several model files in one deployment, a program per extension chosen by the tenant, as it does today for sources.
 5. Optionally the owner signs a package and an extension's build.
+6. **Offline.** The package and the tools work with no network: the compiler, the engine, the test drivers and their stands, the UI catalogs with their npm packages, the images, the documentation and an offline license, in one bundle per version (`reasonr-dist`).
+7. **Hidden from the owner.** An extension may stay closed to the owner too: the owner gets its compiled package, as the company gets the base's. Signing signs the compiled package.
 
 ## 6. Tests without sources
 
 - `reasonrd test base.test.pkg --extension acme`: the base's tests and the extension's, from the test model.
+- **No test code** is disclosed: the package holds the base's tests compiled and their scenarios (`reasonr scenarios`), not their text.
+- **Stands.** On-premises everything runs on the company's hardware: the bundle has the stands of the web driver (browsers), the mobile driver (an Android emulator; iOS needs a Mac) and load. In the owner's cloud the owner gives the stands.
 - A test's status: passed, failed, **excluded** (the reason and who excluded it), **not run** (the reason: no stand, no driver). The JSON report has them all.
 - Two modes: **compare** runs the excluded tests too and shows what changed; **daily** skips them and lists them.
 - `@required` base tests (tenant isolation, access) cannot be excluded (a new error).
@@ -145,10 +151,32 @@ A process the base does not have (an approval with a deputy and a history) is th
 ## 7. Upgrades and data
 
 - `reasonr upgrade check --extension acme new-base.pkg`: the surface items changed or gone, whether the extension builds, the tests whose result changes (compare mode), where data must move, and whether a downgrade is possible after people save new data.
-- The owner runs it over every known extension before a release; it also shows which surface items no extension uses.
+- Before a release the owner verifies every consumer contract it holds (§7.1).
 - A trial upgrade on a copy of a tenant's data: export, import into a stand, the full run over old records and open processes.
 - A field the base adds with the name of an extension's field: a declared move of the values (`@was(acme.justification)`), not E1003 only.
-- Import (`reasonrd import`): the event's author and the time it was moved, a record's boundary of trusted history, partial loads into a working tenant with an idempotency key (the source id and version), so a repeat after a failure continues.
+- Import (`reasonrd import`) stays a one-time move into an empty tenant; a repeat after a failure starts again in a new empty tenant, so no partial loads. To add: the event's author and the time it was moved, and a record's boundary of trusted history (§7.2).
+
+### 7.1. Consumer contracts
+
+A company's extension is a consumer of the base. Its contract with the base has two parts:
+
+- **What it uses**, from the compiler: a build against the package lists every surface item the extension names (`reasonr build --contract -o acme.contract`). No extension code is in it.
+- **What it expects**, from the company: tests in `*.contract.rr` that name only the base's surface, given base commands, then base queries, events and errors. They state the base's behavior the extension relies on ("a refusal after an interview raises `rejected`"), not the extension's own.
+
+The company gives the owner the compiled contract; its code stays closed. The owner keeps every consumer's contract beside the base (`contracts/<consumer>/`):
+
+- `reasonr contracts verify` runs them all before a release. A removed surface item or a broken expectation fails the base's build with the consumer's name.
+- `reasonr contracts usage` lists the surface items no consumer uses, so they can be deprecated and removed.
+- The exclusions of base tests an extension made (§6) are in its contract, so the owner sees where a company changed the base's behavior.
+- A company that gives no contract gets the surface's versioning only (§3).
+
+### 7.2. Sources with only the last state
+
+- **A start entry:** the history begins with "moved on <date>" and the state of then; reports over events miss the record's past.
+- **One reconstructed event:** "the state as of <the source's last change>", dated so.
+- **Reconstructed facts:** an event for each fact the source has a date of (applied, interviewed, closed), marked reconstructed, with no author; reports over events count the past.
+
+Proposed: reconstructed facts where the source has the dates, a start entry otherwise. The record's screens show the boundary ("history before 2026-03-01 is reconstructed").
 
 ## 8. Storage and indexes
 
@@ -156,14 +184,25 @@ A process the base does not have (an approval with a deputy and a history) is th
 - Installing an extension on a tenant with data builds its indexes online; the engine reports the progress.
 - A base's change of the index the planner picks moves the compiler's extension index with it; `upgrade check` lists the rebuilt indexes.
 
-## 9. Decisions for the author
+## 9. Decisions
 
-1. **Self-reliance.** Develop, test and build with no link to the owner; a release may pass through the owner's signature. Full autonomy needs §5 whole.
-2. **What is disclosed.** The surface, the test scenarios without code, the errors' texts. Not the aggregates' fields, private members, indexes.
-3. **Trust levels.** Two (owner, customer), or more?
-4. **What may be changed.** Declared rules are replaced; the surface is added to (§4); access, tenant isolation, required tests and the base's invariants hold for every extension.
-5. **The administrator.** Reference data, thresholds, labels and reasons are data and change at once; fields, checks, processes and screens go through an extension and a release.
-6. **The states of public machines in the surface.** Proposed yes (§3); the alternative is a field the base marks `@exported`.
+### 9.1. The author's decisions (2026-12-26)
+
+1. **Self-reliance is full:** develop, test, build and run with no link to the owner and no network (§5, items 6 and 7). An extension's code may be hidden from the owner.
+2. **What is disclosed:** the surface and the test scenarios. Not the source text, the tests' code, the aggregates' fields, private members or indexes.
+3. **What may be changed:** declared rules are replaced; the surface is added to (§4); access, tenant isolation, required tests and the base's invariants hold for every extension.
+4. **The full run:** the base's tests and the extension's from the test model; every difference is an exclusion with a reason and an author, or a failure; a test with no stand is "not run". On-premises every stand is on-premises; otherwise the owner's cloud gives them.
+5. **The administrator:** reference data, thresholds, labels and reasons are data and change at once; the order and visibility of screen elements, fields, checks and processes go through a release.
+6. **A rule several companies want moves into the base.**
+7. **Consumer-driven contracts** between the base and the extensions (§7.1).
+8. **Moving old data is one-time.**
+
+### 9.2. Open
+
+1. **Trust levels.** Proposed: one; an owner's deep change goes into the base, not into an extension with full access.
+2. **The states of public machines in the surface.** Proposed yes (§3); the alternative is a field the base marks `@exported`.
+3. **Who accepts an exclusion of a base test.** Proposed: the company's developer, as self-reliance is full; `@required` tests cannot be excluded, and the exclusions are in the contract the owner sees (§7.1).
+4. **The history boundary** of a source with only the last state (§7.2). Proposed: reconstructed facts where the source has the dates.
 
 ## 10. Stages
 
@@ -171,16 +210,18 @@ A process the base does not have (an approval with a deputy and a history) is th
 |---|---|---|---|
 | 1 | E1012; `build -o` of a project's root | rules | Done |
 | 2 | Test statuses: excluded and not run with their reasons; `@required` | tests | S |
-| 3 | Tests from a test model; compare mode | tests | M |
-| 4 | The surface: what is in it, the checks for customer extensions, trust levels, `reasonr surface`, `--against` | contract | L |
+| 3 | Tests from a test model without their code; compare mode | tests | M |
+| 4 | The surface: what is in it, the checks for extensions, `reasonr surface`, `--against` | contract | L |
 | 5 | `in Query`: filters, columns, orders, the compiler's indexes | lists | M |
 | 6 | `in Command`: optional parameters and a check | checks | M |
 | 7 | Slots and screen operations; fillable required parameters | screens | M |
-| 8 | The package: checking against it, then linking and several models per deployment | sources | XL |
-| 9 | Import: author, time moved, history boundary, partial idempotent loads | data | M |
-| 10 | `upgrade check`, a trial upgrade, over every known extension | upgrades | L |
+| 8 | The package: checking against it, linking, several models per deployment; an extension hidden from the owner | sources | XL |
+| 9 | Consumer contracts: `--contract`, `*.contract.rr`, `contracts verify`, `contracts usage` | contract | M |
+| 10 | `upgrade check` and a trial upgrade on a copy of a tenant | upgrades | L |
+| 11 | The offline bundle: tools, images, npm packages, documentation, stands, an offline license | delivery | L |
+| 12 | Import: author, time moved, history boundary | data | S |
 
-Stage 2 does not depend on the decisions. Stage 4 comes before 5–8: the surface decides what may be added to, where slots go and what the package holds.
+Sizes: S days, M up to two weeks, L up to a month, XL more. Stage 2 does not depend on the open questions. Stage 4 comes before 5–10: the surface decides what may be added to, where slots go, what the package and a contract hold.
 
 ## 11. Not in this plan
 
