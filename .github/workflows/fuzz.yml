@@ -36,6 +36,9 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: "1.27.4"
+      # The example models' seeds require the auth module by version.
+      - name: the example models' modules
+        run: make modules
       - name: thirty minutes of ${{ matrix.target }}
         run: |
           set -- ${{ matrix.target }}

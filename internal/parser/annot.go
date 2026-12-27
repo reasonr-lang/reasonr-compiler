@@ -69,15 +69,17 @@ type annotations struct {
 // declaration itself starts — the formatter puts the annotations on lines
 // of their own — or at the end of the annotations' last line, which an
 // annotation written on several lines ends: `@title(\n  "…",\n)  ## …`
-// (the formatter joins it onto one).
+// (the formatter joins it onto one); with both, the annotations' line.
 func (a *annotations) doc(doc *ast.CommentGroup) *ast.CommentGroup {
 	if doc != nil || !a.start.IsValid() {
 		return doc
 	}
-	if d := a.p.lineDocs[a.p.file.Line(a.p.tok.Pos)]; d != nil {
+	// The annotations' last line first, as when they are on one line: the
+	// formatter joins them onto one, and the documentation stays.
+	if d := a.p.lineDocs[a.p.file.Line(a.p.prevEnd)]; d != nil {
 		return d
 	}
-	return a.p.lineDocs[a.p.file.Line(a.p.prevEnd)]
+	return a.p.lineDocs[a.p.file.Line(a.p.tok.Pos)]
 }
 
 // pos is the start of the annotations, or NoPos.

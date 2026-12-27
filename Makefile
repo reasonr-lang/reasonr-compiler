@@ -47,7 +47,7 @@ bench:
 	$(GO) test ./internal/runtime/vm -run='^$$' -bench=. -benchmem
 
 # A short run of the fuzz tests; the nightly run uses FUZZTIME=1h.
-fuzz:
+fuzz: modules
 	$(GO) test ./internal/lexer -run='^$$' -fuzz=FuzzLexer -fuzztime=$(FUZZTIME)
 	$(GO) test ./internal/parser -run='^$$' -fuzz=FuzzParser -fuzztime=$(FUZZTIME)
 	$(GO) test ./internal/format -run='^$$' -fuzz=FuzzFormat -fuzztime=$(FUZZTIME)
