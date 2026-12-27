@@ -226,7 +226,7 @@ Proposed: reconstructed facts where the source has the dates, a start entry othe
 
 A test builds the hiring model both ways — with the sources and against its package — and compares every function of the programs and their schemas: they are the same (`TestPackage`). The engine's test model `extensions` runs a customer's extension with additions, exclusions, screen operations and a contract.
 
-Found on the way, not fixed: the web driver cannot choose a list's order (`order: byName`): a step that does fails on the base's lists too.
+Found on the way and fixed (reasonr-web 340c6d8): the web driver could not choose a list's order (`order: byName`), on the base's lists too. A table's sorting header now carries its order for UI tests, and a table keeps the order's input among the filters when its headers do not choose every order.
 
 ## 11. Not in this plan
 
