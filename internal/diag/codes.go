@@ -497,6 +497,30 @@ var (
 	E1012 = errorSpec("E1012",
 		"rule overridden twice",
 		"rule %q is overridden twice in this extension: keep one override")
+	E1014 = errorSpec("E1014",
+		"inside the base",
+		"%s is inside the base: %s")
+	E1016 = errorSpec("E1016",
+		"nothing to add to",
+		"%s.%s: %s")
+	E1017 = errorSpec("E1017",
+		"a required parameter of an addition",
+		"parameter %s of in %s is required: a caller that does not know the extension leaves it out, so make it optional (T?) or give it a default")
+	E1018 = errorSpec("E1018",
+		"no such element of a screen",
+		"screen %s: %s")
+	E1019 = errorSpec("E1019",
+		"a required input nobody fills",
+		"readonly(%s): %s needs it and nothing on the screen gives its value, so the role that may run it cannot: keep it an input, or let the data give it")
+	E1020 = errorSpec("E1020",
+		"a contract names the extension",
+		"%s is the extension's: a contract test (*.contract.rr) states what the extension expects of the base and runs against the base alone, so it names only the base's surface")
+	E1015 = errorSpec("E1015",
+		"trust level",
+		"trust(%s): an extension is the owner's (trust(owner), the default) or a customer's (trust(customer)), once for the whole extension")
+	E1013 = errorSpec("E1013",
+		"excluding a required test",
+		"test %q is @required: tenant isolation and access hold for every extension, so no extension excludes it")
 )
 
 // E11xx — model version compatibility (reasonr check --against).

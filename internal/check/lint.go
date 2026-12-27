@@ -5,6 +5,7 @@ import (
 
 	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
 	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
 	"github.com/reasonr-lang/reasonr-compiler/internal/sema"
 	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
@@ -80,7 +81,9 @@ func runLint(pass *Pass) any {
 			kind, ok := unusedKinds[m.Kind]
 			// A member the compiler generated (a fan-out's cancel, a
 			// machine's steps) starts with "_" and is the author's to use or not.
-			if !ok || used[m] || m.Kind == types.Command && m.Public() || strings.HasPrefix(m.Name, "_") {
+			// A public command's body copy in a package (plan 0068) is an
+			// extension's to call.
+			if !ok || used[m] || m.Kind == types.Command && m.Public() || strings.HasPrefix(m.Name, "_") || strings.HasSuffix(m.Name, module.BaseSuffix) {
 				continue
 			}
 			pass.Report(diag.W1001, rangeOf(memberIdent(m)), kind, m.Name)

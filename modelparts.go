@@ -57,7 +57,9 @@ func programOf(mod *Module, ext string, test bool, f *modelFile) (*bytecode.Prog
 	var pm *pipeline.Model
 	var err error
 	if test {
-		pm, err = mod.mod.ModelWith(ext, nil)
+		// A test model file holds the excluded base tests: a run compares
+		// them with --compare (plan 0068).
+		pm, err = mod.mod.ModelCompare(ext, nil)
 	} else {
 		pm, err = mod.mod.ProductionModel(ext)
 	}
@@ -75,10 +77,28 @@ func programOf(mod *Module, ext string, test bool, f *modelFile) (*bytecode.Prog
 		// What the file says about the sources, from them.
 		m := &Model{pm: pm, ext: pm.Program.Extension, test: !pm.Program.Production, files: map[string]string{}, perf: map[string][]string{}}
 		m.index()
+		if f := pm.Module.PackageFile; f != nil && m.test {
+			if err := m.withPackage(f); err != nil {
+				return nil, cli.Built{}, err
+			}
+		}
 		*f = modelFile{Extension: m.ext, Test: m.test, UI: m.UI(), Scenarios: m.scenarios, Perf: m.perf, Files: m.files, Hash: m.hash}
+		if m.test {
+			// The scenarios in words: a run of the file shows a failed
+			// test's steps as people say them, without its code (plan 0068).
+			for _, sc := range m.scenarios {
+				m.Words(sc.Name)
+			}
+			f.Words = m.words
+		}
 	}
 	sc := schemagen.Generate(pm.Program, pm.Info)
 	prog := lower.ProgramInParts(pm.Program, pm.Info, pm.Checks)
+	// A customer's extension links with its package's base (plan 0068).
+	prog, sc, err = pipeline.Linked(pm, prog, sc)
+	if err != nil {
+		return nil, cli.Built{}, fmt.Errorf("compiler fault: %w", err)
+	}
 	// The sources and their checks go: the IR and the schema are all the
 	// bytecode needs.
 	pm = nil

@@ -75,6 +75,7 @@ func newModel(pm *pipeline.Model) (*Model, error) {
 // performance checks, the files and their hash.
 func (m *Model) index() {
 	p, fset := m.pm.Program, m.pm.Module.FileSet
+	var tests []*ast.TestDecl
 	for _, d := range p.Decls {
 		if c, ok := d.(*ast.CourseDecl); ok {
 			co := Course{Name: c.Name.Value, Role: c.Role.Name}
@@ -84,16 +85,32 @@ func (m *Model) index() {
 			m.courses = append(m.courses, co)
 			continue
 		}
-		t, ok := d.(*ast.TestDecl)
-		if !ok {
-			continue
+		if t, ok := d.(*ast.TestDecl); ok {
+			tests = append(tests, t)
 		}
+	}
+	// The excluded base tests are listed with their exclusions; they are in
+	// the program only when it is built to compare.
+	excluded := map[*ast.TestDecl]*Exclusion{}
+	for _, x := range p.Excluded {
+		t := p.ExcludedTests[x]
+		if t == nil {
+			continue // a package's base test (withPackage)
+		}
+		pos := fset.Position(x.Pos())
+		excluded[t] = &Exclusion{Reason: x.Reason.Value, Extension: p.Extension, File: pos.Filename, Line: pos.Line}
+		if !p.Compare {
+			tests = append(tests, t)
+		}
+	}
+	for _, t := range tests {
 		pos, e := fset.Position(t.Pos()), fset.Position(t.End())
 		end := e.Line
 		if e.Column == 1 && end > pos.Line {
 			end-- // the end is at the start of the next line
 		}
-		s := Scenario{Name: t.Name.Value, File: pos.Filename, Line: pos.Line, End: end}
+		s := Scenario{Name: t.Name.Value, File: pos.Filename, Line: pos.Line, End: end,
+			Required: t.Required.IsValid(), Excluded: excluded[t]}
 		if t.Lesson != nil {
 			s.Lesson = t.Lesson.Value
 			s.Hints = map[int]string{}
@@ -241,16 +258,40 @@ type Scenario struct {
 	// the ## lines that start with [de] are the German text of the step
 	// above them (the instructions' voice-over and subtitles).
 	Translated map[string]map[int]string
+	// Required is a base test marked @required: no extension excludes it
+	// (plan 0068).
+	Required bool
+	// Excluded is the extension's exclusion of this base test; nil when
+	// the test is not excluded. An excluded test runs only in a model built
+	// to compare (Options.Compare).
+	Excluded *Exclusion
 }
+
+// Exclusion is an extension's exclusion of a base test: its reason, the
+// extension and where it excludes it (plan 0068).
+type Exclusion struct {
+	Reason    string
+	Extension string
+	File      string
+	Line      int
+}
+
+// HasSources reports whether the model was built from its sources; a
+// model read from a model file has none (plan 0068: a run shows a failed
+// test's scenario in words, not its code).
+func (m *Model) HasSources() bool { return m.pm != nil }
 
 // Words are the steps of the test name in words by their lines — what
 // reasonr scenarios says of them, in the base language (plan 0057, T4):
-// the manual driver's checklist shows them. nil — no such test, or a model
-// read from a model file, which has no sources to word.
+// the manual driver's checklist shows them, and a run of a model file shows
+// a failed test's (plan 0068). nil — no such test. A model file keeps them.
 func (m *Model) Words(name string) map[int]string {
+	if m.pm == nil && m.words == nil {
+		return nil
+	}
 	m.wordsOnce.Do(func() {
 		if m.pm == nil || m.pm.Info == nil {
-			return
+			return // a model file's are its own
 		}
 		scs, _ := tools.Scenarios(m.pm.Program, m.pm.Info, m.UI(), "")
 		m.words = map[string]map[int]string{}

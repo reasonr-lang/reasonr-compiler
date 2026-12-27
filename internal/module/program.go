@@ -28,6 +28,25 @@ type Program struct {
 	Decls []ast.Decl
 	// Excluded lists the exclusions of base tests that found their test.
 	Excluded []*ast.ExcludeDecl
+	// ExcludedTests are the base tests the exclusions name, by exclusion:
+	// absent from Decls, unless the program is built to compare (Compare),
+	// when they stay and run beside the others (plan 0068).
+	ExcludedTests map[*ast.ExcludeDecl]*ast.TestDecl
+	// Compare: the excluded base tests stay in Decls.
+	Compare bool
+	// Trust is the extension's trust level (plan 0068): TrustOwner sees
+	// the whole base, TrustCustomer only its surface.
+	Trust Trust
+	// InQueries are the extension's additions to the base's lists, and
+	// Wraps the base's public commands an addition wraps, by full name
+	// ("Hiring\x00Application.Reject"): the extension's command replaces
+	// the base's at linking, and the base's body is <name>$base (plan 0068).
+	InQueries []*InQuery
+	Wraps     []string
+	// AddedParams are the parameters the additions give the base's
+	// commands and queries (*ast.Param): a base's form that lists its
+	// inputs gets theirs, a list its filters.
+	AddedParams map[ast.Node]bool
 	// Production: the production program, without tests and fakes.
 	Production bool
 	// Std holds the declarations of the standard UI catalog: primitives and
@@ -174,6 +193,14 @@ func (p *Program) key(d ast.Node, name string) string { return p.Context(d) + "\
 // FromExtension reports whether a declaration or member came from an extension.
 func (p *Program) FromExtension(n ast.Node) bool { return p.origin[n] }
 
+// copied marks a copy an expansion makes of a declaration or a member as
+// coming from where the original came from.
+func (p *Program) copied(from, to ast.Node) {
+	if p.origin[from] {
+		p.origin[to] = true
+	}
+}
+
 // MemberOrigin reports where a member of a type comes from: generated —
 // the compiler wrote it (a generated file other than a trait copy); trait —
 // the file and line of the trait member it was copied from.
@@ -226,6 +253,35 @@ func (m *Module) ProgramWith(name string, real []string) (*Program, []*diag.Diag
 	return m.program(name, false, real)
 }
 
+// ProgramCompare builds the test program like ProgramWith with the base
+// tests the extension excludes kept (plan 0068): a run compares them.
+func (m *Module) ProgramCompare(name string, real []string) (*Program, []*diag.Diagnostic, error) {
+	return m.programOf(name, false, real, true)
+}
+
+// PackageProgram builds the base program a package holds (plan 0068): the
+// test one with test, with a private <name>$base copy of each public
+// command's body, which an extension's addition to the command calls.
+func (m *Module) PackageProgram(test bool) (*Program, []*diag.Diagnostic, error) {
+	m.packaging = true
+	defer func() { m.packaging = false }()
+	if test {
+		return m.programOf("", false, nil, true)
+	}
+	return m.programOf("", true, nil, false)
+}
+
+// FromPackage reports whether the program's base is a package's
+// declarations: its bodies are in the package's program (plan 0068).
+func (p *Program) FromPackage() bool {
+	for _, f := range p.Files {
+		if f.Decl {
+			return true
+		}
+	}
+	return false
+}
+
 // Production builds the production program with extension name: the model
 // without tests and fakes, which the engine runs outside test mode.
 func (m *Module) Production(name string) (*Program, []*diag.Diagnostic, error) {
@@ -233,7 +289,12 @@ func (m *Module) Production(name string) (*Program, []*diag.Diagnostic, error) {
 }
 
 func (m *Module) program(name string, production bool, real []string) (*Program, []*diag.Diagnostic, error) {
-	p := &Program{Extension: name, Production: production, origin: map[ast.Node]bool{}, fakes: map[ast.Node]bool{}, mod: m}
+	return m.programOf(name, production, real, false)
+}
+
+func (m *Module) programOf(name string, production bool, real []string, compare bool) (*Program, []*diag.Diagnostic, error) {
+	p := &Program{Extension: name, Production: production, Compare: compare && !production,
+		origin: map[ast.Node]bool{}, fakes: map[ast.Node]bool{}, mod: m}
 	var ext *Extension
 	if name != "" {
 		if ext = m.Extension(name); ext == nil {
@@ -251,7 +312,7 @@ func (m *Module) program(name string, production bool, real []string) (*Program,
 		p.Files = append(p.Files, f)
 		for _, d := range f.AST.Decls {
 			switch d := d.(type) {
-			case *ast.ExtendDecl, *ast.ExcludeDecl:
+			case *ast.ExtendDecl, *ast.ExcludeDecl, *ast.TrustDecl:
 				// Error E1009 was reported on load.
 			case *ast.FakeDecl:
 				if f.Fake {
@@ -267,6 +328,9 @@ func (m *Module) program(name string, production bool, real []string) (*Program,
 	var bag diag.Bag
 	p.mergeFakes(fakes, real)
 	p.mergeParts()
+	if m.packaging {
+		p.addBaseCopies()
+	}
 	if ext == nil {
 		p.expandPatterns(&bag)
 		p.expandTraits(&bag)
@@ -278,6 +342,10 @@ func (m *Module) program(name string, production bool, real []string) (*Program,
 		p.expandScopes(&bag)
 		p.expandMachines(&bag)
 		return p, bag.List(), nil
+	}
+	p.Trust = TrustOwner
+	if p.FromPackage() {
+		p.Trust = TrustCustomer // a package's base has only its surface to name
 	}
 	mg := newMerger(p)
 	for _, f := range ext.Files {
@@ -303,6 +371,38 @@ func (m *Module) program(name string, production bool, real []string) (*Program,
 	p.expandScopes(&bag)
 	p.expandMachines(&bag)
 	return p, bag.List(), nil
+}
+
+// addBaseCopies adds a private copy of each public command's body to its
+// aggregate or actor (BaseCopy): a package's program has every one an
+// extension's addition may call.
+func (p *Program) addBaseCopies() {
+	for i, d := range p.Decls {
+		e, ok := d.(*ast.EntityDecl)
+		if !ok || e.Owner != nil || !e.IsAggregate && !e.IsActor {
+			continue
+		}
+		var copies []ast.Member
+		for _, m := range e.Members {
+			if c, ok := m.(*ast.CommandDecl); ok && c.Body != nil && isPublic(c.Name.Name) {
+				if len(c.Body.List) > 0 {
+					if _, prep := c.Body.List[0].(*ast.PrepareStmt); prep {
+						continue // an addition does not add to it (E1016)
+					}
+				}
+				copies = append(copies, BaseCopy(c))
+			}
+		}
+		if len(copies) > 0 {
+			cp := *e
+			cp.Members = append(append([]ast.Member(nil), e.Members...), copies...)
+			p.Decls[i] = &cp
+			if ps := p.parts[e]; ps != nil {
+				delete(p.parts, e)
+				p.parts[&cp] = ps
+			}
+		}
+	}
 }
 
 // mergeFakes adds the members of fakes to copies of their external systems.
@@ -369,7 +469,29 @@ type merger struct {
 	screens map[string]*ast.ScreenDecl
 	// Excluded tests.
 	excluded map[int]bool
+	// trust is the extension's trust declaration, or nil.
+	trust *ast.TrustDecl
+	// ins are the additions by the member they add to; rows the copies of
+	// the rows' value types the additions add columns to.
+	ins  map[string]*ast.InDecl
+	rows map[string]*ast.ValueDecl
 }
+
+// Trust is an extension's trust level (plan 0068).
+type Trust string
+
+const (
+	// TrustOwner is an extension of the base's owner: it sees the whole
+	// base, as the base's own code does; the owner mends it when the base
+	// changes.
+	TrustOwner Trust = "owner"
+	// TrustCustomer is a customer's extension: it names only the base's
+	// surface, so the base may change its inside freely.
+	TrustCustomer Trust = "customer"
+)
+
+// Customer reports whether the program is a customer's extension.
+func (p *Program) Customer() bool { return p.Trust == TrustCustomer }
 
 type extType struct {
 	decl    ast.Decl // a copy of *ast.EntityDecl
@@ -415,14 +537,46 @@ func (mg *merger) decl(d ast.Decl) {
 		} else {
 			mg.extendType(d)
 		}
+	case *ast.TrustDecl:
+		level := Trust(d.Level.Name)
+		switch {
+		case level != TrustOwner && level != TrustCustomer:
+			mg.bag.Add(diag.E1015, rangeOf(d), d.Level.Name)
+		case mg.trust != nil && Trust(mg.trust.Level.Name) != level:
+			mg.bag.Add(diag.E1015, rangeOf(d), d.Level.Name).Note(rangeOf(mg.trust), "the other trust level")
+		default:
+			mg.trust = d
+			mg.p.Trust = level
+		}
 	case *ast.ExcludeDecl:
+		if mg.p.Production {
+			return // a production program has no tests to exclude
+		}
 		i, ok := mg.tests[d.Test.Value]
+		if required, inPackage := mg.p.mod.BaseTests[d.Test.Value]; !ok && inPackage {
+			// A package's base test: its program has it (plan 0068).
+			if required {
+				mg.bag.Add(diag.E1013, rangeOf(d.Test), d.Test.Value)
+				return
+			}
+			mg.p.Excluded = append(mg.p.Excluded, d)
+			return
+		}
 		if !ok {
 			mg.bag.Add(diag.E1007, rangeOf(d.Test), d.Test.Value)
 			return
 		}
+		t := mg.p.Decls[i].(*ast.TestDecl)
+		if t.Required.IsValid() {
+			mg.bag.Add(diag.E1013, rangeOf(d.Test), d.Test.Value).Note(rangeOf(t.Name), "marked @required here")
+			return
+		}
 		mg.excluded[i] = true
 		mg.p.Excluded = append(mg.p.Excluded, d)
+		if mg.p.ExcludedTests == nil {
+			mg.p.ExcludedTests = map[*ast.ExcludeDecl]*ast.TestDecl{}
+		}
+		mg.p.ExcludedTests[d] = t
 	default:
 		mg.p.Decls = append(mg.p.Decls, d)
 		mg.p.origin[d] = true
@@ -462,6 +616,9 @@ func (mg *merger) extendType(d *ast.ExtendDecl) {
 			// decision 21): it would drop the extension's fields.
 			mg.bag.Add(diag.E1010, rangeOf(d.Name), d.Name.Name).Note(rangeOf(b.Name), noteHere)
 			return
+		case *ast.ScreenDecl:
+			mg.screenOps(d, b)
+			return
 		case nil:
 			mg.bag.Add(diag.E1002, rangeOf(d.Name), kindType, d.Name.Name)
 			return
@@ -490,6 +647,12 @@ func (mg *merger) member(t *extType, m ast.Member) {
 	name := memberName(m)
 	b := t.base[name]
 	switch m := m.(type) {
+	case *ast.ScreenOp:
+		mg.bag.Add(diag.E1018, rangeOf(m.Op), t.name.Name, m.Op.Name+" is an operation on a screen's element, and "+t.name.Name+" is not a screen")
+		return
+	case *ast.InDecl:
+		mg.in(t, m)
+		return
 	case *ast.OnDecl:
 		// The event is checked in finish: it may be declared further down in the extension.
 		t.ons = append(t.ons, m)
@@ -527,6 +690,11 @@ func (mg *merger) member(t *extType, m ast.Member) {
 		}
 		return
 	default:
+		if bf, ok := b.(*ast.FieldDecl); ok && bf.Was != nil && bf.Was.Name == mg.p.Extension+"."+name {
+			// The base took the extension's field (@was(acme.name), plan
+			// 0068): its values are the base's now.
+			return
+		}
 		if b != nil {
 			mg.bag.Add(diag.E1003, memberRange(m), name).Note(memberRange(b), noteHere)
 			return
@@ -581,7 +749,7 @@ func addToPart(nodes []ast.UINode, part string, add []ast.UINode) ([]ast.UINode,
 	for i, n := range nodes {
 		switch n := n.(type) {
 		case *ast.PrimNode:
-			if n.Name.Name == part {
+			if n.Name.Name == part || slotOf(n) == part {
 				cp := *n
 				cp.Children = append(append([]ast.UINode(nil), n.Children...), add...)
 				set(i, &cp)
@@ -615,6 +783,19 @@ func addToPart(nodes []ast.UINode, part string, add []ast.UINode) ([]ast.UINode,
 	return out, found
 }
 
+// slotOf is the slot a layout line names, Actions(slot: approval), or "".
+func slotOf(n *ast.PrimNode) string {
+	if n.Args == nil {
+		return ""
+	}
+	for _, a := range n.Args.Args {
+		if id, ok := a.Value.(*ast.Ident); ok && a.Name != nil && a.Name.Name == "slot" {
+			return id.Name
+		}
+	}
+	return ""
+}
+
 // finish checks reactions and removes excluded tests.
 func (mg *merger) finish() {
 	for _, t := range mg.types {
@@ -641,7 +822,7 @@ func (mg *merger) finish() {
 			*t.members = kept
 		}
 	}
-	if len(mg.excluded) > 0 {
+	if len(mg.excluded) > 0 && !mg.p.Compare {
 		decls := mg.p.Decls[:0:0]
 		for i, d := range mg.p.Decls {
 			if !mg.excluded[i] {

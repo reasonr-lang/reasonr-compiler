@@ -39,3 +39,5 @@ extend Twice.Actions  # want "E1011"
   Toolbar
 
 exclude(test: "No such test", reason: "x")  # want "E1007"
+exclude(test: "Required", reason: "x")  # want "E1013"
+trust(partner)  # want "E1015"

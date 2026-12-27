@@ -57,18 +57,23 @@ func (p *Program) expandPrepares(bag *diag.Bag) {
 				cp := *e
 				cp.Members = append([]ast.Member(nil), e.Members...)
 				out = &cp
+				p.copied(e, out)
 			}
 			if vd == nil {
 				// Reported: the command goes on without its prepare, so the
 				// checker does not repeat the error.
 				cp := *c
 				cp.Body = &ast.Block{Start: c.Body.Start, EndPos: c.Body.EndPos, List: c.Body.List[1:]}
+				p.copied(c, &cp)
 				out.Members[j] = &cp
 				continue
 			}
 			out.Members[j] = cmd
 			out.Members = append(out.Members, q)
 			p.Decls = append(p.Decls, vd)
+			p.copied(c, cmd)
+			p.copied(c, q)
+			p.copied(c, vd)
 			names[p.key(e, value)] = true
 			if p.Prepares == nil {
 				p.Prepares = map[*ast.CommandDecl]string{}

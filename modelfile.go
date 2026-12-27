@@ -33,6 +33,8 @@ type modelFile struct {
 	Perf      map[string][]string
 	Files     map[string]string
 	Hash      string
+	// Words are the scenarios' steps in words by test, then line (Words).
+	Words map[string]map[int]string
 }
 
 // Encode returns the model file of the model.
@@ -41,9 +43,14 @@ func (m *Model) Encode() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if m.test {
+		for _, sc := range m.scenarios {
+			m.Words(sc.Name)
+		}
+	}
 	var b bytes.Buffer
 	err = writeModelFile(&b, &modelFile{Extension: m.ext, Test: m.test, program: prog, UI: m.UI(),
-		Scenarios: m.scenarios, Perf: m.perf, Files: m.files, Hash: m.hash})
+		Scenarios: m.scenarios, Perf: m.perf, Files: m.files, Hash: m.hash, Words: m.words})
 	return b.Bytes(), err
 }
 
@@ -80,7 +87,7 @@ func decode(data []byte) (*Model, error) {
 		return nil, fmt.Errorf("model file: %w", err)
 	}
 	m := &Model{bc: bc, mach: mach, ext: f.Extension, test: f.Test, ui: f.UI,
-		scenarios: f.Scenarios, perf: f.Perf, files: f.Files, hash: f.Hash}
+		scenarios: f.Scenarios, perf: f.Perf, files: f.Files, hash: f.Hash, words: f.Words}
 	if m.ui == nil {
 		m.ui = &UI{}
 	}

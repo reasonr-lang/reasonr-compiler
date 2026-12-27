@@ -94,6 +94,7 @@ type fanouts struct {
 func (f *fanouts) expand() *ast.EntityDecl {
 	out := *f.e
 	out.Members = nil
+	f.p.copied(f.e, &out)
 	var stmts []ast.Stmt
 	for _, m := range f.e.Members {
 		c, ok := m.(*ast.CommandDecl)
@@ -103,6 +104,7 @@ func (f *fanouts) expand() *ast.EntityDecl {
 		}
 		cp := *c
 		cp.Body = f.walk(c.Body, &stmts)
+		f.p.copied(c, &cp)
 		out.Members = append(out.Members, &cp)
 	}
 	if f.n == 0 {

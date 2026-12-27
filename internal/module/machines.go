@@ -270,10 +270,17 @@ func (p *Program) expandEntity(e *ast.EntityDecl, enums map[string]*ast.EnumDecl
 	}
 	out := *e
 	out.Members = nil
+	p.copied(e, &out)
 	whenN := 0
 	nested := p.ownCallsOnly(e)
 	for _, m := range rest {
 		c, ok := m.(*ast.CommandDecl)
+		if ok && c.Body == nil && c.When != nil {
+			// A package's declaration (plan 0068): its guard is in the
+			// base's program, and its number is the guard's there.
+			whenN++
+			gen.guardStmts(c, whenN, e.Owner == nil && !nested[c.Name.Name])
+		}
 		if !ok || c.Body == nil {
 			out.Members = append(out.Members, m)
 			continue
@@ -302,6 +309,7 @@ func (p *Program) expandEntity(e *ast.EntityDecl, enums map[string]*ast.EnumDecl
 			delete(p.Prepares, c)
 			p.Prepares[&cp] = q
 		}
+		p.copied(c, &cp)
 		out.Members = append(out.Members, &cp)
 	}
 	out.Members = append(out.Members, genMembers...)
@@ -957,7 +965,9 @@ func (p *Program) ownCallsOnly(e *ast.EntityDecl) map[string]bool {
 	}
 	out := map[string]bool{}
 	for name, called := range private {
-		if called && !outside[name] {
+		// A public command's body copy (plan 0068) is the command's to
+		// check, as the extension's addition calls it.
+		if (called || strings.HasSuffix(name, BaseSuffix)) && !outside[name] {
 			out[name] = true
 		}
 	}

@@ -48,20 +48,35 @@ func (r *run) history(owner model.TypeRef, s *bytecode.Site, regs []model.Value)
 	list := a.Mark()
 	for i := range entries {
 		e := &entries[i]
-		if strings.HasPrefix(e.Event, "_") {
+		start := e.Event == model.MovedEvent
+		if strings.HasPrefix(e.Event, "_") && !start {
 			continue // the generated code's own events (a machine's _statusEntered) are not history
 		}
 		rec := a.Mark()
 		for _, f := range row.Fields {
 			switch f.Name {
 			case "name":
-				a.Push(a.String(e.Event))
+				a.Push(a.String(strings.TrimPrefix(e.Event, "_")))
 			case "text":
+				if start {
+					// A record an import brought without its history (plan 0068).
+					a.Push(a.String("Moved in: the history before is the source system's"))
+					continue
+				}
 				a.Push(a.String(eventText(r.m.schema.Type(owner), e)))
 			case "at":
 				a.Push(model.Timestamp(e.At))
 			case "by":
 				a.Push(a.String(e.By))
+			case "moved":
+				// When an import brought it (plan 0068); none for the engine's own.
+				if e.Moved.IsZero() {
+					a.Push(model.None)
+				} else {
+					a.Push(model.Timestamp(e.Moved))
+				}
+			case "reconstructed":
+				a.Push(model.Bool(e.Reconstructed || start))
 			case "args":
 				m := a.Mark()
 				for _, arg := range e.Args {

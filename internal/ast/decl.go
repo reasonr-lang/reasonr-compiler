@@ -255,11 +255,14 @@ type TestDecl struct {
 	// Lesson is @lesson("title"): the test is a lesson for a trainee
 	// (compiler plan 0045), its steps' ## texts the lesson's hints.
 	Lesson *BasicLit
-	Setup  []Stmt // let before the sections
-	Given  *GivenBlock
-	When   *WhenBlock
-	Then   *ThenBlock
-	EndPos source.Pos
+	// Required is @required: a base test no extension may exclude (tenant
+	// isolation, access; plan 0068); NoPos when absent.
+	Required source.Pos
+	Setup    []Stmt // let before the sections
+	Given    *GivenBlock
+	When     *WhenBlock
+	Then     *ThenBlock
+	EndPos   source.Pos
 }
 
 // CourseDecl is a course: a role's lessons in order (plan 0045), in a
@@ -330,6 +333,15 @@ type ExcludeDecl struct {
 	Reason  *BasicLit
 }
 
+// TrustDecl is trust(customer) in an extension: the extension sees only
+// the base's surface (plan 0068); without it an extension in the base's
+// module is the owner's and sees everything.
+type TrustDecl struct {
+	Trust  source.Pos
+	Level  *Ident // customer or owner
+	Rparen source.Pos
+}
+
 // LetDecl is a top-level let (shared test fixtures).
 type LetDecl struct {
 	Doc *CommentGroup
@@ -363,6 +375,9 @@ func (*PermissionsDecl) declNode()         {}
 func (d *TestDecl) Pos() source.Pos        { return annStart(d.AnnPos, d.Test) }
 func (d *ExtendDecl) Pos() source.Pos      { return d.Extend }
 func (d *ExcludeDecl) Pos() source.Pos     { return d.Exclude }
+func (d *TrustDecl) Pos() source.Pos       { return d.Trust }
+func (d *TrustDecl) End() source.Pos       { return d.Rparen + 1 }
+func (*TrustDecl) declNode()               {}
 func (d *LetDecl) Pos() source.Pos         { return d.Let.Pos() }
 func (d *BadDecl) Pos() source.Pos         { return d.From }
 

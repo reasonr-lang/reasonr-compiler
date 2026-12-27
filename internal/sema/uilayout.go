@@ -241,7 +241,7 @@ func (l *layout) newNode(kind NodeKind, n ast.UINode, parent *Node) *Node {
 func (l *layout) part(x *uiCtx, n *ast.PrimNode, parent *Node, pt *Part) *Node {
 	node := l.newNode(NodePart, n, parent)
 	node.Part = pt
-	if n.Args != nil || n.Binding != nil || n.Cond != nil {
+	if (n.Args != nil && !onlySlot(n.Args)) || n.Binding != nil || n.Cond != nil {
 		l.c.bag.Add(diag.E0702, rangeOf(n.Name), diag.Message{Format: textUIPartExtra, Args: []any{pt.Name}})
 	}
 	if n.Label != nil {
@@ -817,4 +817,16 @@ func lowerFirst(s string) string {
 func isCreate(m *types.Method) bool {
 	c, ok := m.Node.(*ast.CommandDecl)
 	return ok && c.Create.IsValid()
+}
+
+// onlySlot reports whether a part's arguments are its slot alone:
+// Actions(slot: approval) names the line a customer's extension adds to
+// (compiler plan 0068).
+func onlySlot(args *ast.ArgList) bool {
+	if len(args.Args) != 1 {
+		return false
+	}
+	a := args.Args[0]
+	_, ident := a.Value.(*ast.Ident)
+	return a.Name != nil && a.Name.Name == "slot" && ident
 }

@@ -5,12 +5,16 @@
     Event placed
     Rule rate (1 instr.)
     Command place
+    Command Place
+    Command Place2
+    Query List
   Value Money
   Projection Mart
     ID id
   Screen OrderPage
   Screen Twice
   Test "Base"
+  Test "Required"
 == acme
   Entity Order
     ID id
@@ -18,14 +22,19 @@
     Event placed
   + Rule rate (1 instr.)
     Command place
+    Command Place
+    Command Place2
+    Query List
   + On placed
   + Field extra
+    Command place$base
   Value Money
   Projection Mart
     ID id
   Screen OrderPage
   Screen Twice
   Test "Base"
+  Test "Required"
 == beta
   Entity Order
     ID id
@@ -33,12 +42,16 @@
     Event placed
     Rule rate (1 instr.)
     Command place
+    Command Place
+    Command Place2
+    Query List
   Value Money
   Projection Mart
     ID id
   Screen OrderPage
   Screen Twice
   Test "Base"
+  Test "Required"
 + Entity B
   + Field x
 == gamma
@@ -48,11 +61,15 @@
     Event placed
     Rule rate (1 instr.)
     Command place
+    Command Place
+    Command Place2
+    Query List
   Value Money
   Projection Mart
     ID id
   Screen OrderPage
   Screen Twice
   Test "Base"
+  Test "Required"
 + Entity C
   + Field x

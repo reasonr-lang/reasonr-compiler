@@ -1,0 +1,10 @@
+let k1 = new Application.Id
+
+test "A refusal raises rejected"
+  given
+    [k1].Apply(name: "Emma").as(recruiter)
+    [k1].Rate(points: 2).as(recruiter)  # want "E1020"
+  when
+    [k1].Reject(why: salary).as(recruiter)
+  then
+    notification(rejectionLetter(applicationId: k1), to: role(recruiter))

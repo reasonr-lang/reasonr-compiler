@@ -3,3 +3,10 @@ test "Base"
     [o].place().as(admin)
   then
     error(failed)
+
+@required
+test "Required"
+  when
+    [o].place().as(admin)
+  then
+    error(failed)

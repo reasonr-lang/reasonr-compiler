@@ -166,6 +166,9 @@ type UINode struct {
 	Field     string `json:"field,omitempty"`
 	FieldType string `json:"fieldType,omitempty"`
 	Input     bool   `json:"input,omitempty"`
+	// ReadOnly: the input shows its value and is not edited (an
+	// extension's readonly, compiler plan 0068).
+	ReadOnly bool `json:"readOnly,omitempty"`
 	// Key is the node key in texts and places without a screen: Order.Edit, Toolbar#2.
 	Key string `json:"key,omitempty"`
 	// Text is the model text key that labels the field: OrderRow.placedAt

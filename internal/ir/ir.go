@@ -18,6 +18,10 @@ type Program struct {
 	Funcs []*Func
 	// Reactions are on reactions by event in declaration order.
 	Reactions []*Reaction
+	// Extends are an extension's additions to lists whose functions the
+	// program does not have: the base's, which linking against a package
+	// adds them to (compiler plan 0068).
+	Extends []*QueryExt
 
 	mu      sync.Mutex
 	byName  map[funcKey]*Func // index of Func

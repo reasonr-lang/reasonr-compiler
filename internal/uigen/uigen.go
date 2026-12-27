@@ -159,6 +159,9 @@ func (b *builder) node(n *sema.Node) model.UINode {
 	if n.Kind == sema.NodeField {
 		out.FieldType = n.FieldType.String()
 		out.Input = n.Role == sema.RoleInput
+		if f, ok := n.AST.(*ast.FieldNode); ok && f.ReadOnly.IsValid() && out.Input {
+			out.ReadOnly = true // an extension's readonly(field) (plan 0068)
+		}
 	}
 	out.Hint = b.hint(n)
 	if n.Method != nil {
@@ -187,6 +190,38 @@ func (b *builder) node(n *sema.Node) model.UINode {
 	out.Children = b.nodes(n.Children)
 	for _, name := range n.Auto {
 		out.Children = append(out.Children, b.autoPart(n, name)...)
+	}
+	out.Children = append(out.Children, b.addedInputs(n, out.Children)...)
+	return out
+}
+
+// addedInputs are the inputs of a command's parameters an extension added
+// (in Command, plan 0068) that a form listing its inputs does not list:
+// the form of the tenant gets them.
+func (b *builder) addedInputs(n *sema.Node, children []model.UINode) []model.UINode {
+	if n.Method == nil || n.Method.Kind != types.Command || b.info.Added == nil {
+		return nil
+	}
+	listed := map[string]bool{}
+	var walk func([]model.UINode)
+	walk = func(list []model.UINode) {
+		for _, c := range list {
+			if c.Kind == model.UIFieldNode && c.Input {
+				listed[c.Field] = true
+			}
+			walk(c.Children)
+		}
+	}
+	walk(children)
+	if len(listed) == 0 {
+		return nil // the inputs are automatic: they have every parameter
+	}
+	var out []model.UINode
+	what := n.Owner.Name + "." + n.Method.Name + "."
+	for _, a := range n.Args {
+		if a.Input && a.Param != nil && b.info.Added[a.Param.Node] && !listed[a.Name] {
+			out = append(out, b.autoField(a.Name, what+a.Name, a.Type, sema.RoleInput, 1))
+		}
 	}
 	return out
 }

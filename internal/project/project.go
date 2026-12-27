@@ -41,6 +41,9 @@ type File struct {
 	Src      string            // source directory relative to the file; src by default
 	Requires []Require         // by module path
 	Replace  map[string]string // module path → local directory relative to the file
+	// Base is a customer's project's base: the owner's package
+	// (reasonr build --package) relative to the file (compiler plan 0068).
+	Base string
 }
 
 // Require is a dependency: a module path and a version.
@@ -76,6 +79,8 @@ func Parse(data []byte) (*File, error) {
 				if value != "" {
 					f.Src = filepath.FromSlash(value)
 				}
+			case "base":
+				f.Base = filepath.FromSlash(value)
 			case "requires", "replace":
 				section = key
 				if value != "" {
@@ -377,4 +382,15 @@ func EnvModules(deps []Dep, dirs []string) string {
 		parts = append(parts, d.Path+"="+dirs[i])
 	}
 	return strings.Join(parts, ";")
+}
+
+// BaseOf is the package the project whose sources are dir is built
+// against (base: in reasonr.yaml), its path; "" for a project with the
+// base's sources (compiler plan 0068).
+func BaseOf(dir string) (string, error) {
+	pdir, f, err := ForSrc(dir)
+	if err != nil || f == nil || f.Base == "" {
+		return "", err
+	}
+	return filepath.Join(pdir, f.Base), nil
 }

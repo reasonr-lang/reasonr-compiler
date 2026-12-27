@@ -424,6 +424,12 @@ var historyFields = map[string]types.Type{
 	// (Context.Type:id), a role (role admin), an external system's answer
 	// (system Stripe), a timer; "" for an event recorded before it was kept.
 	"by": tString,
+	// moved is when an import brought the event from another system, none
+	// for the engine's own; reconstructed — the import made it of a fact
+	// the source kept only as a state, or it is the start entry of a
+	// record that came without its history (plan 0068).
+	"moved":         &types.Optional{Elem: tTimestamp},
+	"reconstructed": types.Basics["bool"],
 }
 
 // history(id, pageReq) is a page of the events of an aggregate, newest first,

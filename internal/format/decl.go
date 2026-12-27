@@ -116,6 +116,8 @@ func (p *printer) decl(d ast.Decl) doc {
 		return p.typeDecl("extend ", d.Name, d.Members)
 	case *ast.ExcludeDecl:
 		return cat(text("exclude(test: "), p.lit(d.Test), text(", reason: "), p.lit(d.Reason), text(")"))
+	case *ast.TrustDecl:
+		return cat(text("trust("), p.ident(d.Level), text(")"))
 	case *ast.LetDecl:
 		return p.stmt(d.Let)
 	}
@@ -247,6 +249,9 @@ func (p *printer) member(m ast.Member) doc {
 		if m.Sorts != nil {
 			anns = cat(anns, p.sorts(m.Sorts), hardline)
 		}
+		if m.Shape != nil {
+			anns = cat(anns, text("@shape"), p.markArgs(m.Shape.Args), hardline)
+		}
 		if m.Was != nil {
 			anns = cat(anns, text("@was("), p.ident(m.Was), text(")"), hardline)
 		}
@@ -266,6 +271,61 @@ func (p *printer) member(m ast.Member) doc {
 	case *ast.RuleDecl:
 		head := cat(text("rule "), p.ident(m.Name), p.params(m.Params), text(" "), p.typ(m.Result))
 		return cat(head, p.trailing(m.Result.End()), p.stmts(m.Body))
+	case *ast.ScreenOp:
+		path := func(ids []*ast.Ident) doc {
+			var parts concat
+			for i, id := range ids {
+				if i > 0 {
+					parts = append(parts, text("."))
+				}
+				parts = append(parts, p.ident(id))
+			}
+			return parts
+		}
+		d := cat(p.ident(m.Op), text("("), path(m.Target))
+		switch {
+		case m.Where != nil:
+			d = cat(d, text(", "), p.ident(m.Where), text(": "), path(m.Other))
+		case m.Label != nil:
+			d = cat(d, text(", "), p.lit(m.Label))
+		}
+		return cat(d, text(")"))
+	case *ast.InDecl:
+		var anns doc
+		if m.Sorts != nil {
+			anns = cat(p.sorts(m.Sorts), hardline)
+		}
+		head := cat(anns, text("in "), p.ident(m.Name), p.params(m.Params), p.trailing(m.Params.Rparen+1))
+		if m.Body != nil {
+			return cat(head, p.stmts(m.Body))
+		}
+		l := &lines{p: p}
+		var first, last source.Pos
+		if m.Where != nil {
+			x := m.Where
+			first, last = m.WherePos, x.End()
+			l.add(m.WherePos, x.End(), func() doc { return cat(text(".where("), p.expr(x), text(")")) })
+		}
+		if m.Select != nil {
+			if !first.IsValid() {
+				first = m.SelectPos
+			}
+			last = m.Select[len(m.Select)-1].End() + 1
+			l.add(m.SelectPos, last, func() doc {
+				var parts concat
+				for i, id := range m.Select {
+					if i > 0 {
+						parts = append(parts, text(", "))
+					}
+					parts = append(parts, p.ident(id))
+				}
+				return cat(text(".select("), parts, text(")"))
+			})
+		}
+		if first.IsValid() {
+			l.tail(p.col(first), last)
+		}
+		return cat(head, indent(hardline, l.doc()))
 	case *ast.OnDecl:
 		var head doc = text("on ")
 		for _, id := range m.Path {
@@ -471,6 +531,9 @@ func (p *printer) test(d *ast.TestDecl) doc {
 	}
 	if d.Lesson != nil {
 		anns = cat(text("@lesson("), p.lit(d.Lesson), text(")"), hardline, anns)
+	}
+	if d.Required.IsValid() {
+		anns = cat(text("@required"), hardline, anns)
 	}
 	if d.Demo {
 		var steps []ast.TestStep

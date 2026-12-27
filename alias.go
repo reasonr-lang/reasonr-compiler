@@ -886,3 +886,7 @@ func AggFuncByName(name string) (AggFunc, bool) { return model.AggFuncByName(nam
 func ServeDAP(ctx context.Context, r io.Reader, w io.Writer, launch func(ctx context.Context, args map[string]any, d Debugger, out func(string)) error) error {
 	return dap.Serve(ctx, r, w, dap.Launch(launch))
 }
+
+// MovedEvent is the start entry of a record an import brought without its
+// history (compiler plan 0068): the history before it is the source's.
+const MovedEvent = model.MovedEvent

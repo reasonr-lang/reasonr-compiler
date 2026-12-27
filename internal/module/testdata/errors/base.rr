@@ -10,6 +10,17 @@ aggregate Order
   command place()
     placed()
 
+  command(admin) Place()
+    placed()
+
+  command(admin) Place2()
+    placed()
+
+  query(admin) List(pageReq PageRequest) page<Money>
+    return [Order]
+      .page(pageReq)
+      .select(Money(amount: 1))
+
 value Money
   amount decimal
 

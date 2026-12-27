@@ -417,6 +417,8 @@ func walkChildren(v Visitor, node Node) {
 	case *ExcludeDecl:
 		walkExpr(v, n.Test)
 		walkExpr(v, n.Reason)
+	case *TrustDecl:
+		walkIdent(v, n.Level)
 	case *LetDecl:
 		walkDoc(v, n.Doc)
 		Walk(v, n.Let)
@@ -481,6 +483,26 @@ func walkChildren(v Visitor, node Node) {
 		walkParams(v, n.Params)
 		walkType(v, n.Result)
 		walkBlock(v, n.Body)
+	case *ScreenOp:
+		walkIdent(v, n.Op)
+		for _, id := range n.Target {
+			walkIdent(v, id)
+		}
+		for _, id := range n.Other {
+			walkIdent(v, id)
+		}
+		if n.Label != nil {
+			walkExpr(v, n.Label)
+		}
+	case *InDecl:
+		walkDoc(v, n.Doc)
+		walkIdent(v, n.Name)
+		walkParams(v, n.Params)
+		walkBlock(v, n.Body)
+		walkExpr(v, n.Where)
+		for _, id := range n.Select {
+			walkIdent(v, id)
+		}
 	case *OnDecl:
 		walkDoc(v, n.Doc)
 		for _, id := range n.Path {

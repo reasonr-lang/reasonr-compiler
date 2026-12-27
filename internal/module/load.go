@@ -56,6 +56,11 @@ type Module struct {
 
 	fset  *source.FileSet
 	cache *Cache
+	// packaging: the programs are built for a package (PackageProgram).
+	packaging bool
+	// BaseTests are a package's base tests by name, true for @required
+	// (plan 0068): an extension excludes them by name.
+	BaseTests map[string]bool
 }
 
 // File is a parsed module file.
@@ -67,7 +72,10 @@ type File struct {
 	// Course: *.course.rr, the courses of lessons (compiler plan 0045).
 	Course bool
 	Perf   bool // *.perf.rr: performance tests (RFC §27.6)
-	Fake   bool // *.fake.rr
+	// Contract: *.contract.rr, a customer's expectations of the base
+	// (compiler plan 0068): tests that name only the base's surface.
+	Contract bool
+	Fake     bool // *.fake.rr
 	// The project part: a bounded context ("Taxi.Ordering"), an app,
 	// primitives, traits; Outside is a file outside the parts (error E1401).
 	// A flat module and extensions have no parts.
@@ -80,8 +88,11 @@ type File struct {
 	Outside    bool
 	// Dep is the dependency module the file comes from: the module path; "" for the project.
 	Dep string
-	Src *source.File
-	AST *ast.File
+	// Decl: a package's declarations of the base, without bodies (plan
+	// 0068): the base's program has them.
+	Decl bool
+	Src  *source.File
+	AST  *ast.File
 }
 
 // Extension is an extension: the files from extensions/<name>/.
@@ -210,6 +221,8 @@ func LoadDeps(fset *source.FileSet, fsys fs.FS, dir string, deps []Dep, cache *C
 				bag.Add(diag.E1009, source.Range{Start: d.Extend, End: d.Name.End()}, "extend")
 			case *ast.ExcludeDecl:
 				bag.Add(diag.E1009, source.Range{Start: d.Exclude, End: d.Test.End()}, "exclude")
+			case *ast.TrustDecl:
+				bag.Add(diag.E1009, source.Range{Start: d.Trust, End: d.End()}, "trust")
 			}
 		}
 		checkFakes(f, &bag)
@@ -217,10 +230,41 @@ func LoadDeps(fset *source.FileSet, fsys fs.FS, dir string, deps []Dep, cache *C
 	}
 
 	checkFakeSystems(m.Base, &bag)
+	if err := m.loadExtensions(fsys, dir, parts, &bag); err != nil {
+		return nil, nil, err
+	}
+	cache.prune(m)
+	return m, bag.List(), nil
+}
 
+// LoadWithBase loads the extensions of directory dir against a package's
+// base (plan 0068): the base's files are its declarations, without bodies.
+func LoadWithBase(fset *source.FileSet, fsys fs.FS, dir, pkgName string, base []DeclFile, tests map[string]bool) (*Module, []*diag.Diagnostic, error) {
+	m := &Module{Dir: dir, fset: fset, BaseTests: tests}
+	var bag diag.Bag
+	m.Std = m.cache.loadStd(fset, &bag)
+	parts := false
+	for _, d := range base {
+		src := fset.AddFile(pkgName+":"+d.Rel, []byte(d.Text))
+		file, diags := parser.ParseDecls(src)
+		bag.Append(diags...)
+		f := &File{Name: src.Name(), Rel: d.Rel, Context: d.Context, App: d.App, Dep: d.Dep, Primitives: d.Primitives,
+			Traits: d.Traits, Texts: d.Texts, Sections: d.Sections, Fake: d.Fake, Decl: true, Src: src, AST: file}
+		parts = parts || d.Context != "" || d.App != "" || d.Primitives || d.Traits
+		m.Base = append(m.Base, f)
+	}
+	if err := m.loadExtensions(fsys, dir, parts, &bag); err != nil {
+		return nil, nil, err
+	}
+	return m, bag.List(), nil
+}
+
+// loadExtensions loads the extensions of a module: extensions/<name>/.
+func (m *Module) loadExtensions(fsys fs.FS, dir string, parts bool, bag *diag.Bag) error {
+	cache := m.cache
 	exts, err := fs.ReadDir(fsys, ExtensionsDir)
 	if err != nil && !os.IsNotExist(err) {
-		return nil, nil, err
+		return err
 	}
 	for _, e := range exts {
 		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
@@ -229,30 +273,29 @@ func LoadDeps(fset *source.FileSet, fsys fs.FS, dir string, deps []Dep, cache *C
 		t := &Extension{Name: e.Name()}
 		if parts {
 			// An extension of a laid-out project repeats its parts (M4).
-			if t.Files, err = m.loadParts(fsys, dir, path.Join(ExtensionsDir, t.Name), &bag); err != nil {
-				return nil, nil, err
+			if t.Files, err = m.loadParts(fsys, dir, path.Join(ExtensionsDir, t.Name), bag); err != nil {
+				return err
 			}
 		} else {
 			names, err := rrFiles(fsys, path.Join(ExtensionsDir, t.Name))
 			if err != nil {
-				return nil, nil, err
+				return err
 			}
 			for _, name := range names {
-				f, err := cache.load(fset, fsys, dir, name, &bag)
+				f, err := cache.load(m.fset, fsys, dir, name, bag)
 				if err != nil {
-					return nil, nil, err
+					return err
 				}
 				t.Files = append(t.Files, f)
 			}
 		}
 		for _, f := range t.Files {
-			checkFakes(f, &bag)
-			checkACLFile(f, &bag)
+			checkFakes(f, bag)
+			checkACLFile(f, bag)
 		}
 		m.Extensions = append(m.Extensions, t)
 	}
-	cache.prune(m)
-	return m, bag.List(), nil
+	return nil
 }
 
 // loadFlat loads the base files of a flat module: *.rr at the root.
@@ -439,9 +482,10 @@ func (c *Cache) loadAll(fset *source.FileSet, fsys fs.FS, dir string, names []st
 		}
 		ast, diags := parser.Parse(it.sf)
 		name := names[i]
-		it.file = &File{Name: it.display, Rel: name, Test: strings.HasSuffix(name, ".test.rr") || strings.HasSuffix(name, ".demo.rr") || strings.HasSuffix(name, ".perf.rr") || strings.HasSuffix(name, ".course.rr"),
-			Course: strings.HasSuffix(name, ".course.rr"),
-			Demo:   strings.HasSuffix(name, ".demo.rr"), Perf: strings.HasSuffix(name, ".perf.rr"), Fake: strings.HasSuffix(name, ".fake.rr"), Src: it.sf, AST: ast}
+		it.file = &File{Name: it.display, Rel: name, Test: strings.HasSuffix(name, ".test.rr") || strings.HasSuffix(name, ".demo.rr") || strings.HasSuffix(name, ".perf.rr") || strings.HasSuffix(name, ".course.rr") || strings.HasSuffix(name, ".contract.rr"),
+			Contract: strings.HasSuffix(name, ".contract.rr"),
+			Course:   strings.HasSuffix(name, ".course.rr"),
+			Demo:     strings.HasSuffix(name, ".demo.rr"), Perf: strings.HasSuffix(name, ".perf.rr"), Fake: strings.HasSuffix(name, ".fake.rr"), Src: it.sf, AST: ast}
 		it.diags = diags
 	})
 	files := make([]*File, len(names))
@@ -641,4 +685,32 @@ func FileModule(file string) (dir, ext string) {
 		return up(dir, 2), filepath.Base(dir)
 	}
 	return dir, ""
+}
+
+// AddExtension adds an extension from texts by path inside it
+// ("contexts/Hiring/x.contract.rr"): a contract's tests built beside the
+// base (plan 0068). Its files are tests; one in contexts/<C>/ is that
+// bounded context's.
+func (m *Module) AddExtension(name string, files map[string]string) []*diag.Diagnostic {
+	var bag diag.Bag
+	t := &Extension{Name: name}
+	rels := make([]string, 0, len(files))
+	for rel := range files {
+		rels = append(rels, rel)
+	}
+	sort.Strings(rels)
+	for _, rel := range rels {
+		full := path.Join(ExtensionsDir, name, rel)
+		src := m.fset.AddFile(path.Join(m.Dir, full), []byte(files[rel]))
+		file, diags := parser.Parse(src)
+		bag.Append(diags...)
+		f := &File{Name: src.Name(), Rel: full, Test: strings.HasSuffix(rel, ".test.rr") || strings.HasSuffix(rel, ".contract.rr"),
+			Contract: strings.HasSuffix(rel, ".contract.rr"), Src: src, AST: file}
+		if parts := strings.Split(rel, "/"); len(parts) > 2 && parts[0] == ContextsDir {
+			f.Context = parts[1]
+		}
+		t.Files = append(t.Files, f)
+	}
+	m.Extensions = append(m.Extensions, t)
+	return bag.List()
 }

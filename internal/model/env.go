@@ -191,7 +191,17 @@ type HistoryEntry struct {
 	// actor, "role r", "system S" for an external system's answer, "timer",
 	// "migration"; "" when it was not kept.
 	By string
+	// Moved is when an import brought the event from another system
+	// (compiler plan 0068); zero for the engine's own events.
+	Moved time.Time
+	// Reconstructed: the import made the event of a fact the source kept
+	// only as a state (applied on a date): no author, no unit of work.
+	Reconstructed bool
 }
+
+// MovedEvent is the start entry of a record an import brought without its
+// history (plan 0068): the history before it is the source system's.
+const MovedEvent = "_moved"
 
 // HistoryArg is an event argument as text: a string as it is, other values in
 // canonical JSON; a personal argument of a forgotten subject is empty.

@@ -3,6 +3,7 @@ package sema
 import (
 	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
 	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
+	"github.com/reasonr-lang/reasonr-compiler/internal/module"
 	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
@@ -335,6 +336,11 @@ func (c *checker) memberBodies(td *types.Decl) {
 				b.fnBody(m.Body, m.Name)
 			}
 		case *ast.QueryDecl:
+			for _, iq := range c.prog.InQueries {
+				if iq.Query == m {
+					c.inQuery(td, m, iq)
+				}
+			}
 			if m.Body == nil {
 				continue // an external query: the system answers it (plan 0026)
 			}
@@ -410,4 +416,24 @@ func (c *checker) scopeMe(td *types.Decl, actor *ast.Ident) types.Type {
 		return d.ID
 	}
 	return nil
+}
+
+// inQuery checks an extension's addition to a list (plan 0068): its
+// conditions as a search's .where over the list's records, with the base's
+// parameters and the added ones; the columns it selects are the records'
+// fields.
+func (c *checker) inQuery(td *types.Decl, q *ast.QueryDecl, iq *module.InQuery) {
+	b := c.newBody(ctxQuery, td, c.methodOf(td, q))
+	b.me = c.meType(q.Access)
+	b.record = td
+	if w := iq.Decl.Where; w != nil {
+		b.where = true
+		b.cond(w)
+		b.where = false
+	}
+	for _, id := range iq.Decl.Select {
+		if o := recordField(td, id.Name); o != nil {
+			c.info.Uses[id] = o
+		}
+	}
 }
