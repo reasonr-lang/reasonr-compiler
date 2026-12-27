@@ -251,6 +251,11 @@ func (d *disasm) site(op Op, i uint32) string {
 	s := &d.f.Sites[i]
 	fixed := min(FixedArgs(op), len(s.Args))
 	pre, args := s.Args[:fixed], s.Args[fixed:]
+	// A site of a damaged program may lack the fixed arguments: NoReg
+	// prints as none.
+	for len(pre) < FixedArgs(op) {
+		pre = append(pre[:len(pre):len(pre)], NoReg)
+	}
 	switch op {
 	case OpCollList, OpCollSet, OpCollMap:
 		items := make([]string, len(args))
