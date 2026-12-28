@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("@language(#\n \nA)app()A0\n  A")

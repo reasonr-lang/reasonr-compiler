@@ -55,6 +55,11 @@ func (p *printer) annLine(anns []doc, annPos, kw source.Pos) doc {
 		// they would carry it into the declaration's lines, a "##" to
 		// another node. They stay as written.
 		end := p.src.LineStart(p.line(kw)) - 1
+		// The annotations may end on the keyword's line: `A)app`. Their
+		// text stays, up to the keyword.
+		if strings.TrimSpace(string(p.src.Source()[p.src.Offset(end+1):p.src.Offset(kw)])) != "" {
+			end = kw
+		}
 		if i := p.firstFrom(annPos); i < len(p.comments) && p.comments[i].Pos < end && p.line(p.comments[i].Pos) < p.line(end) {
 			for ; i < len(p.comments) && p.comments[i].Pos < end; i++ {
 				p.use(i)

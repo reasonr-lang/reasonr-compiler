@@ -315,6 +315,38 @@ func (p *parser) doc(pos source.Pos) *ast.CommentGroup {
 	return p.lineDocs[line]
 }
 
+// declDoc is a file's declaration's documentation: doc, or the header's
+// (headerDoc). A member keeps the "##" of its first line: the formatter
+// lays out an index's or an event's fields over lines of their own.
+func (p *parser) declDoc(doc *ast.CommentGroup) *ast.CommentGroup {
+	if doc != nil {
+		return doc
+	}
+	return p.headerDoc()
+}
+
+// headerDoc is "##" at the end of the last line of a file's declaration's
+// header that starts at the current token, when the header spans lines:
+// `tour A(\n) in A  ##`. The formatter joins such a header onto one line,
+// or ends its last line with the comment, and the comment stays the
+// declaration's documentation.
+func (p *parser) headerDoc() *ast.CommentGroup {
+	for i := p.i; i < len(p.toks); i++ {
+		switch p.toks[i].Kind {
+		case token.LBRACK, token.ASSIGN:
+			// A list or a value: the formatter may lay it out over lines
+			// and end one of them with the comment (`[\n  0,  ##\n]`).
+			return nil
+		case token.NEWLINE, token.INDENT, token.DEDENT, token.EOF:
+			if i == p.i {
+				return nil
+			}
+			return p.lineDocs[p.file.Line(p.toks[i-1].Pos)]
+		}
+	}
+	return nil
+}
+
 // ---------------------------------------------------------------------------
 // Common parts
 

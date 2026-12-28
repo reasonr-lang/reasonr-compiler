@@ -34,7 +34,7 @@ func (p *parser) parseFile() *ast.File {
 func (p *parser) parseDecl() ast.Decl {
 	doc := p.doc(p.tok.Pos)
 	anns := p.parseAnnotations()
-	doc = anns.doc(doc)
+	doc = p.declDoc(anns.doc(doc))
 	switch p.tok.Kind {
 	case token.APP:
 		return p.parseApp(doc, anns)

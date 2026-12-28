@@ -35,3 +35,8 @@ tour Welcome in Office
   when first visit
   when feature newBoard  # want "E0012"
   step Board "The board"
+
+# A tour's when heads it, above its steps.
+tour Later in Office
+  step Board "The board"
+  when first visit       # want "E0012"

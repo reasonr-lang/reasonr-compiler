@@ -23,3 +23,9 @@ aggregate Rider
   id uuid
   @hint("As the rider gave it")
   name string
+
+tour Joined(
+  admin
+) in Office  ## the header's documentation, the header joined
+  when feature tips
+  step Riders "Joined"

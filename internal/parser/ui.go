@@ -853,6 +853,12 @@ func (p *parser) parseTour(doc *ast.CommentGroup, anns *annotations) *ast.TourDe
 					p.syncLine()
 					return
 				}
+				if len(d.Steps) > 0 {
+					// The tour's when heads it, as the formatter writes it.
+					p.errorExpected("a step: the tour's when comes before its steps")
+					p.syncLine()
+					return
+				}
 				d.WhenPos = p.tok.Pos
 				p.next()
 				switch {

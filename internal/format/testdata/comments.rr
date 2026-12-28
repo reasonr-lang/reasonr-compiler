@@ -63,3 +63,8 @@ demo "Demo"   # after the demo name
   for i in range(2)
     [c1].SignUp().as(c1)  # after a step
   clock(+1h)
+
+aggregate Joined(
+  Archivable
+)  ## documentation at the end of a header on several lines
+  name string
