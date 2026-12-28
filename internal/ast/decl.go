@@ -14,7 +14,8 @@ type FeatureDecl struct {
 	Doc     *CommentGroup
 	Feature source.Pos
 	Name    *Ident
-	Date    *BasicLit // a YYYY-MM-DD string
+	Date    *BasicLit  // a YYYY-MM-DD string
+	EndPos  source.Pos // after ")"
 }
 
 // EnumDecl is an enum.
@@ -331,6 +332,7 @@ type ExcludeDecl struct {
 	Test    *BasicLit
 	Because source.Pos
 	Reason  *BasicLit
+	EndPos  source.Pos // after ")"
 }
 
 // TrustDecl is trust(customer) in an extension: the extension sees only
@@ -381,8 +383,13 @@ func (*TrustDecl) declNode()               {}
 func (d *LetDecl) Pos() source.Pos         { return d.Let.Pos() }
 func (d *BadDecl) Pos() source.Pos         { return d.From }
 
-func (d *RoleDecl) End() source.Pos       { return d.Name.End() }
-func (d *FeatureDecl) End() source.Pos    { return d.Date.End() }
+func (d *RoleDecl) End() source.Pos { return d.Name.End() }
+func (d *FeatureDecl) End() source.Pos {
+	if d.EndPos.IsValid() {
+		return d.EndPos
+	}
+	return d.Date.End()
+}
 func (d *EnumDecl) End() source.Pos       { return d.EndPos }
 func (d *ValueDecl) End() source.Pos      { return d.EndPos }
 func (d *EntityDecl) End() source.Pos     { return d.EndPos }
@@ -396,9 +403,14 @@ func (d *TraitDecl) Pos() source.Pos      { return d.Trait }
 func (d *TraitDecl) End() source.Pos      { return d.EndPos }
 func (d *TestDecl) End() source.Pos       { return d.EndPos }
 func (d *ExtendDecl) End() source.Pos     { return d.EndPos }
-func (d *ExcludeDecl) End() source.Pos    { return d.Reason.End() }
-func (d *LetDecl) End() source.Pos        { return d.Let.End() }
-func (d *BadDecl) End() source.Pos        { return d.To }
+func (d *ExcludeDecl) End() source.Pos {
+	if d.EndPos.IsValid() {
+		return d.EndPos
+	}
+	return d.Reason.End()
+}
+func (d *LetDecl) End() source.Pos { return d.Let.End() }
+func (d *BadDecl) End() source.Pos { return d.To }
 
 func (*RoleDecl) declNode()       {}
 func (*FeatureDecl) declNode()    {}

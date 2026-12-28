@@ -45,6 +45,7 @@ func TestGolden(t *testing.T) {
 				t.Errorf("unexpected errors:\n%s", render(fset, diags))
 			}
 			checkPositions(t, fset, file)
+			checkEnds(t, fset, file)
 			golden.Check(t, strings.TrimSuffix(path, ".rr")+".ast", []byte(ast.Dump(file)))
 		})
 	}

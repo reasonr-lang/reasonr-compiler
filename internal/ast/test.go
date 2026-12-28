@@ -32,7 +32,8 @@ type TestCall struct {
 	// .as(e1, role: dispatcher); nil — none.
 	AsRole *Ident
 	// Doc is the ## text above the step: a lesson's hint (plan 0045).
-	Doc *CommentGroup
+	Doc    *CommentGroup
+	EndPos source.Pos // after ")"
 }
 
 // TimeOffset is time offset ±duration: a shift of the scenario clock (RFC
@@ -41,6 +42,7 @@ type TestCall struct {
 type TimeOffset struct {
 	Time     source.Pos
 	Duration Expr
+	EndPos   source.Pos // after ")"
 }
 
 // Meanwhile is the steps that run between the checks of the when command
@@ -66,14 +68,16 @@ type ThenNotification struct {
 	Name         *Ident
 	Args         *ArgList // or nil
 	ToPos        source.Pos
-	To           Expr // or nil
+	To           Expr       // or nil
+	EndPos       source.Pos // after ")"
 }
 
 // ThenError is error name[(arguments)].
 type ThenError struct {
-	Error source.Pos
-	Name  *Ident
-	Args  *ArgList // or nil
+	Error  source.Pos
+	Name   *Ident
+	Args   *ArgList   // or nil
+	EndPos source.Pos // after ")"
 }
 
 // ThenRequest is request System.request(arguments).
@@ -81,7 +85,8 @@ type ThenRequest struct {
 	Request source.Pos
 	System  *Ident
 	Name    *Ident
-	Args    *ArgList // or nil
+	Args    *ArgList   // or nil
+	EndPos  source.Pos // after ")"
 }
 
 // ThenExpr is a performance test check (*.perf.rr, RFC §27.6): a
@@ -118,6 +123,9 @@ func (b *ThenBlock) End() source.Pos  { return b.EndPos }
 
 func (s *TestCall) Pos() source.Pos { return s.Call.Pos() }
 func (s *TestCall) End() source.Pos {
+	if s.EndPos.IsValid() {
+		return s.EndPos
+	}
 	if s.AsRole != nil {
 		return s.AsRole.End()
 	}
@@ -127,14 +135,22 @@ func (s *TestCall) End() source.Pos {
 	return s.Call.End()
 }
 func (s *TimeOffset) Pos() source.Pos { return s.Time }
-func (s *TimeOffset) End() source.Pos { return s.Duration.End() }
-func (s *TestStmt) Pos() source.Pos   { return s.Stmt.Pos() }
-func (m *Meanwhile) Pos() source.Pos  { return m.Meanwhile }
-func (m *Meanwhile) End() source.Pos  { return m.EndPos }
-func (s *TestStmt) End() source.Pos   { return s.Stmt.End() }
+func (s *TimeOffset) End() source.Pos {
+	if s.EndPos.IsValid() {
+		return s.EndPos
+	}
+	return s.Duration.End()
+}
+func (s *TestStmt) Pos() source.Pos  { return s.Stmt.Pos() }
+func (m *Meanwhile) Pos() source.Pos { return m.Meanwhile }
+func (m *Meanwhile) End() source.Pos { return m.EndPos }
+func (s *TestStmt) End() source.Pos  { return s.Stmt.End() }
 
 func (t *ThenNotification) Pos() source.Pos { return t.Notification }
 func (t *ThenNotification) End() source.Pos {
+	if t.EndPos.IsValid() {
+		return t.EndPos
+	}
 	switch {
 	case t.To != nil:
 		return t.To.End()
@@ -145,6 +161,9 @@ func (t *ThenNotification) End() source.Pos {
 }
 func (t *ThenError) Pos() source.Pos { return t.Error }
 func (t *ThenError) End() source.Pos {
+	if t.EndPos.IsValid() {
+		return t.EndPos
+	}
 	if t.Args != nil {
 		return t.Args.End()
 	}
@@ -152,6 +171,9 @@ func (t *ThenError) End() source.Pos {
 }
 func (t *ThenRequest) Pos() source.Pos { return t.Request }
 func (t *ThenRequest) End() source.Pos {
+	if t.EndPos.IsValid() {
+		return t.EndPos
+	}
 	if t.Args != nil {
 		return t.Args.End()
 	}

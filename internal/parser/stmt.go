@@ -86,6 +86,7 @@ func (p *parser) parseStmt() ast.Stmt {
 		p.next()
 		s.X = p.parseExpr()
 		p.expectClose(token.RPAREN)
+		s.EndPos = p.prevEnd
 		p.expectNewline()
 		return s
 	case token.ELSE, token.IN, token.AND, token.OR,
@@ -166,6 +167,7 @@ func (p *parser) parseSimpleStmt() ast.Stmt {
 		p.next()
 		s.X = p.parseExpr()
 		p.expectClose(token.RPAREN)
+		s.EndPos = p.prevEnd
 		p.expectNewline()
 		return s
 	}

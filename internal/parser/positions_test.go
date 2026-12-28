@@ -2,6 +2,7 @@ package parser
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
@@ -15,6 +16,43 @@ func checkPositions(t testing.TB, fset *source.FileSet, file *ast.File) {
 	if err := positionsError(file); err != nil {
 		t.Fatalf("%s: %v", file.Name, err)
 	}
+}
+
+// checkEnds checks, in a file without errors, that a line of a block (a
+// declaration, a member, a statement, a test's step or check, a screen's
+// node, an app's line) ends where its code does: only a comment follows
+// it on its line. The formatter keeps one with comments it cannot place
+// as written, from Pos to End (format's addItem).
+func checkEnds(t testing.TB, fset *source.FileSet, file *ast.File) {
+	t.Helper()
+	f := fset.File(file.Pos())
+	src := f.Source()
+	ast.Inspect(file, func(n ast.Node) bool {
+		switch n.(type) {
+		case ast.Decl, ast.Member, ast.Stmt, ast.TestStep, ast.ThenItem, ast.UINode, ast.AppItem, ast.PrimItem:
+		default:
+			return true
+		}
+		if n.End() <= n.Pos() {
+			return true
+		}
+		line := f.Line(n.End() - 1)
+		next := f.Pos(f.Size())
+		if line < f.LineCount() {
+			next = f.LineStart(line + 1)
+		}
+		rest := strings.TrimSpace(string(src[f.Offset(n.End()):f.Offset(next)]))
+		_, on := n.(*ast.OnNode)
+		switch {
+		case rest == "" || rest[0] == '#':
+		case rest[0] == '.': // a step checked: call.matches(…)
+		case rest[0] == '@': // an annotation of several on a line: @language(en) @platforms(web)
+		case on && (rest[0] == ')' || rest[0] == ','): // a node's on in its parentheses
+		default:
+			t.Errorf("%s:%d: %T ends before %q", file.Name, line, n, rest)
+		}
+		return true
+	})
 }
 
 func positionsError(file *ast.File) (err error) {

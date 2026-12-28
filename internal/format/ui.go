@@ -75,7 +75,10 @@ func (p *printer) annLine(anns []doc, annPos, kw source.Pos) doc {
 		}
 		d = append(d, a)
 	}
-	return cat(d, trail, hardline)
+	// Comments on lines of their own between the annotations and the
+	// keyword stay there: moved into the declaration's lines, they would
+	// take its "##" with them.
+	return cat(d, trail, hardline, p.ownLines(kw))
 }
 
 // annTrailing is the comment at the end of the line right above the

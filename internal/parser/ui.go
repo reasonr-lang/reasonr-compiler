@@ -20,10 +20,10 @@ func (p *parser) parseApp(doc *ast.CommentGroup, anns *annotations) *ast.AppDecl
 	d.Name = p.parseIdent()
 	d.Title = p.titleOf(anns)
 	if l := anns.take("language"); l != nil {
-		d.Items = append(d.Items, &ast.LanguageItem{Language: l.Name.Pos(), Name: p.annIdent(l, 0)})
+		d.Items = append(d.Items, &ast.LanguageItem{Language: l.Name.Pos(), Name: p.annIdent(l, 0), EndPos: l.End()})
 	}
 	if pl := anns.take("platforms"); pl != nil {
-		it := &ast.PlatformsItem{Platforms: pl.Name.Pos()}
+		it := &ast.PlatformsItem{Platforms: pl.Name.Pos(), EndPos: pl.End()}
 		for i := range annArgs(pl) {
 			it.Names = append(it.Names, p.annIdent(pl, i))
 		}
@@ -647,6 +647,7 @@ func (p *parser) parsePrimItem() ast.PrimItem {
 			p.errorExpected(wantBindKind)
 		}
 		p.expectClose(token.RPAREN)
+		it.EndPos = p.prevEnd
 		p.expectNewline()
 		return it
 	case p.atWord("children") && isWord(p.peek(1), "binds"), p.atWord("part") && p.peek(1).Kind == token.IDENT && isWord(p.peek(2), "binds"):

@@ -76,7 +76,8 @@ type BindsItem struct {
 	Binds   source.Pos
 	KindPos source.Pos // NoPos for a query result
 	Kind    string
-	Type    TypeExpr // nil for command and screen
+	Type    TypeExpr   // nil for command and screen
+	EndPos  source.Pos // after ")"
 }
 
 // What names in a part bind to: "" means fields of a value of type Type.
@@ -135,6 +136,9 @@ func (p *PrimParam) End() source.Pos {
 }
 func (i *BindsItem) Pos() source.Pos { return i.Binds }
 func (i *BindsItem) End() source.Pos {
+	if i.EndPos.IsValid() {
+		return i.EndPos
+	}
 	switch {
 	case i.Type != nil:
 		return i.Type.End()

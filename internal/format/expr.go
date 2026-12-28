@@ -72,6 +72,9 @@ func (p *printer) expr(x ast.Expr) doc {
 		if x.Safe {
 			dot = "?."
 		}
+		if _, ok := x.X.(*ast.OptionalExpr); ok {
+			dot = " " + dot // `a? .b`: "?." and "??" are other tokens
+		}
 		if b, ok := x.X.(*ast.BracketExpr); ok && !x.Safe && parser.IsClause(x.Sel.Name) && len(b.Elems) == 1 && isTypeName(b.Elems[0]) {
 			// [A,].where(…) is a list's method; without its comma it would
 			// read as a search of A.
@@ -135,6 +138,9 @@ func listNoComma[T ast.Node](p *printer, open string, lpos source.Pos, items []T
 // markArgs prints the arguments of an annotation: "##" after them belongs
 // to the annotated declaration on the next lines, not to the list.
 func (p *printer) markArgs(l *ast.ArgList) doc {
+	if l == nil {
+		return nil // an annotation without parentheses: @cache
+	}
 	return listOf(p, true, false, "(", l.Lparen, l.Args, l.Rparen, ")", func(a *ast.Arg) doc {
 		if a.Name == nil {
 			return p.expr(a.Value)
@@ -152,12 +158,25 @@ func listOf[T ast.Node](p *printer, comma, keepDoc bool, open string, lpos sourc
 	}
 	if p.hasComments(lpos, rpos) || keepDoc && p.line(lpos) != p.line(rpos) && p.docAfter(rpos) {
 		first := p.trailing(lpos + 1)
+		// "##" right after the list documents the declaration it heads or
+		// annotates: it stays after the closing bracket, not its last
+		// element.
+		var after doc
+		held := -1
+		if !keepDoc && p.docAfter(rpos) {
+			held = p.firstFrom(rpos)
+			p.used[held] = true
+		}
 		l := &lines{p: p, list: true}
 		for i, it := range items {
 			l.add(it.Pos(), it.End(), func() doc { return cat(f(it), sep(i)) })
 		}
 		l.comments(rpos)
-		return cat(text(open), first, l.listDoc(), hardline, text(close))
+		if held >= 0 {
+			p.used[held] = false
+			after = p.trailing(rpos)
+		}
+		return cat(text(open), first, l.listDoc(), hardline, text(close), after)
 	}
 	if len(items) == 0 {
 		return text(open + close)
@@ -231,7 +250,7 @@ func (p *printer) docAfter(pos source.Pos) bool {
 				return false
 			}
 			depth--
-		case depth == 0 && !strings.ContainsRune(" \t,", rune(c)):
+		case depth == 0 && !strings.ContainsRune(" \t\r,", rune(c)):
 			return false
 		}
 	}
@@ -314,7 +333,7 @@ func (p *printer) searchDoc(s *ast.SearchExpr, inline bool) doc {
 		return func() doc { return cat(text("."+name+"("), p.expr(x), text(")")) }
 	}
 	if s.Where != nil {
-		ms = append(ms, method{s.WherePos, s.Where.End(), call("where", s.Where)})
+		ms = append(ms, method{s.WherePos, p.closeAfter(s.Where.End()), call("where", s.Where)})
 	}
 	if s.Filter != nil {
 		ms = append(ms, method{s.FilterPos, s.Filter.Rparen, func() doc { return cat(text(".filter"), p.args(s.Filter)) }})
@@ -323,7 +342,7 @@ func (p *printer) searchDoc(s *ast.SearchExpr, inline bool) doc {
 		ms = append(ms, method{s.GroupPos, s.Group.Rparen, func() doc { return cat(text(".group"), p.args(s.Group)) }})
 	}
 	if s.Having != nil {
-		ms = append(ms, method{s.HavingPos, s.Having.End(), call("having", s.Having)})
+		ms = append(ms, method{s.HavingPos, p.closeAfter(s.Having.End()), call("having", s.Having)})
 	}
 	if len(s.Sort) > 0 {
 		ms = append(ms, method{s.SortPos, s.Sort[len(s.Sort)-1].End(), func() doc {
@@ -338,16 +357,16 @@ func (p *printer) searchDoc(s *ast.SearchExpr, inline bool) doc {
 		}})
 	}
 	if s.Page != nil {
-		ms = append(ms, method{s.PagePos, s.Page.End(), call("page", s.Page)})
+		ms = append(ms, method{s.PagePos, p.closeAfter(s.Page.End()), call("page", s.Page)})
 	}
 	if s.Limit != nil {
-		ms = append(ms, method{s.LimitPos, s.Limit.End(), call("limit", s.Limit)})
+		ms = append(ms, method{s.LimitPos, p.closeAfter(s.Limit.End()), call("limit", s.Limit)})
 	}
 	if s.Totals != nil {
 		ms = append(ms, method{s.TotalsPos, s.Totals.End() + 1, call("totals", s.Totals)})
 	}
 	if s.Select != nil {
-		ms = append(ms, method{s.SelectPos, s.Select.End(), call("select", s.Select)})
+		ms = append(ms, method{s.SelectPos, p.closeAfter(s.Select.End()), call("select", s.Select)})
 	}
 	src := []*ast.Ident{s.Type}
 	name := p.ident
@@ -362,7 +381,8 @@ func (p *printer) searchDoc(s *ast.SearchExpr, inline bool) doc {
 		}
 		return parts
 	}
-	head := cat(listNoComma(p, "[", s.Lbrack, src, s.Rbrack, "]", name), p.trailing(s.Rbrack+1))
+	// Not a comment after a method on the line: `[A].where(  # …`.
+	head := cat(listNoComma(p, "[", s.Lbrack, src, s.Rbrack, "]", name), p.trailingAfter(s.Rbrack+1))
 	l := &lines{p: p}
 	for _, m := range ms {
 		l.add(m.pos, m.end, m.d)
@@ -371,6 +391,27 @@ func (p *printer) searchDoc(s *ast.SearchExpr, inline bool) doc {
 		l.tail(p.col(ms[0].pos), ms[len(ms)-1].end)
 	}
 	return cat(head, indent(hardline, l.doc()))
+}
+
+// closeAfter is the position after the ")" that closes a method's
+// argument ending at pos, past spaces, line breaks and comments; pos
+// without one.
+func (p *printer) closeAfter(pos source.Pos) source.Pos {
+	src := p.src.Source()
+	for off := p.src.Offset(pos); off < len(src); off++ {
+		switch src[off] {
+		case ' ', '\t', '\r', '\n':
+		case '#':
+			for off < len(src) && src[off] != '\n' {
+				off++
+			}
+		case ')':
+			return pos + source.Pos(off-p.src.Offset(pos)) + 1
+		default:
+			return pos
+		}
+	}
+	return pos
 }
 
 func (p *printer) typ(t ast.TypeExpr) doc { return text(ast.TypeString(t)) }

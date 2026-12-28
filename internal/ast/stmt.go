@@ -88,12 +88,14 @@ type ExprStmt struct {
 type DeleteStmt struct {
 	Delete source.Pos
 	X      Expr
+	EndPos source.Pos // after ")"
 }
 
 // ForgetStmt is forget subject.
 type ForgetStmt struct {
 	Forget source.Pos
 	X      Expr
+	EndPos source.Pos // after ")"
 }
 
 // BadStmt is a statement that could not be parsed.
@@ -140,9 +142,19 @@ func (s *ExprStmt) End() source.Pos {
 	}
 	return s.X.End()
 }
-func (s *DeleteStmt) End() source.Pos { return s.X.End() }
-func (s *ForgetStmt) End() source.Pos { return s.X.End() }
-func (s *BadStmt) End() source.Pos    { return s.To }
+func (s *DeleteStmt) End() source.Pos {
+	if s.EndPos.IsValid() {
+		return s.EndPos
+	}
+	return s.X.End()
+}
+func (s *ForgetStmt) End() source.Pos {
+	if s.EndPos.IsValid() {
+		return s.EndPos
+	}
+	return s.X.End()
+}
+func (s *BadStmt) End() source.Pos { return s.To }
 
 func (*Block) stmtNode()      {}
 func (*LetStmt) stmtNode()    {}

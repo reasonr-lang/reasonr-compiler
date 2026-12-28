@@ -45,6 +45,7 @@ func TestExamples(t *testing.T) {
 			t.Errorf("%s:\n%s", path, b.String())
 		}
 		checkPositions(t, fset, file)
+		checkEnds(t, fset, file)
 	}
 }
 

@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("external()A\n  @cache query A()A")

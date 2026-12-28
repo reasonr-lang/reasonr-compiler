@@ -240,9 +240,10 @@ type ActorAsDecl struct {
 
 // CheckDecl is a value object invariant: check expression.
 type CheckDecl struct {
-	Doc   *CommentGroup
-	Check source.Pos
-	Cond  Expr
+	Doc    *CommentGroup
+	Check  source.Pos
+	Cond   Expr
+	EndPos source.Pos // after ")"
 }
 
 // MethodDecl is a value object method: name(parameters) Type.
@@ -345,9 +346,14 @@ func (m *QueryDecl) End() source.Pos {
 	}
 	return m.Body.End()
 }
-func (m *RuleDecl) End() source.Pos  { return m.Body.End() }
-func (m *OnDecl) End() source.Pos    { return m.Body.End() }
-func (m *CheckDecl) End() source.Pos { return m.Cond.End() }
+func (m *RuleDecl) End() source.Pos { return m.Body.End() }
+func (m *OnDecl) End() source.Pos   { return m.Body.End() }
+func (m *CheckDecl) End() source.Pos {
+	if m.EndPos.IsValid() {
+		return m.EndPos
+	}
+	return m.Cond.End()
+}
 func (m *ActorAsDecl) End() source.Pos {
 	if m.By != nil {
 		return m.By.End()

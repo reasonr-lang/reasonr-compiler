@@ -29,6 +29,18 @@ func (p *printer) decl(d ast.Decl) doc {
 	case *ast.ValueDecl:
 		return p.typeDecl("value ", d.Name, d.Members)
 	case *ast.EntityDecl:
+		if start := declStart(d); start < d.Keyword && p.hasComments(start, d.Keyword) {
+			// Comments among the annotations: they stay as written, the
+			// comments with them, or a "##" would document another line.
+			for i := p.firstFrom(start); i < len(p.comments) && p.comments[i].Pos < d.Keyword; i++ {
+				p.use(i)
+			}
+			kw := cat(p.verbatim(start, d.Keyword), text("aggregate "))
+			if d.IsActor {
+				kw = cat(p.verbatim(start, d.Keyword), text("actor "))
+			}
+			return p.traitsDecl(kw, d.Name, nil, d.Traits, d.Members)
+		}
 		switch {
 		case d.IsActor:
 			kw := cat(p.typeMarks(d.Marks), text("actor "))
@@ -128,7 +140,14 @@ func (p *printer) decl(d ast.Decl) doc {
 func (p *printer) traitsDecl(kw doc, name *ast.Ident, params []*ast.Ident, traits *ast.TraitList, ms []ast.Member) doc {
 	head := cat(kw, p.ident(name))
 	end := name.End()
-	if len(params) > 0 {
+	if len(params) > 0 && p.hasComments(name.End(), params[len(params)-1].End()+1) {
+		// Comments among the parameters stay with them, as written.
+		end = params[len(params)-1].End() + 1
+		for i := p.firstFrom(name.End()); i < len(p.comments) && p.comments[i].Pos < end; i++ {
+			p.use(i)
+		}
+		head = cat(head, p.verbatim(name.End(), end))
+	} else if len(params) > 0 {
 		head = cat(head, text("<"))
 		for i, x := range params {
 			if i > 0 {
@@ -140,14 +159,10 @@ func (p *printer) traitsDecl(kw doc, name *ast.Ident, params []*ast.Ident, trait
 		end = params[len(params)-1].End() + 1
 	}
 	if traits != nil {
-		head = cat(head, text("("))
-		for i, t := range traits.List {
-			if i > 0 {
-				head = cat(head, text(", "))
-			}
-			head = cat(head, p.typ(t))
-		}
-		head = cat(head, text(")"))
+		// Its comments stay in the list; a "##" after the header documents
+		// the declaration however many lines it has (headerDoc), and the
+		// list joins.
+		head = cat(head, listOf(p, false, false, "(", traits.Lparen, traits.List, traits.Rparen, ")", p.typ))
 		end = traits.End()
 	}
 	return cat(head, p.trailing(end), members(p, ms, p.member))
@@ -339,6 +354,16 @@ func (p *printer) member(m ast.Member) doc {
 	case *ast.MachineDecl:
 		// "##" at the end of a one-line machine stays on its line: the map does too.
 		inline := p.line(m.Machine) == p.line(m.Rparen) && p.docAfter(m.Rparen)
+		if !inline && p.line(m.Machine) != p.line(m.Rparen) && p.docAfter(m.Rparen) &&
+			(m.Map == nil || len(m.Map.Entries) == 0 && !p.hasComments(m.Map.Lbrack, m.Map.Rbrack)) {
+			// A machine over lines with "##" after it, which documents
+			// nothing, and an empty map: joined, the comment would document
+			// it. It stays as written.
+			for i := p.firstFrom(m.Machine); i < len(p.comments) && p.comments[i].Pos < m.End(); i++ {
+				p.use(i)
+			}
+			return p.verbatim(m.Machine, m.End())
+		}
 		d := cat(text("machine("), p.ident(m.Field), text(", "), p.machineMap(m.Map, inline, p.line(m.Machine)))
 		if m.Start != nil {
 			d = cat(d, text(", start: "), p.expr(m.Start))
@@ -694,10 +719,10 @@ func (p *printer) machineValue(x ast.Expr) doc {
 }
 
 func (p *printer) machineMap(m *ast.MapLit, inline bool, line int) doc {
-	if m == nil || len(m.Entries) == 0 {
+	if m == nil || len(m.Entries) == 0 && !p.hasComments(m.Lbrack, m.Rbrack) {
 		return text("[:]")
 	}
-	if inline {
+	if inline && len(m.Entries) > 0 {
 		// The line stays one, however wide: its "##" documents it.
 		var parts concat
 		for i, e := range m.Entries {
@@ -738,5 +763,9 @@ func (p *printer) machineMap(m *ast.MapLit, inline bool, line int) doc {
 		l.add(e.Pos(), e.End(), func() doc { return cat(p.expr(e.Key), text(": "), p.machineValue(e.Value), text(",")) })
 	}
 	l.comments(m.Rbrack)
-	return cat(text("["), first, l.listDoc(), hardline, text("]"))
+	end := "]"
+	if len(m.Entries) == 0 {
+		end = ":]" // an empty map with comments in it
+	}
+	return cat(text("["), first, l.listDoc(), hardline, text(end))
 }

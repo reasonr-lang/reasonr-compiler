@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("trait Catalog<Row,  # a row\nKey>(Archivable)  ##\n  x Row")

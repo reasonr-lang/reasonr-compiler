@@ -40,3 +40,7 @@ tour Welcome in Office
 tour Later in Office
   step Board "The board"
   when first visit       # want "E0012"
+
+aggregate T
+  machine(s, [a: [b]])
+  timeout(a, 0)          # want "E0012"

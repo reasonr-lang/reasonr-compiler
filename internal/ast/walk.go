@@ -298,14 +298,14 @@ func walkChildren(v Visitor, node Node) {
 		if n.Title != nil && n.Title.Pos() > n.Screen {
 			walkLit(v, n.Title)
 		}
+		if n.In != nil { // screen A in Section = Template(…)
+			walkIdent(v, n.In)
+			walkArgs(v, n.InArgs)
+		}
 		if n.Template != nil {
 			Walk(v, n.Template)
 		}
 		walkImport(v, n.Import)
-		if n.In != nil {
-			walkIdent(v, n.In)
-			walkArgs(v, n.InArgs)
-		}
 		walkNodes(v, n.Nodes)
 	case *SectionDecl:
 		walkDoc(v, n.Doc)

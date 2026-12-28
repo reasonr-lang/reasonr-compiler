@@ -10,6 +10,7 @@
 package format
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -111,7 +112,7 @@ func (p *printer) trailingAfter(after source.Pos) doc {
 					} else {
 						closed = true
 					}
-				case ' ', '\t', ',':
+				case ' ', '\t', '\r', ',':
 				default:
 					if closed && depth == 0 {
 						return nil
@@ -181,6 +182,9 @@ type lines struct {
 	// list: the elements of a list in brackets, whose ends are their own
 	// (a block's element may end before its line does).
 	list bool
+	// file: the file's declarations, whose "##" at the end of a header
+	// over lines documents them (the parser's headerDoc).
+	file bool
 }
 
 type blockLine struct {
@@ -228,7 +232,26 @@ func (l *lines) addItem(pos, end source.Pos, hasBody bool, build func() doc) {
 			own = append(own, i)
 		}
 	}
+	var saved []bool
+	savedStart := p.start
+	if len(own) > 0 {
+		saved = slices.Clone(p.used)
+	}
 	d := build()
+	// As written only with none of its comments printed before it: their
+	// text would come twice.
+	if !l.list && len(own) == p.commentsIn(pos, end) && (!hasBody && (p.movesDoc(own, pos) || p.goesBelow(own)) || !l.file && p.docToFirst(own, pos, end, d)) {
+		// Its comments would leave it, and a "##" among them would document
+		// it, or one would part it from its own; or some would go below
+		// it, and its trailing comment would end theirs; or a "##" of
+		// another of its lines would end its first: it stays as written.
+		copy(p.used, saved)
+		p.start = savedStart
+		for _, i := range own {
+			p.use(i)
+		}
+		d = p.verbatim(pos, end)
+	}
 	// The comments inside the element that its printer does not place go
 	// above it, in their order: error(# note … ) in a test; those after one
 	// it placed go below it, so the order stays.
@@ -274,6 +297,92 @@ func (l *lines) addItem(pos, end source.Pos, hasBody bool, build func() doc) {
 	}
 	l.items++
 	l.prevBody = hasBody
+}
+
+// movesDoc reports that an element's comments its printer did not place
+// (of own) hold a "##", or the element has "##" right above it that they
+// would part from it.
+func (p *printer) movesDoc(own []int, pos source.Pos) bool {
+	moved := false
+	for _, i := range own {
+		if !p.used[i] {
+			if p.comments[i].Doc {
+				return true
+			}
+			moved = true
+		}
+	}
+	if !moved {
+		return false
+	}
+	i := p.firstFrom(pos) - 1
+	return i >= 0 && p.comments[i].Doc && p.line(p.comments[i].Pos) == p.line(pos)-1
+}
+
+// docToFirst reports that the element printed as d changes the "##" at
+// the end of its first line, which documents it: one from a later line of
+// the source would end it, one of its own (of own) or its trailing one
+// after end; or the one ending it in the source would not. d is rendered
+// without the block's indent, so wider: its first line holds no less than
+// the one printed.
+func (p *printer) docToFirst(own []int, pos, end source.Pos, d doc) bool {
+	var later []string
+	mine := ""
+	for _, i := range own {
+		c := p.comments[i]
+		switch {
+		case !c.Doc || !p.used[i]:
+		case p.line(c.Pos) > p.line(pos):
+			later = append(later, commentText(c))
+		case p.line(c.Pos) == p.line(pos) && strings.TrimSpace(string(p.src.Source()[p.src.Offset(p.src.LineStart(p.line(c.Pos))):p.src.Offset(c.Pos)])) != "":
+			mine = commentText(c)
+		}
+	}
+	i := p.firstFrom(end)
+	trails := i < len(p.comments) && !p.used[i] && p.comments[i].Doc &&
+		p.line(p.comments[i].Pos) == p.line(end) && p.line(end) > p.line(pos)
+	if len(later) == 0 && !trails && mine == "" {
+		return false
+	}
+	out := render(d)
+	if trails && !strings.Contains(out, "\n") {
+		return true // its trailing "##" would end the one line it has
+	}
+	first, _, _ := strings.Cut(out, "\n")
+	first = strings.TrimRight(first, " ")
+	if mine != "" && !strings.HasSuffix(first, mine) {
+		return true
+	}
+	for _, t := range later {
+		if strings.HasSuffix(first, t) {
+			return true
+		}
+	}
+	return false
+}
+
+// commentsIn is the number of comments in [from, to).
+func (p *printer) commentsIn(from, to source.Pos) int {
+	n := 0
+	for i := p.firstFrom(from); i < len(p.comments) && p.comments[i].Pos < to; i++ {
+		n++
+	}
+	return n
+}
+
+// goesBelow reports that an element's comments its printer did not place
+// (of own) include one after one it placed: it would go below the element.
+func (p *printer) goesBelow(own []int) bool {
+	placed := false
+	for _, i := range own {
+		switch {
+		case p.used[i]:
+			placed = true
+		case placed:
+			return true
+		}
+	}
+	return false
 }
 
 // tail adds the comments after the last element of a block that come
@@ -352,6 +461,23 @@ func members[T ast.Node](p *printer, items []T, f func(T) doc) doc {
 	return indent(hardline, l.doc())
 }
 
+// declStart is where a declaration starts with its annotations: an
+// aggregate's or an actor's are before its Pos (@configurable, @recent).
+func declStart(d ast.Decl) source.Pos {
+	pos := d.Pos()
+	if e, ok := d.(*ast.EntityDecl); ok {
+		if e.Configurable.IsValid() && e.Configurable < pos {
+			pos = e.Configurable
+		}
+		for _, m := range e.Marks {
+			if m.Pos() < pos {
+				pos = m.Pos()
+			}
+		}
+	}
+	return pos
+}
+
 // hasBody reports whether a declaration or a member has an indented body.
 func hasBody(n ast.Node) bool {
 	switch n := n.(type) {
@@ -380,9 +506,9 @@ func (p *printer) ownLines(to source.Pos) doc {
 }
 
 func (p *printer) file(f *ast.File) doc {
-	l := &lines{p: p, sep: true}
+	l := &lines{p: p, sep: true, file: true}
 	for _, d := range f.Decls {
-		l.addItem(d.Pos(), d.End(), hasBody(d), func() doc { return p.decl(d) })
+		l.addItem(declStart(d), d.End(), hasBody(d), func() doc { return p.decl(d) })
 	}
 	l.comments(p.src.Pos(p.src.Size()))
 	return l.doc()

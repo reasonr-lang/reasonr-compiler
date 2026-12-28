@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("test\"\"\n  given#\n#\n#\n    0()\n  then\n    error(#\nA##\n)\ndemo\"\" \n  0()")

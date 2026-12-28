@@ -557,6 +557,7 @@ func (p *parser) parseCheck(doc *ast.CommentGroup) *ast.CheckDecl {
 	p.next()
 	m.Cond = p.parseExpr()
 	p.expectClose(token.RPAREN)
+	m.EndPos = p.prevEnd
 	p.expectNewline()
 	return m
 }
@@ -809,6 +810,7 @@ func (p *parser) parseExclude() *ast.ExcludeDecl {
 	p.namedArg("reason")
 	d.Reason = p.parseStringLit()
 	p.expectClose(token.RPAREN)
+	d.EndPos = p.prevEnd
 	p.expectNewline()
 	return d
 }
@@ -843,6 +845,7 @@ func (p *parser) parseFeature(doc *ast.CommentGroup) *ast.FeatureDecl {
 		d.Date = &ast.BasicLit{ValuePos: p.missing(), Kind: token.DATE}
 	}
 	p.expectClose(token.RPAREN)
+	d.EndPos = p.prevEnd
 	p.expectNewline()
 	return d
 }
@@ -961,6 +964,13 @@ func (p *parser) parseTimeout(doc *ast.CommentGroup) *ast.TimeoutDecl {
 		m.State = &ast.Ident{NamePos: m.Timeout}
 	} else {
 		m.Args = args.Args[1:]
+	}
+	for _, a := range m.Args {
+		if a.Name == nil {
+			// timeout(booked, after: 10m, go: cancelled): after the state,
+			// every argument has its name.
+			p.error(source.Range{Start: a.Pos(), End: a.End()}, diag.E0012, "a named argument (after:, at:, every:, go:, run:)", "a value")
+		}
 	}
 	p.expectNewline()
 	return m

@@ -200,6 +200,7 @@ func (p *parser) parseClock() *ast.TimeOffset {
 	}
 	s.Duration = p.parseExpr()
 	p.expectClose(token.RPAREN)
+	s.EndPos = p.prevEnd
 	p.expectNewline()
 	return s
 }
@@ -216,6 +217,7 @@ func (p *parser) testCallOf(x ast.Expr) *ast.TestCall {
 		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && !sel.Safe && sel.Sel.Name == "as" {
 			c.Call, c.AsPos = sel.X, sel.Sel.Pos()
 			c.As, c.AsRole = AsArgs(call.Args)
+			c.EndPos = call.Args.End()
 			if c.As == nil {
 				p.error(source.Range{Start: call.Args.Pos(), End: call.Args.End()}, diag.E0012, wantName, "arguments")
 			}
@@ -282,6 +284,7 @@ func (p *parser) parseThenItem() ast.ThenItem {
 			t.To = p.parseExpr()
 		}
 		p.expectClose(token.RPAREN)
+		t.EndPos = p.prevEnd
 		p.expectNewline()
 		return t
 	case p.at(token.ERROR):
@@ -290,6 +293,7 @@ func (p *parser) parseThenItem() ast.ThenItem {
 		p.next()
 		t.Name, t.Args = p.namedCall()
 		p.expectClose(token.RPAREN)
+		t.EndPos = p.prevEnd
 		p.expectNewline()
 		return t
 	case p.at(token.REQUEST):
@@ -300,6 +304,7 @@ func (p *parser) parseThenItem() ast.ThenItem {
 		p.expect(token.DOT)
 		t.Name, t.Args = p.namedCall()
 		p.expectClose(token.RPAREN)
+		t.EndPos = p.prevEnd
 		p.expectNewline()
 		return t
 	case p.atWord("matches"), p.atWord("contains"), p.atWord("excludes"):

@@ -29,12 +29,14 @@ type AppItem interface {
 type LanguageItem struct {
 	Language source.Pos
 	Name     *Ident
+	EndPos   source.Pos // after ")"
 }
 
 // PlatformsItem — platforms web, mobile.
 type PlatformsItem struct {
 	Platforms source.Pos
 	Names     []*Ident
+	EndPos    source.Pos // after ")"
 }
 
 // DefaultDecl is the default primitive for a type: default Type
@@ -277,15 +279,23 @@ type BadNode struct {
 	From, To source.Pos
 }
 
-func (d *AppDecl) Pos() source.Pos       { return annStart(d.AnnPos, d.App) }
-func (d *AppDecl) End() source.Pos       { return d.EndPos }
-func (d *DefaultDecl) Pos() source.Pos   { return d.Default }
-func (d *ScreenDecl) Pos() source.Pos    { return annStart(d.AnnPos, d.Screen) }
-func (d *ScreenDecl) End() source.Pos    { return d.EndPos }
-func (i *LanguageItem) Pos() source.Pos  { return i.Language }
-func (i *LanguageItem) End() source.Pos  { return i.Name.End() }
+func (d *AppDecl) Pos() source.Pos      { return annStart(d.AnnPos, d.App) }
+func (d *AppDecl) End() source.Pos      { return d.EndPos }
+func (d *DefaultDecl) Pos() source.Pos  { return d.Default }
+func (d *ScreenDecl) Pos() source.Pos   { return annStart(d.AnnPos, d.Screen) }
+func (d *ScreenDecl) End() source.Pos   { return d.EndPos }
+func (i *LanguageItem) Pos() source.Pos { return i.Language }
+func (i *LanguageItem) End() source.Pos {
+	if i.EndPos.IsValid() {
+		return i.EndPos
+	}
+	return i.Name.End()
+}
 func (i *PlatformsItem) Pos() source.Pos { return i.Platforms }
 func (i *PlatformsItem) End() source.Pos {
+	if i.EndPos.IsValid() {
+		return i.EndPos
+	}
 	if len(i.Names) == 0 {
 		return i.Platforms + source.Pos(len("platforms"))
 	}
