@@ -48,6 +48,7 @@ type printer struct {
 	used     []bool
 	start    int // all comments before start are already printed
 	lastLine int // the last source line already in the output
+	held     int // 1 + a comment printed after the node being printed (testStep), or 0
 }
 
 func (p *printer) line(pos source.Pos) int { return p.src.Line(pos) }
@@ -91,6 +92,16 @@ func (p *printer) trailing(after source.Pos) doc {
 	p.use(i)
 	c := p.comments[i]
 	return suffix{text: commentText(c), col: p.col(c.Pos)}
+}
+
+// trailingNext is trailing when only spaces stand between after and the
+// comment: in `@A@B()index A()  ##` the comment is not the first one's.
+func (p *printer) trailingNext(after source.Pos) doc {
+	i := p.firstFrom(after)
+	if i == len(p.comments) || strings.TrimSpace(string(p.src.Source()[p.src.Offset(after):p.src.Offset(p.comments[i].Pos)])) != "" {
+		return nil
+	}
+	return p.trailing(after)
 }
 
 // trailingAfter is trailing for a list's element, but not of a comment

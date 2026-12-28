@@ -75,9 +75,9 @@ func (p *printer) expr(x ast.Expr) doc {
 		if _, ok := x.X.(*ast.OptionalExpr); ok {
 			dot = " " + dot // `a? .b`: "?." and "??" are other tokens
 		}
-		if b, ok := x.X.(*ast.BracketExpr); ok && !x.Safe && parser.IsClause(x.Sel.Name) && len(b.Elems) == 1 && isTypeName(b.Elems[0]) {
+		if b, ok := x.X.(*ast.BracketExpr); ok && !x.Safe && parser.IsClause(x.Sel.Name) && len(b.Elems) == 1 && readsAsSearch(b.Elems[0]) {
 			// [A,].where(…) is a list's method; without its comma it would
-			// read as a search of A.
+			// read as a search of A, [A.e,] as one of A's event e.
 			return cat(text("["), p.expr(b.Elems[0]), text(",]"), text(dot), p.ident(x.Sel))
 		}
 		return cat(p.expr(x.X), text(dot), p.ident(x.Sel))
@@ -231,7 +231,7 @@ func (p *printer) listComments(to source.Pos) doc {
 // docAfter reports whether "##" follows pos on the same line.
 func (p *printer) docAfter(pos source.Pos) bool {
 	i := p.firstFrom(pos)
-	if i >= len(p.comments) || p.used[i] || !p.comments[i].Doc || p.line(p.comments[i].Pos) != p.line(pos) {
+	if i >= len(p.comments) || p.used[i] && p.held != i+1 || !p.comments[i].Doc || p.line(p.comments[i].Pos) != p.line(pos) {
 		return false
 	}
 	// The "##" is this line's declaration's only when nothing begins between
@@ -271,7 +271,8 @@ func (p *printer) docAfter(pos source.Pos) bool {
 				rest = nil
 			}
 		default:
-			return c != '(' && c != '[' && c != '.' && c != '?' // `?(`, `?.`: it goes on
+			// `?(`, `?.`, an operator, a closing bracket or a comma: it goes on.
+			return !strings.ContainsRune("([.?)],%*/+-&|=<>", rune(c))
 		}
 	}
 	return true
@@ -418,6 +419,15 @@ func (p *printer) typ(t ast.TypeExpr) doc { return text(ast.TypeString(t)) }
 
 // isTypeName reports whether x is a name that starts with an upper case
 // letter: [Name] before a dot starts a search.
+// readsAsSearch reports whether [x] before a search's method reads as a
+// search: of a type, [A], or of a type's event, [A.e].
+func readsAsSearch(x ast.Expr) bool {
+	if sel, ok := x.(*ast.SelectorExpr); ok && !sel.Safe {
+		return isTypeName(sel.X)
+	}
+	return isTypeName(x)
+}
+
 func isTypeName(x ast.Expr) bool {
 	id, ok := x.(*ast.Ident)
 	return ok && id.Name != "" && unicode.IsUpper([]rune(id.Name)[0])

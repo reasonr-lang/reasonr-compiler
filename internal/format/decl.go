@@ -205,6 +205,7 @@ func (p *printer) member(m ast.Member) doc {
 		}
 		return d
 	case *ast.IndexDecl:
+		marks := p.typeMarks(m.Marks) // before the keys: the comment after them is theirs
 		d := cat(text("index "), p.ident(m.Name),
 			listNoComma(p, "(", m.Lparen, m.Keys, m.Rparen, ")", p.sortKey))
 		if m.Error != nil {
@@ -213,7 +214,7 @@ func (p *printer) member(m ast.Member) doc {
 		if m.Text.IsValid() {
 			d = cat(text("@text"), hardline, d)
 		}
-		return cat(p.typeMarks(m.Marks), d)
+		return cat(marks, d)
 	case *ast.CommandDecl:
 		var anns doc
 		if m.Create.IsValid() {
@@ -503,7 +504,9 @@ func (p *printer) typeMarks(list []*ast.Annotation) doc {
 		if a.Args != nil {
 			d = cat(d, p.markArgs(a.Args))
 		}
-		d = cat(d, hardline)
+		// Its line's comment stays there: a "##" after the annotations
+		// documents what they annotate.
+		d = cat(d, p.trailingNext(a.End()), hardline)
 	}
 	return d
 }
@@ -624,10 +627,16 @@ func (p *printer) testStep(s ast.TestStep) doc {
 		if s.Doc != nil && len(s.Doc.List) == 1 && p.line(s.Doc.List[0].Pos) != p.line(s.Pos()) {
 			// The "##" text at the end of the step's last line is the
 			// step's: it stays at its end, wherever the step breaks.
+			// It is held while the step prints: no list takes it, and they
+			// see it after them (docAfter) as when the step is on one
+			// line, and break the same way.
 			if i := p.firstFrom(s.Doc.List[0].Pos); i < len(p.comments) && !p.used[i] {
 				p.use(i)
+				p.held = i + 1
+				d := p.testCall(s)
+				p.held = 0
 				c := p.comments[i]
-				return cat(p.testCall(s), suffix{text: commentText(c), col: p.col(c.Pos)})
+				return cat(d, suffix{text: commentText(c), col: p.col(c.Pos)})
 			}
 		}
 		return p.testCall(s)
