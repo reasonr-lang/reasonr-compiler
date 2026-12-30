@@ -95,11 +95,9 @@ func (mg *merger) in(t *extType, m *ast.InDecl) {
 			mg.bag.Add(diag.E1016, rangeOf(m.Name), t.name.Name, name, "it is a command: add statements, not .where or .select")
 			return
 		}
-		if b.Body != nil && len(b.Body.List) > 0 {
-			if _, ok := b.Body.List[0].(*ast.PrepareStmt); ok {
-				mg.bag.Add(diag.E1016, rangeOf(m.Name), t.name.Name, name, "it begins with prepare, which reads before its unit of work")
-				return
-			}
+		if b.Prepares != nil || BeginsWithPrepare(b) {
+			mg.bag.Add(diag.E1016, rangeOf(m.Name), t.name.Name, name, "it begins with prepare, which reads before its unit of work")
+			return
 		}
 		mg.inCommand(t, m, b)
 	case *ast.QueryDecl:
@@ -154,6 +152,16 @@ func (p *Program) addedParams(l *ast.ParamList) {
 	for _, x := range l.List {
 		p.AddedParams[x] = true
 	}
+}
+
+// BeginsWithPrepare tells whether a command's body begins with prepare. A
+// package's declaration has no body: @prepares says it (Prepares).
+func BeginsWithPrepare(c *ast.CommandDecl) bool {
+	if c.Body == nil || len(c.Body.List) == 0 {
+		return false
+	}
+	_, ok := c.Body.List[0].(*ast.PrepareStmt)
+	return ok
 }
 
 // BaseCopy is a public command's body as a private command <name>$base:

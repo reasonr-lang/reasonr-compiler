@@ -233,6 +233,9 @@ func (p *printer) member(m ast.Member) doc {
 		if m.Rarely != nil {
 			anns = cat(anns, text("@rarely"), p.markArgs(m.Rarely.Args), hardline)
 		}
+		if m.Prepares != nil {
+			anns = cat(anns, text("@prepares"), hardline)
+		}
 		head := cat(anns, text("command"), p.access(m.Access), text(" "), p.ident(m.Name), p.params(m.Params))
 		return cat(head, p.trailing(m.Params.End()), p.stmts(m.Body))
 	case *ast.NativeFunc:

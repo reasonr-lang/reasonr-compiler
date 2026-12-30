@@ -31,6 +31,12 @@ func TestPackage(t *testing.T) {
 			t.Errorf("the package holds a body's line %q", body)
 		}
 	}
+	if bytes.Contains(pkg.Bytes(), []byte("The one refusal every channel goes through")) {
+		t.Error("the package holds the ## of a private command")
+	}
+	if !bytes.Contains(pkg.Bytes(), []byte("A recruiter refuses the candidate")) {
+		t.Error("the package lost the ## of a public command")
+	}
 	dir := t.TempDir()
 	pkgPath := filepath.Join(dir, "hire.pkg")
 	if err := os.WriteFile(pkgPath, pkg.Bytes(), 0o644); err != nil {
@@ -103,6 +109,79 @@ func TestPackage(t *testing.T) {
 	}
 	if base == 0 || len(m.Words(m.Scenarios()[0].Name)) == 0 {
 		t.Errorf("no base scenarios with words in a model built against the package: %d", base)
+	}
+}
+
+// TestPackagePrepare: an addition to a base command that begins with
+// prepare is E1016 built against the package as with the sources — never
+// a fault of the build (compiler plan 0068).
+func TestPackagePrepare(t *testing.T) {
+	dir := t.TempDir()
+	base := filepath.Join(dir, "base")
+	write := func(path, text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(base, "contexts", "Hiring", "request.rr"), `role recruiter
+
+value Limit
+  amount int
+
+aggregate Policy
+  id uuid
+  cap int
+
+  @create
+  command(recruiter) Open(amount int)
+    opened(amount: amount)
+
+  event opened(amount int)
+    cap = amount
+
+  query limitOf(policyId Policy.Id) Limit
+    let p = [policyId]
+    return Limit(amount: p?.cap ?? 0)
+
+aggregate Request
+  id uuid
+  limit int
+
+  command(recruiter) Submit(policy Policy.Id)
+    prepare
+      let l Limit = Policy.limitOf(policyId: policy)
+    submitted(cap: l.amount)
+
+  event submitted(cap int)
+    limit = cap
+`)
+	var pkg bytes.Buffer
+	if b, err := encodePackage(base, &pkg); err != nil || b.HasErrors {
+		t.Fatalf("package: %v %s", err, b.Diagnostics)
+	}
+	proj := filepath.Join(dir, "acme")
+	write(filepath.Join(dir, "base.pkg"), pkg.String())
+	write(filepath.Join(proj, "reasonr.yaml"), "src: src\nbase: ../base.pkg\n")
+	write(filepath.Join(proj, "src", "extensions", "acme", "contexts", "Hiring", "note.rr"), `trust(customer)
+
+extend Request
+  in Submit(note string?)
+    if note == "no"
+      badNote()
+      return
+
+  error badNote
+`)
+	for _, args := range [][]string{{"check", proj}, {"build", "--extension", "acme", "-o", filepath.Join(dir, "acme.rrm"), proj}} {
+		var out, errOut strings.Builder
+		code := Command(args, &out, &errOut)
+		if code != 1 || !strings.Contains(out.String()+errOut.String(), "E1016: Request.Submit: it begins with prepare") {
+			t.Errorf("%s: code %d, want 1 with E1016:\n%s%s", args[0], code, out.String(), errOut.String())
+		}
 	}
 }
 

@@ -45,19 +45,21 @@ func (m *Module) Declarations(test bool) []DeclFile {
 }
 
 // stubText is a file's declarations without bodies, line for line as
-// written: the lines of each declaration and member up to its body, its
-// ## lines above it.
+// written: the lines of each declaration and member up to its body. The ##
+// lines above stay where the surface shows them — a declaration's and a
+// public command's or query's —, and go from every other member: what the
+// owner wrote about the internals stays with the sources.
 func stubText(f *File) string {
 	src := f.Src.Source()
 	lines := strings.SplitAfter(string(src), "\n")
 	line := func(p source.Pos) int { return f.Src.Line(p) } // from 1
 	var b strings.Builder
-	emit := func(from, to int, before string) {
+	emit := func(from, to int, before string, docs bool) {
 		doc := from
 		for doc > 1 && strings.HasPrefix(strings.TrimSpace(lines[doc-2]), "##") {
 			doc-- // the ## lines above belong to it
 		}
-		for i := doc; i < from; i++ {
+		for i := doc; docs && i < from; i++ {
 			b.WriteString(lines[i-1])
 		}
 		if before != "" {
@@ -76,9 +78,9 @@ func stubText(f *File) string {
 		case *ast.TestDecl, *ast.LetDecl, *ast.CourseDecl, *ast.BadDecl:
 			continue
 		case *ast.MigrationDecl:
-			emit(line(d.Pos()), line(d.Name.End()), "")
+			emit(line(d.Pos()), line(d.Name.End()), "", true)
 		case *ast.ScopeDecl:
-			emit(line(d.Pos()), line(d.Target.End()), "")
+			emit(line(d.Pos()), line(d.Target.End()), "", true)
 		case *ast.EntityDecl:
 			stubMembers(d.Pos(), d.Members, line, emit)
 		case *ast.ValueDecl:
@@ -92,7 +94,7 @@ func stubText(f *File) string {
 		case *ast.ACLDecl:
 			stubMembers(d.Pos(), d.Members, line, emit)
 		default:
-			emit(line(d.Pos()), line(d.End()-1), "")
+			emit(line(d.Pos()), line(d.End()-1), "", true)
 		}
 		b.WriteString("\n")
 	}
@@ -100,8 +102,10 @@ func stubText(f *File) string {
 }
 
 // stubMembers emits a declaration's header and its members without their
-// bodies; a reaction and a check are code, and go.
-func stubMembers(start source.Pos, members []ast.Member, line func(source.Pos) int, emit func(from, to int, before string)) {
+// bodies; a reaction and a check are code, and go. A member keeps its ##
+// lines when the surface shows them (surfaceDoc). A command that begins
+// with prepare gets @prepares: an extension does not add to it (E1016).
+func stubMembers(start source.Pos, members []ast.Member, line func(source.Pos) int, emit func(from, to int, before string, docs bool)) {
 	first := 0
 	for _, m := range members {
 		if _, bad := m.(*ast.BadMember); !bad {
@@ -110,15 +114,19 @@ func stubMembers(start source.Pos, members []ast.Member, line func(source.Pos) i
 		}
 	}
 	if first == 0 {
-		emit(line(start), line(start), "")
+		emit(line(start), line(start), "", true)
 		return
 	}
-	emit(line(start), first-1, "")
+	emit(line(start), first-1, "", true)
 	for _, m := range members {
 		switch m := m.(type) {
 		case *ast.OnDecl, *ast.CheckDecl, *ast.BadMember:
 		case *ast.CommandDecl:
-			emit(line(m.Pos()), line(m.Params.End()-1), "")
+			mark := ""
+			if m.Prepares != nil || BeginsWithPrepare(m) {
+				mark = "@prepares"
+			}
+			emit(line(m.Pos()), line(m.Params.End()-1), mark, surfaceDoc(m))
 		case *ast.QueryDecl:
 			shape := ""
 			if eqs, ok := QueryShape(m); ok && m.Body != nil && m.Shape == nil {
@@ -128,26 +136,41 @@ func stubMembers(start source.Pos, members []ast.Member, line func(source.Pos) i
 				}
 				shape = "@shape(" + strings.Join(parts, ", ") + ")"
 			}
-			emit(line(m.Pos()), line(m.Result.End()-1), shape)
+			emit(line(m.Pos()), line(m.Result.End()-1), shape, surfaceDoc(m))
 		case *ast.RuleDecl:
-			emit(line(m.Pos()), line(m.Result.End()-1), "")
+			emit(line(m.Pos()), line(m.Result.End()-1), "", surfaceDoc(m))
 		case *ast.EventDecl:
 			end := m.Name.End()
 			if m.Params != nil {
 				end = m.Params.End()
 			}
-			emit(line(m.Pos()), line(end-1), "")
+			emit(line(m.Pos()), line(end-1), "", surfaceDoc(m))
 		case *ast.MethodDecl:
 			end := m.Params.End()
 			if m.Result != nil {
 				end = m.Result.End()
 			}
-			emit(line(m.Pos()), line(end-1), "")
+			emit(line(m.Pos()), line(end-1), "", surfaceDoc(m))
 		case *ast.RequestDecl:
 			end := m.Params.End()
-			emit(line(m.Pos()), line(end-1), "")
+			emit(line(m.Pos()), line(end-1), "", surfaceDoc(m))
 		default:
-			emit(line(m.Pos()), line(m.End()-1), "")
+			emit(line(m.Pos()), line(m.End()-1), "", surfaceDoc(m))
 		}
 	}
+}
+
+// surfaceDoc tells whether a member's ## lines are the surface's: a public
+// command's or query's, an event's, an error's, a notification's, a rule's,
+// a value's method's. A field's, a private method's, a timer's are not.
+func surfaceDoc(m ast.Member) bool {
+	switch m := m.(type) {
+	case *ast.CommandDecl:
+		return isPublic(m.Name.Name)
+	case *ast.QueryDecl:
+		return isPublic(m.Name.Name)
+	case *ast.EventDecl, *ast.ErrorDecl, *ast.NotificationDecl, *ast.RuleDecl, *ast.MethodDecl:
+		return true
+	}
+	return false
 }

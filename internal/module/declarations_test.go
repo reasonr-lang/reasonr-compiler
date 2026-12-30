@@ -35,6 +35,11 @@ func TestDeclarations(t *testing.T) {
 			t.Errorf("a body's line %q is in the declarations:\n%s", body, text)
 		}
 	}
+	for _, internal := range []string{"## The one refusal every channel goes through", "## An application nobody interviewed in 30 days"} {
+		if strings.Contains(text, internal) {
+			t.Errorf("the ## of a member outside the surface %q is in the declarations:\n%s", internal, text)
+		}
+	}
 	for _, kept := range []string{"command(recruiter, manager) Reject(why RejectReason)", "## A recruiter refuses the candidate", "machine(stage, [", "screen ApplicationPage", "index byStage(stage)"} {
 		if !strings.Contains(text, kept) {
 			t.Errorf("no %q in the declarations:\n%s", kept, text)

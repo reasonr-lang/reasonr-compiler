@@ -77,8 +77,12 @@ type CommandDecl struct {
 	// Rarely is @rarely("the year-end closing"): it runs rarer than the
 	// usage window by design (plan 0051, G6), or nil.
 	Rarely *Annotation
-	Params *ParamList
-	Body   *Block
+	// Prepares is @prepares of a package's command without its body: the
+	// body begins with prepare, so an extension does not add to it (plan
+	// 0068); nil otherwise.
+	Prepares *Annotation
+	Params   *ParamList
+	Body     *Block
 }
 
 // EventDecl is an event; the body is optional.

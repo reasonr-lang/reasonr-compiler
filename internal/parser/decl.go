@@ -609,6 +609,7 @@ func (p *parser) parseCommand(doc *ast.CommentGroup, anns *annotations) *ast.Com
 	m.MCP = p.mcpOf(anns)
 	m.SLO = p.sloOf(anns)
 	m.Rarely = anns.take("rarely")
+	m.Prepares = anns.take("prepares")
 	if p.atWord("create") && p.peek(1).Kind == token.IDENT {
 		p.error(p.tokRange(), diag.E0022, "command create", "@create above the command")
 		p.next()

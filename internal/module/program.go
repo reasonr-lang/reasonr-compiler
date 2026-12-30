@@ -385,10 +385,8 @@ func (p *Program) addBaseCopies() {
 		var copies []ast.Member
 		for _, m := range e.Members {
 			if c, ok := m.(*ast.CommandDecl); ok && c.Body != nil && isPublic(c.Name.Name) {
-				if len(c.Body.List) > 0 {
-					if _, prep := c.Body.List[0].(*ast.PrepareStmt); prep {
-						continue // an addition does not add to it (E1016)
-					}
+				if BeginsWithPrepare(c) {
+					continue // an addition does not add to it (E1016)
 				}
 				copies = append(copies, BaseCopy(c))
 			}
