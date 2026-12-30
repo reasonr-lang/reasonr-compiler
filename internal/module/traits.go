@@ -126,7 +126,7 @@ func (p *Program) includeTraits(e *ast.EntityDecl, traits map[string]*ast.TraitD
 			if r1 && r2 {
 				continue // the type overrides the trait's rule
 			}
-			bag.Add(diag.E1261, rangeOf(memberIdent(o)), "\""+n+"\" is declared by a trait of "+e.Name.Name+" too: rename it or leave it to the trait")
+			bag.Add(diag.E1261, memberRange(o), "\""+n+"\" is declared by a trait of "+e.Name.Name+" too: rename it or leave it to the trait")
 			continue
 		}
 		if seen[n] && n != "" {

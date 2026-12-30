@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("trait Box\n  id A0\naggregate A(Box)\n  id A")

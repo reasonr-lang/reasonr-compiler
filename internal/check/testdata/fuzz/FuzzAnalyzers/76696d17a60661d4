@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("#00000000000\ntrait Loop\n  id A0\naggregate A(Loop)\n  id A")
