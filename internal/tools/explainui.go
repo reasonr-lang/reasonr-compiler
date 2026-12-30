@@ -248,8 +248,7 @@ func (e *explainer) nodeHead(s *sema.Screen, n *sema.Node) string {
 	case sema.NodeScreen:
 		b.WriteString(n.To.Name)
 	case sema.NodeOn:
-		ev := n.Event.Name
-		b.WriteString("on" + strings.ToUpper(ev[:1]) + ev[1:] + ": ")
+		b.WriteString(ast.OnProp(n.Event.Name) + ": ")
 		if n.Back {
 			b.WriteString("back")
 		} else {

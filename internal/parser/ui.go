@@ -409,7 +409,7 @@ func (p *parser) parseNodeProps() *nodeProps {
 // eventProp turns onDone: Screen(args) or onDone: back into a transition.
 func (p *parser) eventProp(name *ast.Ident) *ast.OnNode {
 	ev := name.Name[2:]
-	n := &ast.OnNode{On: name.Pos(), Event: &ast.Ident{NamePos: name.Pos() + 2, Name: string(ev[0]|0x20) + ev[1:]}}
+	n := &ast.OnNode{On: name.Pos(), Event: &ast.Ident{NamePos: name.Pos() + 2, Name: ast.PropEvent(ev)}}
 	x := p.parseExpr()
 	switch x := x.(type) {
 	case *ast.Ident:

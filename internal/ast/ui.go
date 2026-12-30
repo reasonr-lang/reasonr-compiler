@@ -1,6 +1,11 @@
 package ast
 
-import "github.com/reasonr-lang/reasonr-compiler/internal/source"
+import (
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+)
 
 // AppDecl is an app (RFC §22.2): app(access) Name "Title" [auto], followed
 // by language, platforms, default and the root layout (usually a menu).
@@ -273,6 +278,19 @@ type OnNode struct {
 
 // IsBack reports whether the transition returns to the previous screen.
 func (n *OnNode) IsBack() bool { return n.Screen == nil }
+
+// OnProp is the property an event is written as: onTap for tap. The first
+// letter is a rune, not a byte: an event may begin with any letter.
+func OnProp(event string) string {
+	r, n := utf8.DecodeRuneInString(event)
+	return "on" + string(unicode.ToUpper(r)) + event[n:]
+}
+
+// PropEvent is the event a property after "on" names: tap for Tap.
+func PropEvent(rest string) string {
+	r, n := utf8.DecodeRuneInString(rest)
+	return string(unicode.ToLower(r)) + rest[n:]
+}
 
 // BadNode is a layout or app line that could not be parsed.
 type BadNode struct {

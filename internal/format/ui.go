@@ -248,8 +248,7 @@ func (p *printer) props(first doc, args *ast.ArgList, label *ast.BasicLit, cond 
 		if !ok {
 			continue
 		}
-		ev := on.Event.Name
-		name := "on" + strings.ToUpper(ev[:1]) + ev[1:]
+		name := ast.OnProp(on.Event.Name)
 		var to doc = text("back")
 		if !on.IsBack() {
 			to = p.ident(on.Screen)

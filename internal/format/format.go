@@ -311,8 +311,9 @@ func (l *lines) addItem(pos, end source.Pos, hasBody bool, build func() doc) {
 }
 
 // movesDoc reports that an element's comments its printer did not place
-// (of own) hold a "##", or the element has "##" right above it that they
-// would part from it.
+// (of own) hold a "##", or the element has "##" right above it, on a line
+// of its own, that they would part from it: one at the end of the line
+// above documents that line.
 func (p *printer) movesDoc(own []int, pos source.Pos) bool {
 	moved := false
 	for _, i := range own {
@@ -327,7 +328,11 @@ func (p *printer) movesDoc(own []int, pos source.Pos) bool {
 		return false
 	}
 	i := p.firstFrom(pos) - 1
-	return i >= 0 && p.comments[i].Doc && p.line(p.comments[i].Pos) == p.line(pos)-1
+	if i < 0 || !p.comments[i].Doc || p.line(p.comments[i].Pos) != p.line(pos)-1 {
+		return false
+	}
+	c := p.comments[i].Pos
+	return strings.TrimSpace(string(p.src.Source()[p.src.Offset(p.src.LineStart(p.line(c))):p.src.Offset(c)])) == ""
 }
 
 // docToFirst reports that the element printed as d changes the "##" at
