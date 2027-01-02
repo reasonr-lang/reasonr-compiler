@@ -104,3 +104,47 @@ func TestImpact(t *testing.T) {
 		t.Errorf("exception: %v", rep.Violations)
 	}
 }
+
+// TestImpactPending: a test whose @pending mark goes is affected, though
+// its code is the same; no other is.
+func TestImpactPending(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	root := t.TempDir()
+	if err := os.CopyFS(root, os.DirFS("../../examples/bank")); err != nil {
+		t.Fatal(err)
+	}
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	src := filepath.Join(root, "src")
+	tests := filepath.Join(src, "contexts", "Accounts", "bank.test.rr")
+	name := "Another client's account is not visible"
+	data, err := os.ReadFile(tests)
+	test := "test \"" + name + "\""
+	if err != nil || !strings.Contains(string(data), test) {
+		t.Fatalf("%s: no %s", tests, test)
+	}
+	pending := strings.Replace(string(data), test, "@pending(\"later\")\n"+test, 1)
+	if err := os.WriteFile(tests, []byte(pending), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git("init", "-q")
+	git("add", ".")
+	git("commit", "-q", "-m", "base")
+	if err := os.WriteFile(tests, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := Impact(src, "HEAD", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := rep.Models[0]; rep.Full || len(a.Tests) != 1 || a.Tests[name] == nil {
+		t.Fatalf("the mark removed: %+v", a.Tests)
+	}
+}

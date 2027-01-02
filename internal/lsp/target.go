@@ -255,6 +255,14 @@ func (r *resolver) resolve(path []ast.Node) *target {
 			}
 		}
 		return nil
+	case *ast.ThenEvent:
+		// event([x].placed(…)): the event; Type in Type.placed is a type.
+		if p.Name == id {
+			if md := info.Then[p]; md != nil {
+				return r.method(r.methodOf[md], md)
+			}
+			return nil
+		}
 	case *ast.RoleDecl:
 		return &target{kind: tRole, name: id.Name, role: p, def: p.Name}
 	case *ast.FeatureDecl:
@@ -488,7 +496,7 @@ func (r *resolver) arg(path []ast.Node, name string) *target {
 				}
 			}
 		}
-	case *ast.ThenError, *ast.ThenNotification, *ast.ThenRequest:
+	case *ast.ThenError, *ast.ThenNotification, *ast.ThenRequest, *ast.ThenEvent:
 		if md := r.info.Then[n.(ast.ThenItem)]; md != nil {
 			return r.paramByName(md, name)
 		}

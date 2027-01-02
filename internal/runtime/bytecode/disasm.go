@@ -21,6 +21,8 @@ func FixedArgs(op Op) int {
 		return 1
 	case OpTestCmd:
 		return 2
+	case OpExpectEvent:
+		return 1
 	}
 	return 0
 }
@@ -331,6 +333,14 @@ func (d *disasm) site(op Op, i uint32) string {
 		return call + " as " + d.as(pre[0], s.Role)
 	case OpExpectMatch:
 		return d.reg(pre[0]) + " matches " + call
+	case OpExpectEvent:
+		if pre[0] != NoReg {
+			call = "[" + d.reg(pre[0]) + "]." + call
+		}
+		if s.Name != "" {
+			call += " count " + s.Name
+		}
+		return call
 	case OpValNew, OpEvent, OpQueryCall, OpRuleCall:
 		return call + d.funcRef(s)
 	}

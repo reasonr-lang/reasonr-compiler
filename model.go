@@ -111,6 +111,9 @@ func (m *Model) index() {
 		}
 		s := Scenario{Name: t.Name.Value, File: pos.Filename, Line: pos.Line, End: end,
 			Required: t.Required.IsValid(), Excluded: excluded[t]}
+		if t.Pending != nil {
+			s.Pending = t.Pending.Value
+		}
 		if t.Lesson != nil {
 			s.Lesson = t.Lesson.Value
 			s.Hints = map[int]string{}
@@ -265,6 +268,10 @@ type Scenario struct {
 	// the test is not excluded. An excluded test runs only in a model built
 	// to compare (Options.Compare).
 	Excluded *Exclusion
+	// Pending is the reason of a test marked @pending("…"): it is checked
+	// but runs only when asked for (reasonrd test --pending); "" — a test
+	// that runs.
+	Pending string
 }
 
 // Exclusion is an extension's exclusion of a base test: its reason, the

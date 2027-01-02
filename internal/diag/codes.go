@@ -352,6 +352,9 @@ var (
 	E0808 = errorSpec("E0808",
 		"a test's query without its caller",
 		"%s in a test's expression is called as a client: name the caller, %s(…).as(actor or role)")
+	E0809 = errorSpec("E0809",
+		"invalid pending test",
+		"%s")
 )
 
 // W1xxx — warnings.

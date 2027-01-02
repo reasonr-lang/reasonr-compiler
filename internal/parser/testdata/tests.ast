@@ -121,3 +121,32 @@ File
                     - Arg
                         Name: status
                         Value: searching
+    - TestDecl
+        Name: BasicLit STRING "Events"
+        Pending: BasicLit STRING "the check of a blocked member"
+        When: WhenBlock
+          Steps:
+            - TestCall
+                Call: CallExpr
+                  Fun: SelectorExpr
+                    X: BracketExpr
+                      Elems:
+                        - o1
+                    Sel: Cancel
+                  Args: ArgList
+                As: c1
+        Then: ThenBlock
+          Items:
+            - ThenEvent
+                Target: o1
+                Name: cancelled
+                Args: ArgList
+                  Args:
+                    - Arg
+                        Name: reason
+                        Value: BasicLit STRING "late"
+                Count: BasicLit INT 1
+            - ThenEvent
+                Type: Order
+                Name: cancelled
+                Args: ArgList

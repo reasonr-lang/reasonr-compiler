@@ -89,6 +89,21 @@ type ThenRequest struct {
 	EndPos  source.Pos // after ")"
 }
 
+// ThenEvent is event([x].name(fields)[, count: n]) or
+// event(Type.name(fields)[, count: n]): events the when step raised, of
+// instance x or of any instance of Type, with the written fields; n
+// times exactly, or at least once without count.
+type ThenEvent struct {
+	Event    source.Pos
+	Target   Expr   // x of [x]; nil — any instance of Type
+	Type     *Ident // nil with Target
+	Name     *Ident
+	Args     *ArgList // or nil
+	CountPos source.Pos
+	Count    Expr       // or nil
+	EndPos   source.Pos // after ")"
+}
+
 // ThenExpr is a performance test check (*.perf.rr, RFC §27.6): a
 // boolean expression over stats and baseline, such as "stats.p95 < 100ms".
 type ThenExpr struct {
@@ -179,6 +194,19 @@ func (t *ThenRequest) End() source.Pos {
 	}
 	return t.Name.End()
 }
+func (t *ThenEvent) Pos() source.Pos { return t.Event }
+func (t *ThenEvent) End() source.Pos {
+	if t.EndPos.IsValid() {
+		return t.EndPos
+	}
+	switch {
+	case t.Count != nil:
+		return t.Count.End()
+	case t.Args != nil:
+		return t.Args.End()
+	}
+	return t.Name.End()
+}
 func (t *ThenMatches) Pos() source.Pos {
 	if t.Call != nil {
 		return t.Call.Pos()
@@ -199,6 +227,7 @@ func (*TimeOffset) stmtNode() {}
 func (*ThenNotification) thenItemNode() {}
 func (*ThenError) thenItemNode()        {}
 func (*ThenRequest) thenItemNode()      {}
+func (*ThenEvent) thenItemNode()        {}
 func (*ThenExpr) thenItemNode()         {}
 
 func (t *ThenExpr) Pos() source.Pos { return t.X.Pos() }

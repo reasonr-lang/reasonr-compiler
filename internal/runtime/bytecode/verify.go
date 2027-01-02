@@ -305,7 +305,7 @@ var siteKinds = map[Op]struct {
 // optionalArg reports whether site argument i may be NoReg.
 func optionalArg(op Op, i int) bool {
 	switch op {
-	case OpNotify, OpExpectNotify, OpTestQuery:
+	case OpNotify, OpExpectNotify, OpTestQuery, OpExpectEvent:
 		return i == 0
 	case OpTestCmd:
 		return i == 0 || i == 1

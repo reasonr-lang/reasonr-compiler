@@ -643,9 +643,13 @@ type HoldDriver = vm.HoldDriver
 type Held = vm.Held
 
 // Step is the outcome of a step: errors, delivered notifications (To is the
-// recipient) and external requests, the query result, the errors of
-// commands external system fakes called in the step's cascade.
+// recipient) and external requests, the events its units of work raised,
+// the query result, the errors of commands external system fakes called in
+// the step's cascade.
 type Step = vm.Step
+
+// StepEvent is an event an aggregate or an actor raised in a step (Step.Events).
+type StepEvent = vm.Event
 
 // StepLog is a test step and its outcome (reasonrd test -v).
 type StepLog = vm.StepLog
@@ -665,6 +669,8 @@ type Touch = vm.Touch
 const FailFake = vm.FailFake
 
 const FailRows = vm.FailRows
+
+const FailEvents = vm.FailEvents
 
 const FailFault = vm.FailFault
 

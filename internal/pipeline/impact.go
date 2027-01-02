@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/reasonr-lang/reasonr-compiler/internal/apicontract"
+	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
 	"github.com/reasonr-lang/reasonr-compiler/internal/impact"
 	"github.com/reasonr-lang/reasonr-compiler/internal/ir"
 	"github.com/reasonr-lang/reasonr-compiler/internal/lower"
@@ -22,12 +23,22 @@ import (
 
 // Graph builds the test impact analysis graph of a model without errors
 // (RFC §27.4). The "ui" node is the whole UI program (apps, screens,
-// places, texts): its change affects every test on --driver web.
+// places, texts): its change affects every test on --driver web. A
+// @pending test's own node holds its mark: a test whose mark goes is
+// affected, though its code is the same.
 func Graph(m *Model) *impact.Graph {
 	prog := lower.Program(m.Program, m.Info, m.Checks)
 	g := impact.Build(prog, schemagen.Generate(m.Program, m.Info))
 	if data, err := json.Marshal(uigen.Generate(m.Info)); err == nil {
 		g.Hash[impact.UI] = impact.Hash(string(data))
+	}
+	for _, d := range m.Program.Decls {
+		if t, ok := d.(*ast.TestDecl); ok && t.Pending != nil {
+			node := "func test " + t.Name.Value
+			if h, ok := g.Hash[node]; ok {
+				g.Hash[node] = impact.Hash(h + "\x00pending\x00" + t.Pending.Value)
+			}
+		}
 	}
 	return g
 }

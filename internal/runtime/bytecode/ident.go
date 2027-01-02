@@ -24,7 +24,7 @@ var (
 // ("OpMove", "OpBrNone").
 func Ident(name string) (Op, bool) {
 	identsOnce.Do(func() {
-		idents = map[string]Op{"OpBrNone": OpBrNone, "OpBrSome": OpBrSome}
+		idents = map[string]Op{"OpBrNone": OpBrNone, "OpBrSome": OpBrSome, "OpExpectEvent": OpExpectEvent}
 		f, err := parser.ParseFile(token.NewFileSet(), "op.go", opSource, parser.SkipObjectResolution)
 		if err != nil {
 			panic("bytecode: op.go: " + err.Error())

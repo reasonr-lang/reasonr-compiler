@@ -31,6 +31,7 @@ var (
 	wantTestItem    = "feature, let, given, when or then"
 	wantLessonTitle = "a lesson's title, a string"
 	wantMatches     = "'matches'"
+	wantEvent       = "an event: [x].name(fields) or Type.name(fields)"
 	wantString      = "a string"
 	wantMCP         = "a description for an agent, @mcp(\"…\"), or @mcp(hidden)"
 	wantSharded     = "the number of a counter's rows, @sharded(8)"

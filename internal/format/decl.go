@@ -566,6 +566,9 @@ func (p *printer) test(d *ast.TestDecl) doc {
 	if d.Required.IsValid() {
 		anns = cat(text("@required"), hardline, anns)
 	}
+	if d.Pending != nil {
+		anns = cat(text("@pending("), p.lit(d.Pending), text(")"), hardline, anns)
+	}
 	if d.Demo {
 		var steps []ast.TestStep
 		if d.Given != nil {
@@ -707,6 +710,20 @@ func (p *printer) thenItem(t ast.ThenItem) doc {
 		d := cat(text("request("), p.ident(t.System), text("."), p.ident(t.Name))
 		if t.Args != nil {
 			d = cat(d, p.args(t.Args))
+		}
+		return cat(d, text(")"))
+	case *ast.ThenEvent:
+		var d doc = text("event(")
+		if t.Target != nil {
+			d = cat(d, text("["), p.expr(t.Target), text("]."), p.ident(t.Name))
+		} else {
+			d = cat(d, p.ident(t.Type), text("."), p.ident(t.Name))
+		}
+		if t.Args != nil {
+			d = cat(d, p.args(t.Args))
+		}
+		if t.Count != nil {
+			d = cat(d, text(", count: "), p.expr(t.Count))
 		}
 		return cat(d, text(")"))
 	case *ast.ThenMatches:

@@ -149,6 +149,18 @@ func (f *fn) thenItem(it ast.ThenItem, whenResult ir.Operand) {
 		m := f.l.info.Then[it]
 		names, args := f.args(t.Args, m.Params, false)
 		f.emit(ir.Instr{Op: ir.OpExpectReq, Sym: f.methodSym(m), Args: args, Names: names})
+	case *ast.ThenEvent:
+		m := f.l.info.Then[it]
+		on := ir.NoOperand
+		if t.Target != nil {
+			on = f.expr(t.Target)
+		}
+		count := ""
+		if t.Count != nil {
+			count = t.Count.(*ast.BasicLit).Value
+		}
+		names, args := f.args(t.Args, m.Params, false)
+		f.emit(ir.Instr{Op: ir.OpExpectEvent, Sym: f.methodSym(m), Args: append([]ir.Operand{on}, args...), Names: names, Aux: count})
 	case *ast.ThenMatches:
 		result := whenResult
 		if t.Call != nil {
@@ -181,7 +193,7 @@ func (f *fn) resultType(t *ast.ThenMatches, result ir.Operand) types.Type {
 	return &types.Value{Decl: f.l.info.Decls[st.Name]}
 }
 
-// methodSym is "Type.name" of an error or a notification; the name for built-in errors.
+// methodSym is "Type.name" of an error, a notification or an event; the name for built-in errors.
 func (f *fn) methodSym(m *types.Method) string {
 	if d := f.l.ownerOf(m); d != nil {
 		return d.Name + "." + m.Name

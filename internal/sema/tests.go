@@ -2,11 +2,13 @@ package sema
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/reasonr-lang/reasonr-compiler/internal/ast"
 	"github.com/reasonr-lang/reasonr-compiler/internal/diag"
 	"github.com/reasonr-lang/reasonr-compiler/internal/module"
 	"github.com/reasonr-lang/reasonr-compiler/internal/source"
+	"github.com/reasonr-lang/reasonr-compiler/internal/token"
 	"github.com/reasonr-lang/reasonr-compiler/internal/types"
 )
 
@@ -24,6 +26,12 @@ var (
 	textMatchesValue     = "matches compares value fields, but the query returns %s"
 	textMatchesRows      = "%s checks the rows of a page or a list of value objects, but the query returns %s"
 	textMatchesField     = "%s has no field %q"
+	textEventOwner       = "%s raises no events: an event belongs to an aggregate or an actor, [x].name(…) with x its identifier or Type.name(…)"
+	textNoEvent          = "%s has no event %q"
+	textEventCount       = "count is how many times the event is raised, a number as is: 0, 1, 2…"
+	textPendingReason    = "@pending names what the test waits for: @pending(\"the check of a blocked member\")"
+	textPendingRequired  = "a @required test is a guarantee of the base and runs always: it cannot wait as @pending"
+	textPendingLesson    = "a lesson is taken in the real apps: it cannot wait as @pending"
 )
 
 // builtinErrors are the built-in errors (RFC §14).
@@ -58,6 +66,7 @@ func (c *checker) checkTest(d *ast.TestDecl) {
 	case !d.Demo && f != nil && f.demo:
 		c.bag.Add(diag.E0805, rangeOf(d.Name), textDemoTest)
 	}
+	c.checkPending(d)
 	b := c.newBody(ctxTest, nil, nil)
 	for _, s := range d.Setup {
 		b.stmt(s)
@@ -106,6 +115,23 @@ func (c *checker) checkTest(d *ast.TestDecl) {
 		for _, it := range d.Then.Items {
 			b.thenItem(it, whenResult)
 		}
+	}
+}
+
+// checkPending checks @pending("reason"): a reason, and neither a
+// @required test nor a lesson.
+func (c *checker) checkPending(d *ast.TestDecl) {
+	if d.Pending == nil {
+		return
+	}
+	at := rangeOf(d.Pending)
+	switch {
+	case strings.TrimSpace(d.Pending.Value) == "":
+		c.bag.Add(diag.E0809, at, textPendingReason)
+	case d.Required.IsValid():
+		c.bag.Add(diag.E0809, at, textPendingRequired)
+	case d.Lesson != nil:
+		c.bag.Add(diag.E0809, at, textPendingLesson)
 	}
 }
 
@@ -265,6 +291,8 @@ func (b *body) thenItem(it ast.ThenItem, whenResult types.Type) {
 		} else if t.Args != nil {
 			b.skipArgs(t.Args)
 		}
+	case *ast.ThenEvent:
+		b.thenEvent(t)
 	case *ast.ThenMatches:
 		result := whenResult
 		if t.Call != nil {
@@ -276,6 +304,50 @@ func (b *body) thenItem(it ast.ThenItem, whenResult types.Type) {
 			c.bag.Add(diag.E0804, rangeOf(t), textMatchesQuery)
 		}
 		b.matches(t, result)
+	}
+}
+
+// thenEvent checks event([x].name(fields), count: n): x an aggregate's or
+// an actor's identifier, or Type one of them; the event its; only the
+// written fields; n a number as is.
+func (b *body) thenEvent(t *ast.ThenEvent) {
+	c := b.c
+	var d *types.Decl
+	var at ast.Node = t.Type
+	if t.Target != nil {
+		at = t.Target
+		tt := b.expr(t.Target, nil)
+		if id, ok := types.Unwrap(tt).(*types.ID); ok {
+			d = id.Owner
+		} else if !types.IsInvalid(tt) {
+			c.bag.Add(diag.E0804, rangeOf(t.Target), diag.Message{Format: textEventOwner, Args: []any{tt.String()}})
+		}
+	} else if d = c.lookup(t.Type, t.Type.Name); d == nil {
+		c.bag.Add(diag.E0201, rangeOf(t.Type), t.Type.Name)
+	}
+	if d != nil && d.Kind != types.EntityDecl && d.Kind != types.ActorDecl {
+		c.bag.Add(diag.E0804, rangeOf(at), diag.Message{Format: textEventOwner, Args: []any{d.Name}})
+		d = nil
+	}
+	var m *types.Method
+	if d != nil {
+		if m = d.Method(t.Name.Name); m == nil || m.Kind != types.Event {
+			c.bag.Add(diag.E0804, rangeOf(t.Name), diag.Message{Format: textNoEvent, Args: []any{d.Name, t.Name.Name}})
+			m = nil
+		}
+	}
+	if m != nil {
+		c.info.Then[t] = m
+		b.partialArgs(t, t.Args, quoteName(d.Name+"."+m.Name), m.Params)
+	} else if t.Args != nil {
+		b.skipArgs(t.Args)
+	}
+	if t.Count != nil {
+		if lit, ok := t.Count.(*ast.BasicLit); !ok || lit.Kind != token.INT {
+			c.bag.Add(diag.E0804, rangeOf(t.Count), textEventCount)
+		} else {
+			b.setType(lit, tInt)
+		}
 	}
 }
 

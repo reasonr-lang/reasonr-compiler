@@ -351,7 +351,8 @@ func (r *run) exec(f *bytecode.Func, fi int32, code []instr, base int, fr *frame
 		case bytecode.OpAll:
 			regs[in.A], err = r.all(model.TypeRef(in.C))
 		case bytecode.OpTestCmd, bytecode.OpTestQuery, bytecode.OpTestTime, bytecode.OpTestWhen, bytecode.OpTestFeature,
-			bytecode.OpTestHold, bytecode.OpTestRelease, bytecode.OpExpectNotify, bytecode.OpExpectError, bytecode.OpExpectReq, bytecode.OpExpectMatch:
+			bytecode.OpTestHold, bytecode.OpTestRelease, bytecode.OpExpectNotify, bytecode.OpExpectError, bytecode.OpExpectReq, bytecode.OpExpectMatch,
+			bytecode.OpExpectEvent:
 			if r.test == nil {
 				err = ErrUnsupported
 				break
@@ -398,6 +399,8 @@ func (r *run) exec(f *bytecode.Func, fi int32, code []instr, base int, fr *frame
 				r.expectRequest(&f.Sites[in.B], regs)
 			case bytecode.OpExpectMatch:
 				r.expectMatch(&f.Sites[in.B], regs)
+			case bytecode.OpExpectEvent:
+				r.expectEvent(&f.Sites[in.B], regs)
 			}
 			if errors.Is(err, errStop) {
 				return model.None, err

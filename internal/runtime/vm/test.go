@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,8 +29,9 @@ type Driver interface {
 }
 
 // Step is the outcome of a step: errors, delivered notifications (To is the
-// recipient) and external requests, the query result, the errors of
-// commands external system fakes called in the step's cascade.
+// recipient) and external requests, the events its units of work raised,
+// the query result, the errors of commands external system fakes called in
+// the step's cascade.
 type Step struct {
 	// Unavailable: the action cannot be done through the UI, there is no
 	// applicable place (RFC §27.3, item 3). The reason is for the report.
@@ -37,9 +39,21 @@ type Step struct {
 	Errors        []model.BusinessError
 	Notifications []model.Notification
 	Requests      []model.ExternalRequest
-	FakeErrors    []FakeError
-	Result        model.Value
-	Arena         *model.Arena
+	// Events are the events of the units of work the step committed: its
+	// command's, the reactions', the timers' and the fakes' of its cascade.
+	Events     []Event
+	FakeErrors []FakeError
+	Result     model.Value
+	Arena      *model.Arena
+}
+
+// Event is an event an aggregate or an actor raised: its type and
+// identifier, the event and its fields.
+type Event struct {
+	Type model.TypeRef
+	ID   model.Value
+	Name model.MethodRef
+	Args model.Record
 }
 
 // ClockDriver is a driver that knows the scenario clock: a test's now is its
@@ -115,10 +129,14 @@ const (
 	// FailRows: contains found no row with the fields (Actual: the rows),
 	// or excludes found one (Actual[0]); Expected is contains or excludes.
 	FailRows
+	// FailEvents: the when step raised the event a number of times other
+	// than expected (Field: the count expected, "at least 1" without one;
+	// Message: the count raised; Actual: the events of its type raised).
+	FailEvents
 )
 
 var failureKindNames = [...]string{
-	"step", "fault", "missingError", "unexpectedError", "missingNotification", "missingRequest", "mismatch", "noResult", "fake", "ui", "rows",
+	"step", "fault", "missingError", "unexpectedError", "missingNotification", "missingRequest", "mismatch", "noResult", "fake", "ui", "rows", "events",
 }
 
 func (k FailureKind) String() string { return failureKindNames[k] }
@@ -209,6 +227,7 @@ type testRun struct {
 	expected      []bool // the when error was expected in then
 	notifications []model.Notification
 	requests      []model.ExternalRequest
+	events        []Event
 	// unavailable: the when step cannot be done through the UI. If the test
 	// expects errors, the UI did not allow what the model would forbid: the
 	// error expectations are met (unavailableOK); otherwise it is a ui failure.
@@ -462,7 +481,7 @@ func (r *run) testStep(text, says string, st *Step, err error) error {
 			return errStop
 		}
 		t.unavailable = text + ": " + st.Unavailable
-		t.errors, t.expected, t.notifications, t.requests = nil, nil, nil, nil
+		t.errors, t.expected, t.notifications, t.requests, t.events = nil, nil, nil, nil, nil
 		return nil
 	}
 	log := StepLog{Section: t.section, Text: text, Says: says, Meanwhile: t.held != nil}
@@ -484,6 +503,13 @@ func (r *run) testStep(text, says string, st *Step, err error) error {
 		rs[i] = model.ExternalRequest{System: rq.System, Request: rq.Request, Args: r.a.Copy(st.Arena, rq.Args.Value()).Record()}
 		log.Requests = append(log.Requests, r.requestText(&rs[i]))
 	}
+	var evs []Event
+	if t.section == When {
+		evs = make([]Event, len(st.Events))
+		for i, e := range st.Events {
+			evs[i] = Event{Type: e.Type, ID: r.a.Copy(st.Arena, e.ID), Name: e.Name, Args: r.a.Copy(st.Arena, e.Args.Value()).Record()}
+		}
+	}
 	t.res.Steps = append(t.res.Steps, log)
 	if len(st.FakeErrors) > 0 {
 		for _, fe := range st.FakeErrors {
@@ -503,7 +529,7 @@ func (r *run) testStep(text, says string, st *Step, err error) error {
 	}
 	switch {
 	case t.section == When:
-		t.errors, t.notifications, t.requests = errs, ns, rs
+		t.errors, t.notifications, t.requests, t.events = errs, ns, rs, evs
 		t.expected = make([]bool, len(errs))
 	case len(errs) > 0:
 		t.fail(Failure{Kind: FailStep, Step: text, Actual: log.Errors})
@@ -697,6 +723,72 @@ func (r *run) expectRequest(s *bytecode.Site, regs []model.Value) {
 		actual[i] = r.requestText(rq)
 	}
 	t.fail(Failure{Kind: FailMissingRequest, Step: "request " + exp, Expected: exp, Actual: actual})
+}
+
+// expectEvent is then: the when step raised the event, of the instance in
+// argument 0 or of any (NoReg), with the written fields; Site.Name times,
+// or at least once when "". Other events are no failure. A text lists the
+// event's fields but the personal and free-text ones.
+func (r *run) expectEvent(s *bytecode.Site, regs []model.Value) {
+	t := r.test
+	t.section = Then
+	n := 0
+	var actual []string
+	for i := range t.events {
+		e := &t.events[i]
+		if e.Type != s.Type || e.Name != s.Method {
+			continue
+		}
+		if (s.Args[0] == bytecode.NoReg || r.a.Equal(e.ID, regs[s.Args[0]])) && r.argsMatch(e.Args, s, 1, regs) {
+			n++
+		}
+		actual = append(actual, r.eventText(e))
+	}
+	want, exact := 1, s.Name != ""
+	if exact {
+		want = atoi(s.Name)
+	}
+	if n == want || !exact && n > want {
+		return
+	}
+	exp := r.typeName(s.Type) + "." + bare(r.callText(r.methodName(s.Type, s.Method), s, 1, regs))
+	if s.Args[0] != bytecode.NoReg {
+		exp = "[" + r.show(regs[s.Args[0]]) + "]." + bare(r.callText(r.methodName(s.Type, s.Method), s, 1, regs))
+	}
+	count := "at least 1"
+	if exact {
+		count = s.Name
+	}
+	t.fail(Failure{Kind: FailEvents, Step: "event " + exp, Expected: exp, Field: count, Message: strconv.Itoa(n), Actual: actual, Says: t.whenSays})
+}
+
+// eventText is an event as a test reads it: [x].name(field: value, …),
+// personal and free-text fields hidden.
+func (r *run) eventText(e *Event) string {
+	mi := &r.m.schema.Type(e.Type).Methods[e.Name]
+	vals := r.a.Fields(e.Args)
+	items := make([]string, len(vals))
+	for i, v := range vals {
+		n, shown := "", r.show(v)
+		if i < len(mi.Params) {
+			p := &mi.Params[i]
+			n = p.Name + ": "
+			if p.Personal != nil || p.FreeText != nil {
+				shown = "…"
+			}
+		}
+		items[i] = n + shown
+	}
+	text := "[" + r.show(e.ID) + "]." + mi.Name
+	if len(items) > 0 {
+		text += "(" + strings.Join(items, ", ") + ")"
+	}
+	return text
+}
+
+func atoi(s string) int {
+	n, _ := strconv.Atoi(s)
+	return n
 }
 
 // expectMatch is then: the query result matches in the written fields.

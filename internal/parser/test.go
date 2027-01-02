@@ -33,6 +33,9 @@ func (p *parser) parseTest(doc *ast.CommentGroup, anns *annotations) *ast.TestDe
 	if r := anns.take("required"); r != nil {
 		d.Required = r.Name.Pos()
 	}
+	if r := anns.take("pending"); r != nil {
+		d.Pending = p.annString(r)
+	}
 	anns.done()
 	p.next()
 	d.Name = p.parseStringLit()
@@ -256,6 +259,7 @@ func AsArgs(l *ast.ArgList) (who, role *ast.Ident) {
 //	error(cannotCancel(currentStatus: paid))
 //	notification(driverOnTheWay(orderId: o1), to: c1)
 //	request(Matching.findDriver(tripId: t1))
+//	event([o1].placed(total: 10), count: 1)
 func (p *parser) parseThenItem() ast.ThenItem {
 	if strings.HasSuffix(p.file.Name(), ".perf.rr") {
 		// A performance test: a check is a boolean expression over stats.
@@ -264,7 +268,7 @@ func (p *parser) parseThenItem() ast.ThenItem {
 		return t
 	}
 	from := p.tok.Pos
-	if (p.at(token.NOTIFICATION) || p.at(token.ERROR) || p.at(token.REQUEST)) && p.peek(1).Kind != token.LPAREN ||
+	if (p.at(token.NOTIFICATION) || p.at(token.ERROR) || p.at(token.REQUEST) || p.at(token.EVENT)) && p.peek(1).Kind != token.LPAREN ||
 		p.atWord("matches") && p.peek(1).Kind != token.LPAREN {
 		p.oldSyntax(p.tok.Text+" without parentheses", p.tok.Text+"(…)")
 		p.expectNewline()
@@ -307,6 +311,8 @@ func (p *parser) parseThenItem() ast.ThenItem {
 		t.EndPos = p.prevEnd
 		p.expectNewline()
 		return t
+	case p.at(token.EVENT):
+		return p.thenEvent()
 	case p.atWord("matches"), p.atWord("contains"), p.atWord("excludes"):
 		t := &ast.ThenMatches{Matches: p.tok.Pos, Form: rowsForm(p.tok.Text)}
 		p.next()
@@ -329,6 +335,49 @@ func (p *parser) parseThenItem() ast.ThenItem {
 		return &ast.BadStmt{From: from, To: to}
 	}
 	t := &ast.ThenMatches{Call: p.testCallOf(sel.X), Matches: sel.Sel.Pos(), Form: rowsForm(sel.Sel.Name), Fields: call.Args}
+	p.expectNewline()
+	return t
+}
+
+// thenEvent parses event([x].name(fields)[, count: n]) or
+// event(Type.name(fields)[, count: n]).
+func (p *parser) thenEvent() ast.ThenItem {
+	t := &ast.ThenEvent{Event: p.tok.Pos}
+	p.next()
+	p.next()
+	x := p.parseExpr()
+	var args *ast.ArgList
+	if call, ok := x.(*ast.CallExpr); ok {
+		x, args = call.Fun, call.Args
+	}
+	sel, ok := x.(*ast.SelectorExpr)
+	if ok && !sel.Safe {
+		t.Name, t.Args = sel.Sel, args
+		switch on := sel.X.(type) {
+		case *ast.BracketExpr:
+			if len(on.Elems) == 1 {
+				t.Target = on.Elems[0]
+			}
+		case *ast.Ident:
+			t.Type = on
+		}
+	}
+	if t.Target == nil && t.Type == nil {
+		if !isBad(x) {
+			p.errorExpected(wantEvent)
+		}
+		p.syncLine()
+		from, to := p.badSpan(t.Event)
+		return &ast.BadStmt{From: from, To: to}
+	}
+	if p.at(token.COMMA) {
+		p.next()
+		t.CountPos = p.tok.Pos
+		p.namedArg("count")
+		t.Count = p.parseExpr()
+	}
+	p.expectClose(token.RPAREN)
+	t.EndPos = p.prevEnd
 	p.expectNewline()
 	return t
 }

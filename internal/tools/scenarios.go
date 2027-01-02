@@ -27,10 +27,12 @@ import (
 
 // Scenario is a test in words.
 type Scenario struct {
-	Name    string         `json:"name"`
-	Context string         `json:"context,omitempty"`
-	File    string         `json:"file"`
-	Line    int            `json:"line"`
+	Name    string `json:"name"`
+	Context string `json:"context,omitempty"`
+	File    string `json:"file"`
+	Line    int    `json:"line"`
+	// Pending is the reason of a test marked @pending: checked, not run.
+	Pending string         `json:"pending,omitempty"`
 	Steps   []ScenarioStep `json:"steps"`
 }
 
@@ -57,6 +59,7 @@ var glue = map[string]map[string]string{
 		"the system": "das System", "the %s": "%s", "reads": "liest", "shows": "zeigt", "contains a row with": "enthält eine Zeile mit",
 		"has no row with": "hat keine Zeile mit", "it fails": "es scheitert", "is sent": "wird gesendet", "to": "an", "the result": "das Ergebnis",
 		"the system asks %s to": "das System bittet %s:", "time moves": "die Zeit vergeht um", "meanwhile": "währenddessen", "in": "in", "as": "als",
+		"of": "von", "a": "einem", "never": "nie", "%s times": "%s-mal",
 	},
 }
 
@@ -93,6 +96,9 @@ func Scenarios(p *module.Program, info *sema.Info, ui *uimodel.UI, lang string) 
 			name = strings.Trim(t.Name.Value, `"`)
 		}
 		sc := Scenario{Name: name, Context: f.Context, File: f.Rel, Line: f.Src.Line(t.Pos())}
+		if t.Pending != nil {
+			sc.Pending = t.Pending.Value
+		}
 		add := func(word, text string, at ast.Node) {
 			if text == "" {
 				return
@@ -369,6 +375,23 @@ func (w *wording) check(it ast.ThenItem) string {
 			s += ": " + a
 		}
 		return s
+	case *ast.ThenEvent:
+		s := uiview.Humanize(t.Name.Name)
+		if t.Target != nil {
+			s += " " + w.g("of") + " " + w.value(t.Target)
+		} else {
+			s += " " + w.g("of") + " " + w.g("a") + " " + t.Type.Name
+		}
+		if a := w.fields(t.Args); a != "" {
+			s += ": " + a
+		}
+		switch {
+		case t.Count == nil:
+			return s
+		case w.src(t.Count) == "0":
+			return s + " — " + w.g("never")
+		}
+		return s + " — " + fmt.Sprintf(w.g("%s times"), w.src(t.Count))
 	case *ast.ThenExpr:
 		return "`" + w.src(t.X) + "`"
 	}

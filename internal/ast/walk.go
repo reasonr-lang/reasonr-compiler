@@ -831,6 +831,12 @@ func walkChildren(v Visitor, node Node) {
 		walkIdent(v, n.System)
 		walkIdent(v, n.Name)
 		walkArgs(v, n.Args)
+	case *ThenEvent:
+		walkExpr(v, n.Target)
+		walkIdent(v, n.Type)
+		walkIdent(v, n.Name)
+		walkArgs(v, n.Args)
+		walkExpr(v, n.Count)
 	case *ThenMatches:
 		if n.Call != nil {
 			Walk(v, n.Call)

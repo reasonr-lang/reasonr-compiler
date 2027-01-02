@@ -1,5 +1,7 @@
 package bytecode
 
+import "github.com/reasonr-lang/reasonr-compiler/internal/model"
+
 // Op is an operation code: the low byte of an instruction word.
 type Op uint8
 
@@ -240,6 +242,11 @@ var numTypedOps int
 // OpBrNone jumps to Bx if A is none, OpBrSome if it is not (plan 0056).
 var OpBrNone, OpBrSome Op
 
+// OpExpectEvent: the when step raised an event by site Bx (after the
+// others, so their numbers stay); argument 0 is the instance or NoReg,
+// Site.Name the count, "" — at least once.
+var OpExpectEvent Op
+
 func init() {
 	add := func(name string) {
 		roles := "drr"
@@ -278,7 +285,7 @@ func init() {
 	// compiler writes them only when built with the build flag
 	// reasonr_brnone, until every engine that loads its programs reads them.
 	numTypedOps = len(ops)
-	ops = append(ops, op("br.none", "rj"), op("br.some", "rj"))
+	ops = append(ops, op("br.none", "rj"), op("br.some", "rj"), op("expect.event", "_s"))
 	if len(ops) > 256 {
 		panic("bytecode: more than 256 operations")
 	}
@@ -292,6 +299,10 @@ func init() {
 		byName[info.Name] = Op(i)
 	}
 	OpBrNone, OpBrSome = byName["br.none"], byName["br.some"]
+	OpExpectEvent = byName["expect.event"]
+	k := siteKinds[OpExpectNotify]
+	k.method = model.MethodEvent
+	siteKinds[OpExpectEvent] = k
 }
 
 // Info returns the form of an operation.

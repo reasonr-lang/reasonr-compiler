@@ -259,11 +259,14 @@ type TestDecl struct {
 	// Required is @required: a base test no extension may exclude (tenant
 	// isolation, access; plan 0068); NoPos when absent.
 	Required source.Pos
-	Setup    []Stmt // let before the sections
-	Given    *GivenBlock
-	When     *WhenBlock
-	Then     *ThenBlock
-	EndPos   source.Pos
+	// Pending is @pending("reason"): the test is checked but not run, its
+	// behavior not yet made; nil when absent.
+	Pending *BasicLit
+	Setup   []Stmt // let before the sections
+	Given   *GivenBlock
+	When    *WhenBlock
+	Then    *ThenBlock
+	EndPos  source.Pos
 }
 
 // CourseDecl is a course: a role's lessons in order (plan 0045), in a

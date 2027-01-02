@@ -1,6 +1,8 @@
 // The test explorer (plan 0051, G4): the model's tests and demos from the
 // language server (reasonr.server.tests), run one or several by
-// "reasonrd test --run", a failure shown at its step's line.
+// "reasonrd test --run", a failure shown at its step's line. A test marked
+// @pending runs only when chosen itself (--pending); in a module's run it
+// is skipped.
 import * as cp from "child_process";
 import * as path from "path";
 import * as vscode from "vscode";
@@ -13,10 +15,13 @@ interface TestItem {
   uri: string;
   line: number;
   kind: string;
+  pending?: string;
 }
 
 // A module's tests are keyed by the folder of its reasonr.yaml.
 const moduleOf = new WeakMap<vscode.TestItem, string>();
+// The reasons of the tests marked @pending.
+const pendingOf = new WeakMap<vscode.TestItem, string>();
 
 export function register(context: vscode.ExtensionContext, client: () => LanguageClient | undefined): vscode.TestController {
   const ctrl = vscode.tests.createTestController("reasonr", "ReasonR");
@@ -81,6 +86,10 @@ export async function discover(ctrl: vscode.TestController, c: LanguageClient | 
       const item = ctrl.createTestItem(dir + "#" + t.name, t.name, uri);
       item.range = new vscode.Range(t.line, 0, t.line, 0);
       item.description = t.kind === "demo" ? "demo" : path.basename(uri.fsPath);
+      if (t.pending) {
+        item.description = "pending: " + t.pending;
+        pendingOf.set(item, t.pending);
+      }
       moduleOf.set(item, dir);
       root.children.add(item);
     }
@@ -96,18 +105,26 @@ function escape(name: string): string {
 async function run(ctrl: vscode.TestController, req: vscode.TestRunRequest, token: vscode.CancellationToken): Promise<void> {
   const tr = ctrl.createTestRun(req);
   const byModule = new Map<string, vscode.TestItem[]>();
-  const add = (it: vscode.TestItem) => {
+  const pending = new Set<string>(); // the modules a chosen pending test runs in
+  const add = (it: vscode.TestItem, chosen: boolean) => {
     if (it.children.size > 0) {
-      it.children.forEach(add);
+      it.children.forEach((c) => add(c, false));
       return;
     }
     const dir = moduleOf.get(it);
     if (!dir || req.exclude?.includes(it)) {
       return;
     }
+    if (pendingOf.has(it)) {
+      if (!chosen) {
+        tr.skipped(it);
+        return;
+      }
+      pending.add(dir);
+    }
     byModule.set(dir, [...(byModule.get(dir) ?? []), it]);
   };
-  (req.include ?? [...collect(ctrl.items)]).forEach(add);
+  (req.include ?? [...collect(ctrl.items)]).forEach((it) => add(it, req.include !== undefined));
   const command = reasonrd();
   for (const [dir, items] of byModule) {
     if (token.isCancellationRequested) {
@@ -116,7 +133,8 @@ async function run(ctrl: vscode.TestController, req: vscode.TestRunRequest, toke
     items.forEach((it) => tr.started(it));
     const pattern = "^(" + items.map((it) => escape(it.label)).join("|") + ")$";
     const src = path.join(dir, "src");
-    const out = await exec(command, ["test", "--run", pattern, src], dir, token);
+    const args = ["test", "--run", pattern, ...(pending.has(dir) ? ["--pending"] : []), src];
+    const out = await exec(command, args, dir, token);
     tr.appendOutput(out.replace(/\n/g, "\r\n"));
     const failed = failures(out, dir);
     for (const it of items) {

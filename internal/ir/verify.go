@@ -81,7 +81,7 @@ func (f *Func) verify() error {
 // optionalFixed lists fixed operands that may be absent.
 func optionalFixed(op Op, i int) bool {
 	switch op {
-	case OpNotify, OpExpectNotify, OpTestQuery:
+	case OpNotify, OpExpectNotify, OpTestQuery, OpExpectEvent:
 		return i == 0
 	case OpTestCmd:
 		return i == 0 || i == 1 // entity: NoOperand is the fake instance

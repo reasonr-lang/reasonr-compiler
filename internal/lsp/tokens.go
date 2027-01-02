@@ -225,6 +225,8 @@ type testItem struct {
 	URI  string `json:"uri"`
 	Line int    `json:"line"` // from 0
 	Kind string `json:"kind"` // test, demo
+	// Pending is the reason of a test marked @pending: run only when asked.
+	Pending string `json:"pending,omitempty"`
 }
 
 // tests lists the tests and demos of the module of a file (uri).
@@ -256,7 +258,11 @@ func (s *server) tests(args []json.RawMessage) (any, *rpcError) {
 		if t.Demo {
 			kind = "demo"
 		}
-		out = append(out, testItem{Name: name, URI: uriFromPath(filepath.FromSlash(f.Src.Name())), Line: f.Src.Line(t.Pos()) - 1, Kind: kind})
+		it := testItem{Name: name, URI: uriFromPath(filepath.FromSlash(f.Src.Name())), Line: f.Src.Line(t.Pos()) - 1, Kind: kind}
+		if t.Pending != nil {
+			it.Pending = t.Pending.Value
+		}
+		out = append(out, it)
 	}
 	return out, nil
 }

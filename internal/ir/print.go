@@ -154,6 +154,14 @@ func (f *Func) Format(in Instr) string {
 		if fixed[0] != NoOperand {
 			fmt.Fprintf(&b, " to %s", f.Operand(fixed[0]))
 		}
+	case OpExpectEvent:
+		if fixed[0] != NoOperand {
+			fmt.Fprintf(&b, " [%s]", f.Operand(fixed[0]))
+		}
+		fmt.Fprintf(&b, " %s", named())
+		if in.Aux != "" {
+			fmt.Fprintf(&b, " count %s", in.Aux)
+		}
 	case OpSchedule:
 		fmt.Fprintf(&b, " %s, %s", ops(fixed), named())
 	case OpMethod, OpExpectMatch:

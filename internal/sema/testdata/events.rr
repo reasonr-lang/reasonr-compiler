@@ -1,0 +1,73 @@
+## The events a when step raised (then event): of an instance or of any
+## of a type, the written fields, a count as is; @pending tests.
+role manager
+
+aggregate Member
+  id uuid
+  groups set<string>
+
+  @create
+  command(manager) Admit()
+    admitted()
+
+  command(manager) Grant(group string)
+    if group in groups
+      return
+    granted(group: group)
+
+  event admitted()
+  event granted(group string)
+    groups = groups + [group]
+
+  notification welcome()
+
+value Card
+  name string
+
+let m1 = new Member.Id
+let other = 1
+
+test "Events"
+  given
+    [m1].Admit().as(manager)
+  when
+    [m1].Grant(group: "a").as(manager)
+  then
+    event([m1].granted(group: "a"), count: 1)
+    event([m1].granted())
+    event(Member.granted(), count: 0)
+    event([m1].granted(group: 1))           # want "E0202"
+    event([m1].granted(team: "a"))          # want "E0204"
+    event([m1].welcome())                   # want "E0804"
+    event([m1].revoked())                   # want "E0804"
+    event(Missing.granted())                # want "E0201"
+    event(Card.granted())                   # want "E0804"
+    event([other].granted())                # want "E0804"
+    event([m1].granted(), count: -1)        # want "E0804"
+    event([m1].granted(), count: other)     # want "E0804"
+    event(granted())                        # want "E0012"
+
+@pending("the check of a blocked member")
+test "A pending test is checked"
+  when
+    [m1].Grant(group: 1).as(manager)  # want "E0202"
+  then
+    event([m1].granted())
+
+@pending(" ")  # want "E0809"
+test "A pending test names a reason"
+  when
+    [m1].Grant(group: "a").as(manager)
+
+@required
+@pending("later")  # want "E0809"
+test "A required test runs always"
+  when
+    [m1].Grant(group: "a").as(manager)
+
+@lesson("Granting a group")
+@pending("later")  # want "E0809"
+test "A lesson runs always"
+  when
+    ## Grant the group.
+    [m1].Grant(group: "a").as(manager)

@@ -34,6 +34,7 @@ A cheat sheet of the language for writing a model: the syntax, the catalog and w
 | `@feature(flag)` | tests |
 | `@lesson("…")` | tests: a lesson for a trainee, its steps' `##` the hints (plan 0045) |
 | `@required` | base tests no extension may exclude: tenant isolation, access (E1013, plan 0068) |
+| `@pending("reason")` | tests: checked, run only with `reasonrd test --pending`; not with `@required` or `@lesson` (E0809, plan 0069) |
 | `@recent`, `@append`, `@large` | aggregates: hints for the store |
 | `@sharded(8)` | a counter only blind writes add to (`count = count + n` from the parameters): spread over n rows, summed on read (E1281, plan 0049); a command that reads the counter it adds to is no blind write (W1280) |
 
@@ -513,7 +514,7 @@ test "A ride nobody takes is cancelled after 10 minutes"
     Ride.Board().as(dispatcher).contains(rideId: r1, status: cancelled)
 ```
 
-- `given`: public commands, `clock(±d)`, `let`, `for`, `while`, `if`; `when`: one command, one query or `clock`; `then`: `error(e(...))` (the set must match exactly), `notification(n(...), to: x)`, `request(System.req(...))` (contains), `Query(...).as(who).matches(field: v)`, `.contains(…)` / `.excludes(…)` over rows (a page, a list, a stream's items); after a `when` query — bare `matches`/`contains`. A query in an expression is a step with its caller: `let all = Ride.All().as(admin)` (E0808 without `.as`).
+- `given`: public commands, `clock(±d)`, `let`, `for`, `while`, `if`; `when`: one command, one query or `clock`; `then`: `error(e(...))` (the set must match exactly), `notification(n(...), to: x)`, `request(System.req(...))` (contains), `event([x].e(field: v), count: n)` or `event(Type.e(…))` — the events the when step's units of work raised (its reactions, timers and fakes' cascade included), of instance x or any, only the written fields, exactly n times or at least once without count (plan 0069), `Query(...).as(who).matches(field: v)`, `.contains(…)` / `.excludes(…)` over rows (a page, a list, a stream's items); after a `when` query — bare `matches`/`contains`. A query in an expression is a step with its caller: `let all = Ride.All().as(admin)` (E0808 without `.as`).
 - `.as(role | actorIdVariable)`, `.as(e1, role: dispatcher)` — an actor with a role besides its own (plan 0049); a fake is set up without `.as`: `Matching.Setup(…)`. A create command's id is the test's: `[r1].Book(…)`.
 - Top-level `let`s are shared by the module's test files, which load in path order: a fixture can use only lets of earlier files (E0201) — put shared ones in an early file.
 - Helpers: `file(name: "a.jpg", media: "image/jpeg", size: 1000)`, `faker.name()`, `.phone()`, `.pick(list)`, `.int(a, b)`, `.date(from, to)`; `range(n)`.
@@ -533,7 +534,7 @@ test "A dispatcher books a ride"
     [r1].Book(riderName: "Emma").as(dispatcher)
 ```
 
-- Runs: `reasonrd test [--driver memory,api,web] [--coverage] [-v] [--run regex] <module>`; `--driver manual [--mode given|steps] [--ui build] [--notes run.md]` serves a checklist where a person picks any test and clicks each step through the apps (plan 0036); `--ui` serves the apps' own UI build; `-v` prints each step by its command's `@title`. Demos are `demo "Name"` with the steps as the body in `*.demo.rr`, load tests `*.perf.rr`.
+- Runs: `reasonrd test [--driver memory,api,web] [--coverage] [-v] [--run regex] [--pending] [--no-pending] <module>` (`--pending` runs the chosen `@pending` tests too, `--no-pending` fails a model that has one, before a release); `--driver manual [--mode given|steps] [--ui build] [--notes run.md]` serves a checklist where a person picks any test and clicks each step through the apps (plan 0036); `--ui` serves the apps' own UI build; `-v` prints each step by its command's `@title`. Demos are `demo "Name"` with the steps as the body in `*.demo.rr`, load tests `*.perf.rr`.
 
 ## 9. What the language does not have
 

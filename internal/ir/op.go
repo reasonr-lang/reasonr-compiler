@@ -97,6 +97,10 @@ const (
 	// before stay, and so do programs without them.
 	OpAgg    // r = agg spec: an aggregate search's groups (a list or a page) or its totals
 	OpAggGet // r = agg.get g, Sym: the key or aggregate number Sym of group g
+	// OpExpectEvent is expect.event [x] Type.event(…): the when step raised
+	// the event, of instance x or any (NoOperand), Aux times ("" — at least
+	// once).
+	OpExpectEvent
 	numFixedOps
 )
 
@@ -178,6 +182,8 @@ var ops = []OpInfo{
 
 	OpAgg:    {Name: "agg", Dst: true},
 	OpAggGet: {Name: "agg.get", Dst: true, Fixed: 1},
+
+	OpExpectEvent: {Name: "expect.event", Fixed: 1, Named: true},
 }
 
 // Suffixes of typed operations.

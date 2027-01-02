@@ -424,6 +424,10 @@ func (fg *fgen) instr(in ir.Instr) error {
 	case ir.OpExpectReq:
 		s, err := fg.methodSite(in, 0, -1)
 		return withSite(bytecode.OpExpectReq, s, err)
+	case ir.OpExpectEvent:
+		s, err := fg.methodSite(in, 1, -1)
+		s.Name, s.Role = in.Aux, "" // the count, "" — at least once
+		return withSite(bytecode.OpExpectEvent, s, err)
 	case ir.OpExpectError:
 		if !strings.Contains(in.Sym, ".") {
 			s, err := fg.builtinError(in)

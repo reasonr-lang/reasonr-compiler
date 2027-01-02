@@ -19,3 +19,11 @@ test "Query"
     Order.Card(orderId: o1).as(c2)
   then
     matches(status: searching)
+
+@pending("the check of a blocked member")
+test "Events"
+  when
+    [o1].Cancel().as(c1)
+  then
+    event([o1].cancelled(reason: "late"), count: 1)
+    event(Order.cancelled())
